@@ -5785,9 +5785,9 @@ async function prepareAiImage(file){
   let img;
   if(window.createImageBitmap){img=await createImageBitmap(file)}
   else{img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=rej;im.src=u})}
-  const MAXB64=5400000;
-  let maxSide=2400,q=0.88,out='';
-  for(let i=0;i<5;i++){
+  const MAXB64=1900000;
+  let maxSide=2000,q=0.84,out='';
+  for(let i=0;i<6;i++){
     const sc=Math.min(1,maxSide/Math.max(img.width,img.height));
     const c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(img.width*sc));
@@ -5849,23 +5849,33 @@ async function aiReadPdf(file,onProgress){
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
   const MAXP=15,total=Math.min(pdf.numPages,MAXP);
   const allRows=[];let lastTotal=null,failed=[],provider='',partial=false;
-  for(let i=1;i<=total;i++){
-    onProgress&&onProgress(i,total);
-    try{
-      const page=await pdf.getPage(i);
-      const v1=page.getViewport({scale:1});
-      const sc=Math.min(3,2000/Math.max(v1.width,v1.height));
-      const vp=page.getViewport({scale:sc});
-      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
-      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-      await page.render({canvasContext:x,viewport:vp}).promise;
-      const b64=c.toDataURL('image/jpeg',0.85).split(',')[1];
-      const j=await window.hkAiCall({image:b64,mime:'image/jpeg'});
-      if(Array.isArray(j.rows))allRows.push(...j.rows);
-      const t=parseNum(j.total_volume);if(isFinite(t)&&t>0)lastTotal=t;
-      if(j.provider)provider=j.provider;if(j.partial)partial=true;
-    }catch(e){failed.push(i)}
-  }
+  const pageRes=new Array(total).fill(null);let next=0,doneN=0;
+  onProgress&&onProgress(0,total);
+  const worker=async()=>{
+    while(next<total){
+      const i=++next;
+      try{
+        const page=await pdf.getPage(i);
+        const v1=page.getViewport({scale:1});
+        const sc=Math.min(3,2000/Math.max(v1.width,v1.height));
+        const vp=page.getViewport({scale:sc});
+        const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+        const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+        await page.render({canvasContext:x,viewport:vp}).promise;
+        const b64=c.toDataURL('image/jpeg',0.82).split(',')[1];
+        pageRes[i-1]=await window.hkAiCall({image:b64,mime:'image/jpeg'});
+      }catch(e){failed.push(i)}
+      doneN++;onProgress&&onProgress(doneN,total);
+    }
+  };
+  await Promise.all(Array.from({length:Math.min(3,total)},worker));
+  failed.sort((p,q)=>p-q);
+  pageRes.forEach(j=>{
+    if(!j)return;
+    if(Array.isArray(j.rows))allRows.push(...j.rows);
+    const t=parseNum(j.total_volume);if(isFinite(t)&&t>0)lastTotal=t;
+    if(j.provider)provider=j.provider;if(j.partial)partial=true;
+  });
   if(!allRows.length)throw new Error('هیچ ردیفی از صفحه‌های PDF خوانده نشد');
   let extra=' (PDF: '+toFa(total)+' صفحه';
   if(pdf.numPages>MAXP)extra+='، فقط '+toFa(MAXP)+' صفحهٔ اول';
@@ -5950,7 +5960,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
       let pdfAi = false;
       if (window.hkAiLoggedIn && window.hkAiLoggedIn()) {
         try {
-          const ai = await aiReadPdf(file, (i, n) => { btn.innerHTML = '🤖 خواندن صفحه ' + toFa(i) + ' از ' + toFa(n) + '...'; });
+          const ai = await aiReadPdf(file, (i, n) => { btn.innerHTML = '🤖 ' + toFa(i) + ' از ' + toFa(n) + ' صفحه خوانده شد...'; });
           if (ai.rows.length) { aiRows = ai.rows; extractedData = ai.rows; importNote = ai.note; pdfAi = true; }
         } catch (pe) { importNote = 'خواندن هوشمند PDF ناموفق بود (' + String(pe.message).split('\n')[0] + ')؛ فقط متن PDF خوانده شد (بدون نام گونه).'; }
       }
@@ -5969,13 +5979,20 @@ document.getElementById('smartImportFile').onchange = async (e) => {
       if (!(window.hkAiLoggedIn && window.hkAiLoggedIn())) {
         importNote = 'برای خواندن هوشمند عکس ابتدا وارد حساب کاربری شوید؛ فعلاً با OCR ساده خوانده شد (دقت کمتر).';
       } else {
+        const t0 = Date.now();
+        const tick = setInterval(() => { btn.innerHTML = '🤖 هوش مصنوعی در حال خواندن برگه... ' + toFa(Math.round((Date.now() - t0) / 1000)) + ' ثانیه'; }, 1000);
         try {
           btn.innerHTML = '🤖 هوش مصنوعی در حال خواندن برگه...';
           const ai = await aiReadImage(file);
+          clearInterval(tick);
           if (ai.rows.length) { aiRows = ai.rows; extractedData = ai.rows; importNote = ai.note; aiDone = true; }
-          else importNote = 'هوش مصنوعی ردیفی پیدا نکرد؛ با OCR ساده خوانده شد.';
+          else { btn.innerHTML = originalText; alert('جدولی با قطر قابل‌خواندن پیدا نشد؛ عکس را واضح‌تر و صاف بگیرید یا مجدداً تلاش کنید.'); return; }
         } catch (aiErr) {
-          importNote = 'خواندن هوشمند ناموفق بود (' + String(aiErr.message||'خطا').split('\n')[0] + ')؛ با OCR ساده ادامه داده شد (دقت کمتر، لطفاً کنترل کنید).';
+          clearInterval(tick);
+          btn.innerHTML = originalText;
+          const em = String(aiErr.message || 'خواندن تصویر انجام نشد');
+          alert(/مجدد/.test(em) ? em : em + '\n\nمجدداً تلاش کنید.');
+          return;
         }
       }
       if (!aiDone) {
@@ -7097,8 +7114,8 @@ window.hkAiCall=async(body)=>{
   if(!S)throw new Error('ابتدا وارد حساب کاربری شوید');
   await fresh();
   let r;
-  try{r=await fetch(SB_URL+'/functions/v1/read-table',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+S.access_token},body:JSON.stringify(body),signal:(AbortSignal.timeout?AbortSignal.timeout(body&&(body.tts||body.stt)?28000:(body&&body.chat?42000:48000)):undefined)})}
-  catch(e){throw new Error(e&&(e.name==='TimeoutError'||e.name==='AbortError')?(body&&body.image?'خواندن جدول بیش از حد طول کشید. لطفاً دوباره تلاش کنید':'پاسخ سرور طول کشید؛ دوباره امتحان کنید'):'اتصال به سرور برقرار نشد')}
+  try{r=await fetch(SB_URL+'/functions/v1/read-table',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+S.access_token},body:JSON.stringify(body),signal:(AbortSignal.timeout?AbortSignal.timeout(body&&(body.tts||body.stt)?30000:(body&&body.chat?100000:(body&&body.camera?30000:48000))):undefined)})}
+  catch(e){throw new Error(e&&(e.name==='TimeoutError'||e.name==='AbortError')?(body&&body.image?'خواندن تصویر بیش از ۴۵ ثانیه طول کشید؛ مجدداً تلاش کنید':'پاسخ‌گویی سرور بیش از حد طول کشید؛ دوباره امتحان کنید'):'اتصال به سرور برقرار نشد')}
   const j=await r.json().catch(()=>({}));
   if(r.status===404)throw new Error('سرویس هوشمند هنوز روی سرور نصب نشده');
   if(!r.ok)throw new Error((j.error||('خطای سرور '+r.status))+(j.hint?'\n'+j.hint:''));
