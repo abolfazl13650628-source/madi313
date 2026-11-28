@@ -1141,7 +1141,9 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div class="sec">
         <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
           <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت از روی تصویر</div>
-          <p class="m" style="text-align:center;margin:5px 0 12px">عکس را انتخاب کنید؛ برای این مسیر هیچ خط یا نقطه‌ای روی عکس رسم نمی‌کنید.</p>
+          <p class="m" style="text-align:center;margin:5px 0 12px">عکس درخت یا توده را انتخاب کنید؛ هیچ خط یا نقطه‌ای دستی رسم نمی‌شود.</p>
+          <label style="display:block;margin:8px 0">نوع تحلیل</label><select id="cameraAiMode" style="width:100%;padding:10px;border-radius:10px"><option value="single">شناسایی یک درخت (گونه، سلامت، قطر تقریبی)</option><option value="stand">تحلیل توده (شمارش، گونه‌ها و قطرهای تقریبی)</option></select>
+          <p class="m" style="font-size:12px;line-height:1.8">برای تشخیص گونه دقیق، عکس تنه و عکس برگ/شاخه/میوه کمک زیادی می‌کند. قطر عکس‌محور فقط تخمینی است و به مقیاس و فاصله وابسته است.</p>
           <input id="cameraAiGalleryFile" type="file" accept="image/*" class="hid">
           <button id="cameraAiGalleryPick" type="button" style="width:100%;padding:15px;font-size:16px;font-weight:800">🖼️ انتخاب عکس از گالری</button>
           <div id="cameraAiGalleryPreviewWrap" class="hid" style="margin-top:12px">
@@ -5061,9 +5063,25 @@ $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){
  file.onchange=()=>{selected=file.files&&file.files[0];if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
  analyze.onclick=async()=>{
    if(!selected)return;
-   if(typeof loggedIn==='function'&&!loggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
-   analyze.disabled=true;status.textContent='در حال ارسال تصویر و دریافت تحلیل…';result.classList.add('hid');
-   try{const prep=await window.aiPrepareImage(selected,1024,.82);const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',hint:{month:new Date().getMonth()+1}}});result.textContent=window.aiCamFormat(j);result.classList.remove('hid');status.textContent='تحلیل دریافت شد.';}
+   if(typeof window.hkAiLoggedIn==='function'&&!window.hkAiLoggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
+   analyze.disabled=true;status.textContent='در حال آماده‌سازی تصویر و تحلیل…';result.classList.add('hid');
+   try{
+     const prepFn=window.aiPrepareImage|| (typeof aiPrepareImage==='function'?aiPrepareImage:null);
+     if(!prepFn)throw new Error('ابزار آماده‌سازی تصویر بارگذاری نشده؛ صفحه را تازه‌سازی کنید.');
+     if(typeof window.hkAiCall!=='function')throw new Error('اتصال تحلیل هوشمند بارگذاری نشده است.');
+     const prep=await prepFn(selected,1280,.86);
+     const mode=document.getElementById('cameraAiMode')?.value||'single';
+     const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',mode,analysis_mode:mode,task:mode==='stand'?'forest_stand_tree_count_species_diameter_volume_estimates':'tree_species_confidence_health_visual_defects_approx_dbh',hint:{month:new Date().getMonth()+1,request_species_candidates:true,request_confidence:true,request_followup_leaf_photo_if_uncertain:true,diameter_is_uncertain_without_scale:true,stand_mode:mode==='stand'}}});
+     let formatted=(typeof window.aiCamFormat==='function'?window.aiCamFormat(j):JSON.stringify(j,null,2));
+     const extras=[];
+     if(j&&j.diameter_estimate)extras.push('قطر تخمینی: '+JSON.stringify(j.diameter_estimate));
+     if(j&&j.volume_estimate)extras.push('حجم تخمینی: '+JSON.stringify(j.volume_estimate));
+     if(j&&j.tree_count!=null)extras.push('تعداد درختان: '+j.tree_count);
+     if(j&&Array.isArray(j.trees)&&j.trees.length)extras.push('فهرست درختان/تنه‌ها:\n'+j.trees.map((t,i)=>`${i+1}. ${t.species||'گونه نامشخص'} | قطر: ${t.diameter||t.dbh||'نامشخص'} | اطمینان: ${t.confidence||'نامشخص'}`).join('\n'));
+     if(mode==='stand'&&!j?.trees&&!j?.tree_count)extras.push('سرور فعلی خروجی تفکیک تنه‌های توده را ارائه نکرد؛ این قابلیت نیازمند توسعه موتور پردازش سمت سرور است.');
+     extras.push('یادآوری: قطر و حجم از عکس بدون مقیاس/فاصله/مدل کالیبره‌شده قطعی نیستند.');
+     result.textContent=formatted+'\n\n'+extras.join('\n');result.classList.remove('hid');status.textContent='پاسخ تحلیل دریافت شد؛ موارد تخمینی را با احتیاط بررسی کنید.';
+   }
    catch(e){status.textContent='تحلیل انجام نشد: '+(e&&e.message||'خطا');}
    finally{analyze.disabled=false;}
  };
