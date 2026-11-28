@@ -9510,20 +9510,17 @@ async function turn(tok){
     if(typeof grow==='function') grow();
     aiIn.classList.add('has');
   }catch(e){}
-  if(V.once){
-    setBar('think','⏳ ارسال…');
-    endVoice();
-    try{ await send(text,{voice:false}); }catch(e){}
-    return;
-  }
-  // مسیر زنده حذف شده
-  endVoice();
-  return;
-  setBar('speak','🔊 در حال پاسخ دادن…');
-  const ok=await speak(reply, null, (V.ttsOff?'app':(VC.mode||'app')));
+  setBar('think','⏳ در حال پاسخ…');
+  let reply=null;
+  try{ reply=await send(text,{voice:true}); }catch(e){}
   if(!alive(tok))return;
-  if(ok===false){setBar('warn',V.note);await sleep(2800);if(!alive(tok))return}
+  if(!reply){endVoice('پاسخی دریافت نشد؛ گفتگو پایان یافت.');return}
+  setBar('speak','🔊 در حال پاسخ دادن…');
+  const ok=await speak(reply,null,(V.ttsOff?'app':(VC.mode||'app')));
+  if(!alive(tok))return;
+  if(ok===false){setBar('warn',V.note);await sleep(1800);if(!alive(tok))return}
   setTimeout(()=>turn(tok),350);
+
 }
 function startVoice(once){
   // مکالمهٔ زنده حذف شد — فقط دیکتهٔ یک‌باره (once) مجاز است
@@ -9544,7 +9541,7 @@ function startVoice(once){
 }
 // دکمهٔ گفتگوی زنده غیرفعال
 try{ const _vm=Q('#aiVoiceMode'); if(_vm){ _vm.onclick=null; _vm.classList.add('hid'); } }catch(e){}
-Q('#aiMic').title='تایپ با صدا — صحبت کنید، متن در کادر می‌آید';
+Q('#aiMic').title='دیکته — صحبت کنید، متن در کادر می‌آید';
 Q('#aiMic').onclick=()=>{
   if(V.on&&V.once){if(bar.dataset.s==='listen'&&V.stopRec)V.stopRec();else endVoice();return}
   if(!V.on)startVoice(true);
