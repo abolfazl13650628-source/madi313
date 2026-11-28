@@ -9538,6 +9538,41 @@ function startVoice(once){
   try{Q('#aiMic').classList.add('rec')}catch(e){}
   turn(V.tok);
 }
+// اتصال گفتگوی صوتی Live (PCM streaming + Gemini native audio)
+const LIVE={ws:null,stream:null,ctx:null,proc:null,source:null,outCtx:null,nextAt:0,token:null,stopping:false,setup:false};
+function liveStop(reason){
+  LIVE.stopping=true;try{if(LIVE.proc)LIVE.proc.disconnect()}catch(e){};try{if(LIVE.source)LIVE.source.disconnect()}catch(e){};
+  try{if(LIVE.stream)LIVE.stream.getTracks().forEach(t=>t.stop())}catch(e){};try{if(LIVE.ctx)LIVE.ctx.close()}catch(e){};
+  try{if(LIVE.outCtx)LIVE.outCtx.close()}catch(e){};try{if(LIVE.ws)LIVE.ws.close()}catch(e){};
+  LIVE.ws=null;LIVE.stream=null;LIVE.ctx=null;LIVE.proc=null;LIVE.source=null;LIVE.outCtx=null;LIVE.nextAt=0;LIVE.setup=false;
+  V.on=false;V.once=false;V.tok++;try{Q('#aiVoiceMode').className=''}catch(e){};try{Q('#aiMic').classList.remove('rec')}catch(e){};
+  try{vMute.classList.remove('off')}catch(e){};releaseMic();if(reason)setBar('warn',reason);else bar.classList.add('hid');
+}
+function liveB64(bytes){let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s)}
+function liveResample(float32,from,to){if(from===to)return float32;const ratio=from/to,n=Math.floor(float32.length/ratio),out=new Float32Array(n);for(let i=0;i<n;i++){const pos=i*ratio,a=Math.floor(pos),b=Math.min(a+1,float32.length-1),f=pos-a;out[i]=float32[a]*(1-f)+float32[b]*f}return out}
+function livePcmB64(f32){const i16=new Int16Array(f32.length);for(let i=0;i<f32.length;i++){const x=Math.max(-1,Math.min(1,f32[i]));i16[i]=x<0?x*32768:x*32767}return liveB64(new Uint8Array(i16.buffer))}
+function livePlay(b64){if(!LIVE.outCtx||LIVE.stopping)return;const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);const pcm=new Int16Array(bytes.buffer),buf=LIVE.outCtx.createBuffer(1,pcm.length,24000),ch=buf.getChannelData(0);for(let i=0;i<pcm.length;i++)ch[i]=pcm[i]/32768;const src=LIVE.outCtx.createBufferSource();src.buffer=buf;src.connect(LIVE.outCtx.destination);LIVE.nextAt=Math.max(LIVE.nextAt,LIVE.outCtx.currentTime+0.03);src.start(LIVE.nextAt);LIVE.nextAt+=buf.duration;src.onended=()=>{try{src.disconnect()}catch(e){}}}
+async function startVoice(once){
+ if(V.on)return;if(!loggedIn()){setBar('warn','برای گفتگوی صوتی ابتدا وارد حساب کاربری شوید.');return}if(sosBusy()){setBar('warn','در حالت اعلام خطر، گفتگوی صوتی غیرفعال است.');return}if(busy)return;
+ if(!navigator.mediaDevices?.getUserMedia){setBar('warn','فعلاً امکان برقراری چت صوتی نیست؛ لطفاً به‌صورت متنی چت کنید.');return}
+ unlockAudio();V.on=true;V.once=false;V.tok++;V.muted=false;LIVE.stopping=false;LIVE.setup=false;const tok=V.tok;
+ try{setBar('think','در حال اتصال به گفتگوی صوتی زنده…');
+  await window.SB.fresh();const u=window.SB.user();if(!u?.access_token)throw new Error('auth');
+  const tr=await fetch(window.SB.url+'/functions/v1/voice-session',{method:'POST',headers:{apikey:window.SB.key,Authorization:'Bearer '+u.access_token,'Content-Type':'application/json'},body:'{}'});
+  if(!tr.ok)throw new Error('token');const tj=await tr.json();if(!tj.token)throw new Error('token');
+  LIVE.token=tj.token;LIVE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  LIVE.ctx=new (window.AudioContext||window.webkitAudioContext)();await LIVE.ctx.resume();LIVE.outCtx=new (window.AudioContext||window.webkitAudioContext)();await LIVE.outCtx.resume();
+  LIVE.source=LIVE.ctx.createMediaStreamSource(LIVE.stream);LIVE.proc=LIVE.ctx.createScriptProcessor(4096,1,1);LIVE.source.connect(LIVE.proc);LIVE.proc.connect(LIVE.ctx.destination);
+  const endpoint='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?access_token='+encodeURIComponent(LIVE.token);
+  LIVE.ws=new WebSocket(endpoint);LIVE.ws.onopen=()=>{const setupMsg={setup:{model:tj.model,config:{responseModalities:['AUDIO'],systemInstruction:{parts:[{text:'به زبان فارسی، طبیعی، کوتاه و مفید گفتگو کن. در برنامه جنگلداری و مدیریت منابع طبیعی کمک کن؛ اگر پرسش عمومی بود پاسخ بده. از معرفی خودت و مقدمه‌های تکراری پرهیز کن.'}]},speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Aoede'}}},realtimeInputConfig:{automaticActivityDetection:{disabled:false,silenceDurationMs:650}},outputAudioTranscription:{}}}};LIVE.ws.send(JSON.stringify(setupMsg));};
+  LIVE.ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.setupComplete){LIVE.setup=true;setBar('listen','گفتگوی زنده برقرار است؛ صحبت کنید.');Q('#aiVoiceMode').classList.add('active','listening');return}const c=m.serverContent;if(c){if(c.interrupted){LIVE.nextAt=LIVE.outCtx.currentTime;try{LIVE.outCtx.close()}catch(_){}}if(c.modelTurn?.parts)for(const part of c.modelTurn.parts){const d=part.inlineData?.data;if(d&&part.inlineData.mimeType?.startsWith('audio/pcm'))livePlay(d);const t=part.text;if(t){hist.push({role:'assistant',content:t});save();render()}}if(c.outputTranscription?.text){hist.push({role:'assistant',content:c.outputTranscription.text});save();render()}if(c.turnComplete)setBar('listen','گفتگوی زنده برقرار است؛ صحبت کنید.')}if(m.goAway)setBar('warn','اتصال صوتی در حال پایان است؛ دوباره وصل شوید.');};
+  LIVE.ws.onerror=()=>liveStop('فعلاً امکان برقراری چت صوتی نیست؛ لطفاً به‌صورت متنی چت کنید.');LIVE.ws.onclose=()=>{if(!LIVE.stopping&&V.on)liveStop('اتصال گفتگوی صوتی قطع شد؛ لطفاً به‌صورت متنی چت کنید.')};
+  LIVE.proc.onaudioprocess=e=>{if(!LIVE.setup||LIVE.stopping||LIVE.ws?.readyState!==1||V.muted)return;const mono=e.inputBuffer.getChannelData(0),rs=liveResample(mono,LIVE.ctx.sampleRate,16000);LIVE.ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:livePcmB64(rs)}}}))};
+ }catch(e){liveStop('فعلاً امکان برقراری چت صوتی نیست؛ لطفاً به‌صورت متنی چت کنید.');}
+}
+function endVoice(msg){liveStop(msg||null);stopSpeak();}
+// Button uses live connection; mic button remains dictation.
+try{const b=Q('#aiVoiceMode');if(b){b.classList.remove('hid');b.disabled=false;b.onclick=()=>V.on?endVoice():startVoice(false)}}catch(e){}
 // دکمه گفتگوی صوتی فعال و متصل
 try{ const _vm=Q('#aiVoiceMode'); if(_vm){ _vm.classList.remove('hid'); _vm.disabled=false; _vm.onclick=()=>{ if(V.on){endVoice();}else startVoice(false); }; } }catch(e){}
 Q('#aiMic').title='دیکته — صحبت کنید، متن در کادر می‌آید';
