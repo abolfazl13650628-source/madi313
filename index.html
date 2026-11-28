@@ -1140,13 +1140,10 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <summary>📷 اندازه‌گیری تقریبی با دوربین</summary>
       <div class="sec">
         <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
-          <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت</div>
-          <label style="display:block;margin:8px 0">نوع تحلیل</label><select id="cameraAiMode" style="width:100%;padding:10px;border-radius:10px"><option value="single">شناسایی یک درخت (گونه، سلامت، قطر تقریبی)</option><option value="stand">تحلیل توده (شمارش، گونه‌ها و قطرهای تقریبی)</option></select>
-          <p class="m" style="text-align:center;margin:5px 0 12px">عکس واضح تنه و در صورت امکان برگ، شاخه یا میوه را انتخاب کنید؛ هیچ خط یا نقطه‌ای دستی رسم نمی‌شود.</p>
-          <p class="m" style="font-size:12px;line-height:1.8">برای تشخیص گونه دقیق، عکس تنه و عکس برگ/شاخه/میوه کمک زیادی می‌کند. قطر عکس‌محور فقط تخمینی است و به مقیاس و فاصله وابسته است.</p>
+          <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت از روی تصویر</div>
+          <p class="m" style="text-align:center;margin:5px 0 12px">عکس را انتخاب کنید؛ برای این مسیر هیچ خط یا نقطه‌ای روی عکس رسم نمی‌کنید.</p>
           <input id="cameraAiGalleryFile" type="file" accept="image/*" class="hid">
-          <input id="cameraAiCameraFile" type="file" accept="image/*" capture="environment" class="hid">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="cameraAiGalleryPick" type="button" style="padding:14px;font-size:15px;font-weight:800">🖼️ استفاده از گالری</button><button id="cameraAiCameraPick" type="button" style="padding:14px;font-size:15px;font-weight:800">📷 استفاده از دوربین</button></div>
+          <button id="cameraAiGalleryPick" type="button" style="width:100%;padding:15px;font-size:16px;font-weight:800">🖼️ انتخاب عکس از گالری</button>
           <div id="cameraAiGalleryPreviewWrap" class="hid" style="margin-top:12px">
             <img id="cameraAiGalleryPreview" alt="تصویر انتخاب‌شده" style="display:block;width:100%;max-height:420px;object-fit:contain;background:#111;border-radius:14px">
             <button id="cameraAiGalleryAnalyze" type="button" style="width:100%;margin-top:10px;padding:14px;font-size:15px;font-weight:800">✨ تحلیل تصویر با هوش مصنوعی</button>
@@ -5056,34 +5053,17 @@ $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){
 
 // Gallery-first camera panel: no manual marker placement in this UI.
 (()=>{
- const file=$('#cameraAiGalleryFile'),cameraFile=$('#cameraAiCameraFile'),pick=$('#cameraAiGalleryPick'),cameraPick=$('#cameraAiCameraPick'),wrap=$('#cameraAiGalleryPreviewWrap'),preview=$('#cameraAiGalleryPreview'),status=$('#cameraAiGalleryStatus'),result=$('#cameraAiGalleryResult'),analyze=$('#cameraAiGalleryAnalyze');
+ const file=$('#cameraAiGalleryFile'),pick=$('#cameraAiGalleryPick'),wrap=$('#cameraAiGalleryPreviewWrap'),preview=$('#cameraAiGalleryPreview'),status=$('#cameraAiGalleryStatus'),result=$('#cameraAiGalleryResult'),analyze=$('#cameraAiGalleryAnalyze');
  let selected=null;
  if(!file||!pick)return;
- pick.onclick=()=>file.click();cameraPick.onclick=()=>cameraFile.click();
+ pick.onclick=()=>file.click();
  $('#cameraAiGalleryChange').onclick=()=>file.click();
- const acceptFile=f=>{selected=f;if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
- file.onchange=()=>{acceptFile(file.files&&file.files[0]);file.value='';};cameraFile.onchange=()=>{acceptFile(cameraFile.files&&cameraFile.files[0]);cameraFile.value='';};
+ file.onchange=()=>{selected=file.files&&file.files[0];if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
  analyze.onclick=async()=>{
    if(!selected)return;
-   if(typeof window.hkAiLoggedIn==='function'&&!window.hkAiLoggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
-   analyze.disabled=true;status.textContent='در حال آماده‌سازی تصویر و تحلیل…';result.classList.add('hid');
-   try{
-     const prepFn=window.aiPrepareImage|| (typeof aiPrepareImage==='function'?aiPrepareImage:null);
-     if(!prepFn)throw new Error('ابزار آماده‌سازی تصویر بارگذاری نشده؛ صفحه را تازه‌سازی کنید.');
-     if(typeof window.hkAiCall!=='function')throw new Error('اتصال تحلیل هوشمند بارگذاری نشده است.');
-     const prep=await prepFn(selected,1280,.86);
-     const mode=document.getElementById('cameraAiMode')?.value||'single';
-     const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',mode,analysis_mode:mode,task:mode==='stand'?'forest_stand_tree_count_species_diameter_volume_estimates':'tree_species_confidence_health_visual_defects_approx_dbh',hint:{month:new Date().getMonth()+1,mode,request_species_candidates:true,request_confidence:true,request_followup_leaf_photo_if_uncertain:true,diameter_is_uncertain_without_scale:true,stand_mode:mode==='stand'}}});
-     let formatted=(typeof window.aiCamFormat==='function'?window.aiCamFormat(j):JSON.stringify(j,null,2));
-     const extras=[];
-     if(j&&j.diameter_estimate)extras.push('قطر تخمینی: '+JSON.stringify(j.diameter_estimate));
-     if(j&&j.volume_estimate)extras.push('حجم تخمینی: '+JSON.stringify(j.volume_estimate));
-     if(j&&j.tree_count!=null)extras.push('تعداد درختان: '+j.tree_count);
-     if(j&&Array.isArray(j.trees)&&j.trees.length)extras.push('فهرست درختان/تنه‌ها:\n'+j.trees.map((t,i)=>`${i+1}. ${t.species||'گونه نامشخص'} | قطر: ${t.diameter||t.dbh||'نامشخص'} | اطمینان: ${t.confidence||'نامشخص'}`).join('\n'));
-     if(mode==='stand'&&!j?.trees&&!j?.tree_count)extras.push('سرور فعلی خروجی تفکیک تنه‌های توده را ارائه نکرد؛ این قابلیت نیازمند توسعه موتور پردازش سمت سرور است.');
-     extras.push('یادآوری: قطر و حجم از عکس بدون مقیاس/فاصله/مدل کالیبره‌شده قطعی نیستند.');
-     result.textContent=formatted+'\n\n'+extras.join('\n');result.classList.remove('hid');status.textContent='پاسخ تحلیل دریافت شد؛ موارد تخمینی را با احتیاط بررسی کنید.';
-   }
+   if(typeof loggedIn==='function'&&!loggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
+   analyze.disabled=true;status.textContent='در حال ارسال تصویر و دریافت تحلیل…';result.classList.add('hid');
+   try{const prep=await aiPrepareImage(selected,1600,.90);const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',hint:{month:new Date().getMonth()+1}}});result.textContent=aiCamFormat(j);result.classList.remove('hid');status.textContent='تحلیل دریافت شد.';}
    catch(e){status.textContent='تحلیل انجام نشد: '+(e&&e.message||'خطا');}
    finally{analyze.disabled=false;}
  };
@@ -8708,7 +8688,7 @@ function render(){
   const act=Q('#aiActions');if(act)act.classList.toggle('hid',!lastAssistantText());
 }
 
-window.aiPrepareImage=async function aiPrepareImage(file, maxSide, q){
+async function aiPrepareImage(file, maxSide, q){
   let img;
   if(window.createImageBitmap){img=await createImageBitmap(file)}
   else{img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=rej;im.src=u})}
@@ -8723,30 +8703,26 @@ window.aiPrepareImage=async function aiPrepareImage(file, maxSide, q){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
   return {b64, blob, thumb: c.toDataURL('image/jpeg',0.55)};
 }
-window.aiCamFormat=function aiCamFormat(j){
+function aiCamFormat(j){
   if(!j||typeof j!=='object') return 'پاسخ نامعتبر از سرور.';
   if(j.tree_visible===false) return 'در این عکس تنه یا درخت واضحی دیده نشد. نزدیک‌تر و با نور بهتر دوباره عکس بگیرید.';
-  const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص'};
+  const HL={healthy:'سالم ظاهری',minor:'نشانه آسیب جزئی',severe:'نشانه آسیب جدی',unknown:'قابل ارزیابی نیست'};
   const DEF={rot_fungus:'قارچ یا پوسیدگی',cavity:'حفره',crack:'شکاف یا ترک',wound:'زخم',fire:'آثار سوختگی',insect:'آثار حشره',lean:'کجی شدید',fork:'دوشاخگی',dead_crown:'خشکیدگی تاج',broken:'شکستگی'};
-  const lines=[];
-  const sps=Array.isArray(j.species)?j.species:[];
-  if(sps.length){
-    lines.push('گونهٔ محتمل:');
-    sps.slice(0,3).forEach((s,i)=>{
-      const name=(s&&s.name)||'—';
-      const p=typeof s.p==='number'?Math.round(s.p*100):null;
-      lines.push((i+1)+') '+name+(p!=null?' — حدود '+toFa(p)+'٪':''));
-    });
-  }else lines.push('گونه از روی این عکس مشخص نشد.');
-  lines.push('سلامت ظاهری: '+(HL[j.health]||HL.unknown));
-  const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
-  if(defs.length) lines.push('آسیب‌های دیده‌شده: '+defs.join('، '));
-  const q=j.quality||{};
-  const qs=[];
-  if(q.blurry)qs.push('تار'); if(q.trunk_cut_off)qs.push('تنه ناقص در کادر'); if(q.too_far)qs.push('فاصله زیاد'); if(q.too_dark)qs.push('نور کم');
-  if(qs.length) lines.push('کیفیت عکس: '+qs.join('، '));
-  if(j.note) lines.push(String(j.note).slice(0,120));
-  lines.push('این فقط پیشنهاد است؛ برای ثبت در سیاهه از بخش نشانه‌گذاری استفاده کنید.');
+  const trees=Array.isArray(j.trees)?j.trees:[]; const lines=[];
+  lines.push('درختان قابل بررسی: '+(j.total_count??trees.length));
+  trees.slice(0,12).forEach((t,i)=>{
+    const sp=Array.isArray(t.species)?t.species:(Array.isArray(t.sp)?t.sp:[]);
+    lines.push('\nدرخت '+(t.i||i+1)+':');
+    if(sp.length){lines.push('گونه‌های محتمل: '+sp.slice(0,3).map(x=>{const nm=x&&typeof x==='object'?(x.name||x.species||'نامشخص'):String(x);const pp=x&&typeof x==='object'&&typeof x.p==='number'?' ('+toFa(Math.round(x.p*100))+'٪)':'';return nm+pp}).join('، '));}else lines.push('گونه: نامشخص؛ عکس برگ و شاخه کمک می‌کند.');
+    const d=t.diameter_cm??t.dia_cm??t.diameter;if(typeof d==='number'&&d>0)lines.push('قطر تقریبی تنه: '+toFa(d)+' سانتی‌متر (تخمین تصویری؛ بدون مقیاس قطعی نیست)');else lines.push('قطر: از این تصویر با اطمینان کافی برآورد نشد.');
+    const h=t.health||t.h;lines.push('سلامت ظاهری: '+(HL[h]||HL.unknown));
+    const defs=Array.isArray(t.defects)?t.defects:Array.isArray(t.d)?t.d:[];const ds=defs.map(x=>typeof x==='object'?(x.fa||DEF[x.k]||x.k):DEF[x]||x).filter(Boolean);if(ds.length)lines.push('نشانه‌ها: '+ds.join('، '));
+    if(t.cue)lines.push('مشاهدات: '+String(t.cue));
+  });
+  if(!trees.length){const sps=Array.isArray(j.species)?j.species:[];if(sps.length)lines.push('گونه‌های محتمل: '+sps.map(x=>typeof x==='object'?(x.name||'نامشخص'):String(x)).join('، '));lines.push('سلامت ظاهری: '+(HL[j.health]||HL.unknown));}
+  const q=j.quality||{},qs=[];if(q.blurry)qs.push('تار');if(q.trunk_cut_off)qs.push('تنه ناقص');if(q.too_far)qs.push('فاصله زیاد');if(q.too_dark)qs.push('نور کم');if(qs.length)lines.push('کیفیت عکس: '+qs.join('، '));
+  if(j.note)lines.push('یادداشت: '+String(j.note));
+  lines.push('\nقطر تصویری صرفاً تخمینی است؛ فاصله، مقیاس و شکل تنه می‌توانند خطا ایجاد کنند.');
   return lines.join('\n');
 }
 async function aiHandlePhoto(file){
