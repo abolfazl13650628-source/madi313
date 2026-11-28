@@ -1310,7 +1310,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <input type="file" id="aiCamFile" accept="image/*" class="hid">
         <input type="file" id="aiCamCapture" accept="image/*" capture="environment" class="hid">
         <button id="aiMic" type="button" title="تایپ با صدا" aria-label="میکروفن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
-        <button id="aiVoiceMode" type="button" title="گفتگوی صوتی زنده — اتصال بلادرنگ هنوز فعال نشده" aria-label="گفتگوی صوتی زنده" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+        <button id="aiVoiceMode" type="button" title="گفتگوی صوتی" aria-label="گفتگوی صوتی زنده"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
         <button id="aiSend" type="button" aria-label="ارسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
     </div>
@@ -9523,8 +9523,7 @@ async function turn(tok){
 
 }
 function startVoice(once){
-  // مکالمهٔ زنده حذف شد — فقط دیکتهٔ یک‌باره (once) مجاز است
-  once = true;
+  // گفتگوی صوتی پیوسته: دریافت نوبت‌های صوتی و پاسخ صوتی تا توقف کاربر
   if(V.on)return;
   if(!loggedIn()){hist.push({role:'assistant',content:'برای استفاده از میکروفن ابتدا وارد حساب کاربری شوید.',err:true});render();return}
   if(sosBusy()){setBar('warn','در حالت اعلام خطر، میکروفن موقتاً غیرفعال است.');return}
@@ -9539,8 +9538,8 @@ function startVoice(once){
   try{Q('#aiMic').classList.add('rec')}catch(e){}
   turn(V.tok);
 }
-// دکمهٔ گفتگوی زنده غیرفعال
-try{ const _vm=Q('#aiVoiceMode'); if(_vm){ _vm.onclick=null; _vm.classList.add('hid'); } }catch(e){}
+// دکمه گفتگوی صوتی فعال و متصل
+try{ const _vm=Q('#aiVoiceMode'); if(_vm){ _vm.classList.remove('hid'); _vm.disabled=false; _vm.onclick=()=>{ if(V.on){endVoice();}else startVoice(false); }; } }catch(e){}
 Q('#aiMic').title='دیکته — صحبت کنید، متن در کادر می‌آید';
 Q('#aiMic').onclick=()=>{
   if(V.on&&V.once){if(bar.dataset.s==='listen'&&V.stopRec)V.stopRec();else endVoice();return}
