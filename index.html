@@ -8677,25 +8677,37 @@ function aiCamFormat(j){
   if(j.tree_visible===false) return 'در این عکس تنه یا درخت واضحی دیده نشد. نزدیک‌تر و با نور بهتر دوباره عکس بگیرید.';
   const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص'};
   const DEF={rot_fungus:'قارچ یا پوسیدگی',cavity:'حفره',crack:'شکاف یا ترک',wound:'زخم',fire:'آثار سوختگی',insect:'آثار حشره',lean:'کجی شدید',fork:'دوشاخگی',dead_crown:'خشکیدگی تاج',broken:'شکستگی'};
-  const lines=[];
-  const sps=Array.isArray(j.species)?j.species:[];
-  if(sps.length){
-    lines.push('گونهٔ محتمل:');
-    sps.slice(0,3).forEach((s,i)=>{
-      const name=(s&&s.name)||'—';
-      const p=typeof s.p==='number'?Math.round(s.p*100):null;
-      lines.push((i+1)+') '+name+(p!=null?' — حدود '+toFa(p)+'٪':''));
+  const lines=['گزارش بررسی تصویری درختان'];
+  const trees=Array.isArray(j.trees)?j.trees:[];
+  const total=Number.isFinite(j.total_count)?j.total_count:(trees.length|| (Array.isArray(j.species)?j.species.length:0));
+  lines.push('تعداد درختان شناسایی‌شده: '+toFa(total));
+  if(trees.length){
+    if(total>trees.length) lines.push('⚠️ گزارش جزئی '+toFa(trees.length)+' درخت از '+toFa(total)+' درخت؛ برخی درختان ممکن است پوشیده یا خارج از کادر باشند.');
+    trees.slice(0,30).forEach((t,i)=>{
+      lines.push(''); lines.push('درخت '+toFa(i+1));
+      const sp=t.species||t.name||'نامشخص';
+      const conf=typeof t.confidence==='number'?Math.round(t.confidence*100): (typeof t.p==='number'?Math.round(t.p*100):null);
+      lines.push('گونه: '+sp+(conf!=null?' — اطمینان '+toFa(conf)+'٪':''));
+      if(Array.isArray(t.alternatives)&&t.alternatives.length) lines.push('گونه‌های جایگزین: '+t.alternatives.map(a=>typeof a==='string'?a:(a.name||'')).filter(Boolean).join('، '));
+      lines.push('سلامت ظاهری: '+(HL[t.health]||t.health_label||HL.unknown));
+      const ds=(Array.isArray(t.defects)?t.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
+      lines.push('عیوب قابل مشاهده: '+(ds.length?ds.join('، '):'عیب مشخصی گزارش نشده'));
+      if(t.visual_cue||t.cue) lines.push('نشانه تصویری: '+(t.visual_cue||t.cue));
+      if(t.partial||t.occluded||t.out_of_frame) lines.push('⚠️ مشاهده ناقص، پوشیده یا خارج از کادر');
     });
-  }else lines.push('گونه از روی این عکس مشخص نشد.');
-  lines.push('سلامت ظاهری: '+(HL[j.health]||HL.unknown));
-  const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
-  if(defs.length) lines.push('آسیب‌های دیده‌شده: '+defs.join('، '));
-  const q=j.quality||{};
-  const qs=[];
-  if(q.blurry)qs.push('تار'); if(q.trunk_cut_off)qs.push('تنه ناقص در کادر'); if(q.too_far)qs.push('فاصله زیاد'); if(q.too_dark)qs.push('نور کم');
-  if(qs.length) lines.push('کیفیت عکس: '+qs.join('، '));
-  if(j.note) lines.push(String(j.note).slice(0,120));
-  lines.push('این فقط پیشنهاد است؛ برای ثبت در سیاهه از بخش نشانه‌گذاری استفاده کنید.');
+  }else{
+    const sps=Array.isArray(j.species)?j.species:[];
+    if(sps.length){lines.push('گونه‌های تشخیص‌داده‌شده:');sps.slice(0,3).forEach((s,i)=>{const name=(s&&s.name)||'—';const p=typeof s.p==='number'?Math.round(s.p*100):null;lines.push((i+1)+') '+name+(p!=null?' — اطمینان '+toFa(p)+'٪':''));});}
+    lines.push('سلامت ظاهری کلی: '+(HL[j.health]||HL.unknown));
+    const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
+    lines.push('عیوب قابل مشاهده: '+(defs.length?defs.join('، '):'عیب مشخصی گزارش نشده'));
+  }
+  const q=j.quality||{};const qs=[];
+  if(q.blurry)qs.push('تار');if(q.trunk_cut_off)qs.push('تنه ناقص در کادر');if(q.too_far)qs.push('فاصله زیاد');if(q.too_dark)qs.push('نور کم');
+  lines.push('');lines.push('کیفیت عکس: '+(qs.length?qs.join('، '):'مشکل مشخصی گزارش نشده'));
+  if(j.note) lines.push('یادداشت مدل: '+String(j.note).slice(0,240));
+  lines.push('');lines.push('محدودیت: ارزیابی فقط از ظاهر تصویر است؛ نبود نشانه ظاهری، پوسیدگی داخلی یا سلامت قطعی را اثبات نمی‌کند. قطر، ارتفاع و حجم از این تحلیل تصویری تولید نشده‌اند. برای تأیید کارشناسی، بررسی میدانی لازم است.');
+  lines.push('این گزارش پیشنهادی است؛ پیش از ثبت رسمی بازبینی شود.');
   return lines.join('\n');
 }
 async function aiHandlePhoto(file){
