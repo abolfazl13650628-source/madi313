@@ -904,9 +904,6 @@ body.kp-open #editModal{padding-bottom:calc(var(--kp-h,0px) + 12px);overflow-y:a
 #manualFull #vcGr{display:none!important}
 #manualFull .hvTyRow{margin-top:2px}
 #manualFull .hvTyRow>div{flex:1;min-width:0}
-
-/* Camera panel visual refresh */
-.cam-redesign{padding:4px 2px}.cam-warning{background:#fff8e4;color:#92721a;border-radius:12px;padding:12px;margin:0 0 16px;font-size:14px}.cam-step-title{display:flex;align-items:center;gap:12px;margin:18px 0 8px}.cam-step-title small{display:block;color:var(--mut);font-size:12px;margin-top:3px}.cam-num{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--ac2);font-weight:bold}.cam-seg{border-radius:14px;margin:8px 0 12px}.cam-seg button{padding:14px 8px;font-size:15px}.cam-panel{padding:12px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;margin:8px 0}.cam-panel label{display:block;margin:6px 0}.cam-panel input,.cam-panel select{margin-top:5px}.cam-capture{width:100%;padding:20px!important;font-size:18px!important;border-radius:16px!important;background:var(--ac)!important;color:var(--ac2)!important;font-weight:bold}.cam-guide{padding:0 6px}.cam-result{margin-top:14px;padding:12px;border:1px solid var(--bd);border-radius:16px;background:var(--sf)}.cam-photo-head span{display:block;font-size:12px;color:var(--mut);margin:5px 0}.cam-actions{display:flex;gap:8px;margin-top:10px}.cam-actions button{flex:1}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -1141,18 +1138,62 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     
     <details class="c" id="cameraDetails">
       <summary>📷 اندازه‌گیری تقریبی با دوربین</summary>
-      <div class="sec cam-redesign">
-        <div class="cam-warning">⚠️ اندازه‌ها تخمینی‌اند؛ عکس با زاویه و فاصله مناسب بگیرید.</div>
-        <div class="cam-step-title"><span class="cam-num">۱</span><div><b>روش اندازه‌گیری</b><small>یک روش را انتخاب کنید</small></div></div>
-        <div class="seg cam-seg"><button id="mref" class="on" type="button">📏 شیء مرجع</button><button id="mdist" type="button">📐 فاصله دوربین</button></div>
-        <div id="refBox" class="cam-panel"><label>شیء مرجع داخل عکس</label><select id="refType"><option value="a4">کاغذ A4 (۲۹٫۷ سانتی‌متر)</option><option value="card">کارت بانکی (۸٫۵۶ سانتی‌متر)</option><option value="person">قد شخص (۱۷۰ سانتی‌متر)</option><option value="custom">اندازه دلخواه</option></select><input id="refSize" type="text" inputmode="decimal" placeholder="اندازه دلخواه (سانتی‌متر)" class="hid"></div>
-        <div id="distBox" class="cam-panel hid"><label id="distLabel">فاصله دوربین تا تنه (متر)</label><input id="D1" type="text" inputmode="decimal" value="1"><label>فاصله کانونی معادل ۳۵mm (میلی‌متر)</label><input id="fl" type="text" inputmode="decimal" value="26"></div>
-        <div class="cam-step-title"><span class="cam-num">۲</span><div><b>هدف اندازه‌گیری</b><small>قطر یا ارتفاع تنه</small></div></div>
-        <div class="seg cam-seg"><button id="s1" class="on" type="button">🌳 قطر درخت</button><button id="s2" type="button">↕️ ارتفاع درخت</button></div>
-        <div class="cam-step-title"><span class="cam-num">۳</span><div><b>ثبت تصویر</b><small>تنه و مرجع تا حد ممکن کامل دیده شوند</small></div></div>
-        <button id="ph" class="cam-capture" type="button">📷 گرفتن / انتخاب عکس</button><input type="file" id="fi" accept="image/*" capture="environment" class="hid">
-        <p id="gd1" class="m cam-guide"></p>
-        <div id="photoArea" class="hid cam-result"><div class="cam-photo-head"><b>📷 تصویر ثبت‌شده</b><span>برای تعیین نقاط، روی تصویر لمس کنید</span></div><div id="pw"><img id="im" alt=""><div id="ov"></div></div><div id="chips"></div><div id="rd" class="big" style="margin-top:8px"></div><div class="m" id="st"></div><div class="cam-actions"><button id="clrMarkers" class="o" type="button">↺ تنظیم نقاط</button><button id="ph2" class="o" type="button">📷 عکس جدید</button></div></div>
+      <div class="sec">
+        <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
+          <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت از روی تصویر</div>
+          <p class="m" style="text-align:center;margin:5px 0 12px">عکس را انتخاب کنید؛ برای این مسیر هیچ خط یا نقطه‌ای روی عکس رسم نمی‌کنید.</p>
+          <input id="cameraAiGalleryFile" type="file" accept="image/*" class="hid">
+          <button id="cameraAiGalleryPick" type="button" style="width:100%;padding:15px;font-size:16px;font-weight:800">🖼️ انتخاب عکس از گالری</button>
+          <div id="cameraAiGalleryPreviewWrap" class="hid" style="margin-top:12px">
+            <img id="cameraAiGalleryPreview" alt="تصویر انتخاب‌شده" style="display:block;width:100%;max-height:420px;object-fit:contain;background:#111;border-radius:14px">
+            <button id="cameraAiGalleryAnalyze" type="button" style="width:100%;margin-top:10px;padding:14px;font-size:15px;font-weight:800">✨ تحلیل تصویر با هوش مصنوعی</button>
+            <button id="cameraAiGalleryChange" type="button" class="o" style="width:100%;margin-top:6px">انتخاب عکس دیگر</button>
+          </div>
+          <div id="cameraAiGalleryStatus" class="m" style="text-align:center;margin-top:8px"></div>
+          <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
+          <div style="font-size:11px;color:var(--mu);margin-top:10px;line-height:1.8">این مسیر از تحلیل تصویری موجود برنامه استفاده می‌کند. جداسازی پیکسلی خودکار و محاسبه قطعی قطر/ارتفاع، بدون پشتیبانی اختصاصی مدل، در این نسخه ادعا نمی‌شود.</div>
+        </div>
+        <div id="cm" class="hid">
+      <label class="m">روش اندازه‌گیری</label>
+      <div class="seg">
+        <button id="mref" class="on" type="button">📏 با شیء مرجع</button>
+        <button id="mdist" type="button">📐 با فاصله</button>
+      </div>
+      <div id="refBox">
+        <label>شیء مرجع</label>
+        <select id="refType">
+          <option value="a4">کاغذ A4 (۲۹٫۷ سانتی‌متر)</option>
+          <option value="card">کارت بانکی (۸٫۵۶ سانتی‌متر)</option>
+          <option value="person">قد یک شخص (۱۷۰ سانتی‌متر)</option>
+          <option value="custom">اندازه دلخواه</option>
+        </select>
+        <input id="refSize" type="text" inputmode="decimal" placeholder="اندازه دلخواه (سانتی‌متر)" class="hid" style="margin-top:6px">
+      </div>
+      <div id="distBox" class="hid">
+        <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
+        <input id="D1" type="text" inputmode="decimal" value="1">
+        <label>فاصله کانونی معادل ۳۵mm (میلی‌متر)</label>
+        <input id="fl" type="text" inputmode="decimal" value="26">
+      </div>
+      <label class="m">هدف اندازه‌گیری</label>
+      <div class="seg">
+        <button id="s1" class="on" type="button">قطر درخت</button>
+        <button id="s2" type="button">ارتفاع درخت</button>
+      </div>
+      <button id="ph" style="width:100%;padding:14px;font-size:16px;margin-top:10px">📷 عکس‌برداری</button>
+      <input type="file" id="fi" accept="image/*" capture="environment" class="hid">
+      <p id="gd1" class="m"></p>
+      <div id="photoArea" class="hid">
+        <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
+        <div id="chips"></div>
+        <div id="rd" class="big" style="margin-top:8px"></div>
+        <div class="m" id="st"></div>
+        <div class="r" style="margin-top:8px">
+          <button id="clrMarkers" class="o" style="font-size:13px">🔄 تنظیم مجدد</button>
+          <button id="ph2" class="o" style="font-size:13px">📷 عکس جدید</button>
+        </div>
+      </div>
+    </div>
       </div>
     </details>
 
@@ -5010,6 +5051,24 @@ $('#fl').addEventListener('input',()=>{compute()});
 $('#D1').addEventListener('input',()=>{compute()});
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
 
+// Gallery-first camera panel: no manual marker placement in this UI.
+(()=>{
+ const file=$('#cameraAiGalleryFile'),pick=$('#cameraAiGalleryPick'),wrap=$('#cameraAiGalleryPreviewWrap'),preview=$('#cameraAiGalleryPreview'),status=$('#cameraAiGalleryStatus'),result=$('#cameraAiGalleryResult'),analyze=$('#cameraAiGalleryAnalyze');
+ let selected=null;
+ if(!file||!pick)return;
+ pick.onclick=()=>file.click();
+ $('#cameraAiGalleryChange').onclick=()=>file.click();
+ file.onchange=()=>{selected=file.files&&file.files[0];if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
+ analyze.onclick=async()=>{
+   if(!selected)return;
+   if(typeof loggedIn==='function'&&!loggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
+   analyze.disabled=true;status.textContent='در حال ارسال تصویر و دریافت تحلیل…';result.classList.add('hid');
+   try{const prep=await aiPrepareImage(selected,1024,.82);const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',hint:{month:new Date().getMonth()+1}}});result.textContent=aiCamFormat(j);result.classList.remove('hid');status.textContent='تحلیل دریافت شد.';}
+   catch(e){status.textContent='تحلیل انجام نشد: '+(e&&e.message||'خطا');}
+   finally{analyze.disabled=false;}
+ };
+})();
+
 function clr(){
   tyM=false;noM=false;
   $('#nn').value='1';
@@ -8649,37 +8708,25 @@ function aiCamFormat(j){
   if(j.tree_visible===false) return 'در این عکس تنه یا درخت واضحی دیده نشد. نزدیک‌تر و با نور بهتر دوباره عکس بگیرید.';
   const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص'};
   const DEF={rot_fungus:'قارچ یا پوسیدگی',cavity:'حفره',crack:'شکاف یا ترک',wound:'زخم',fire:'آثار سوختگی',insect:'آثار حشره',lean:'کجی شدید',fork:'دوشاخگی',dead_crown:'خشکیدگی تاج',broken:'شکستگی'};
-  const lines=['گزارش بررسی تصویری درختان'];
-  const trees=Array.isArray(j.trees)?j.trees:[];
-  const total=Number.isFinite(j.total_count)?j.total_count:(trees.length|| (Array.isArray(j.species)?j.species.length:0));
-  lines.push('تعداد درختان شناسایی‌شده: '+toFa(total));
-  if(trees.length){
-    if(total>trees.length) lines.push('⚠️ گزارش جزئی '+toFa(trees.length)+' درخت از '+toFa(total)+' درخت؛ برخی درختان ممکن است پوشیده یا خارج از کادر باشند.');
-    trees.slice(0,30).forEach((t,i)=>{
-      lines.push(''); lines.push('درخت '+toFa(i+1));
-      const sp=t.species||t.name||'نامشخص';
-      const conf=typeof t.confidence==='number'?Math.round(t.confidence*100): (typeof t.p==='number'?Math.round(t.p*100):null);
-      lines.push('گونه: '+sp+(conf!=null?' — اطمینان '+toFa(conf)+'٪':''));
-      if(Array.isArray(t.alternatives)&&t.alternatives.length) lines.push('گونه‌های جایگزین: '+t.alternatives.map(a=>typeof a==='string'?a:(a.name||'')).filter(Boolean).join('، '));
-      lines.push('سلامت ظاهری: '+(HL[t.health]||t.health_label||HL.unknown));
-      const ds=(Array.isArray(t.defects)?t.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
-      lines.push('عیوب قابل مشاهده: '+(ds.length?ds.join('، '):'عیب مشخصی گزارش نشده'));
-      if(t.visual_cue||t.cue) lines.push('نشانه تصویری: '+(t.visual_cue||t.cue));
-      if(t.partial||t.occluded||t.out_of_frame) lines.push('⚠️ مشاهده ناقص، پوشیده یا خارج از کادر');
+  const lines=[];
+  const sps=Array.isArray(j.species)?j.species:[];
+  if(sps.length){
+    lines.push('گونهٔ محتمل:');
+    sps.slice(0,3).forEach((s,i)=>{
+      const name=(s&&s.name)||'—';
+      const p=typeof s.p==='number'?Math.round(s.p*100):null;
+      lines.push((i+1)+') '+name+(p!=null?' — حدود '+toFa(p)+'٪':''));
     });
-  }else{
-    const sps=Array.isArray(j.species)?j.species:[];
-    if(sps.length){lines.push('گونه‌های تشخیص‌داده‌شده:');sps.slice(0,3).forEach((s,i)=>{const name=(s&&s.name)||'—';const p=typeof s.p==='number'?Math.round(s.p*100):null;lines.push((i+1)+') '+name+(p!=null?' — اطمینان '+toFa(p)+'٪':''));});}
-    lines.push('سلامت ظاهری کلی: '+(HL[j.health]||HL.unknown));
-    const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
-    lines.push('عیوب قابل مشاهده: '+(defs.length?defs.join('، '):'عیب مشخصی گزارش نشده'));
-  }
-  const q=j.quality||{};const qs=[];
-  if(q.blurry)qs.push('تار');if(q.trunk_cut_off)qs.push('تنه ناقص در کادر');if(q.too_far)qs.push('فاصله زیاد');if(q.too_dark)qs.push('نور کم');
-  lines.push('');lines.push('کیفیت عکس: '+(qs.length?qs.join('، '):'مشکل مشخصی گزارش نشده'));
-  if(j.note) lines.push('یادداشت مدل: '+String(j.note).slice(0,240));
-  lines.push('');lines.push('محدودیت: ارزیابی فقط از ظاهر تصویر است؛ نبود نشانه ظاهری، پوسیدگی داخلی یا سلامت قطعی را اثبات نمی‌کند. قطر، ارتفاع و حجم از این تحلیل تصویری تولید نشده‌اند. برای تأیید کارشناسی، بررسی میدانی لازم است.');
-  lines.push('این گزارش پیشنهادی است؛ پیش از ثبت رسمی بازبینی شود.');
+  }else lines.push('گونه از روی این عکس مشخص نشد.');
+  lines.push('سلامت ظاهری: '+(HL[j.health]||HL.unknown));
+  const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
+  if(defs.length) lines.push('آسیب‌های دیده‌شده: '+defs.join('، '));
+  const q=j.quality||{};
+  const qs=[];
+  if(q.blurry)qs.push('تار'); if(q.trunk_cut_off)qs.push('تنه ناقص در کادر'); if(q.too_far)qs.push('فاصله زیاد'); if(q.too_dark)qs.push('نور کم');
+  if(qs.length) lines.push('کیفیت عکس: '+qs.join('، '));
+  if(j.note) lines.push(String(j.note).slice(0,120));
+  lines.push('این فقط پیشنهاد است؛ برای ثبت در سیاهه از بخش نشانه‌گذاری استفاده کنید.');
   return lines.join('\n');
 }
 async function aiHandlePhoto(file){
