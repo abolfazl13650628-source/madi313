@@ -5899,7 +5899,7 @@ async function prepareAiImage(file){
   if(window.createImageBitmap){img=await createImageBitmap(file)}
   else{img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=rej;im.src=u})}
   const MAXB64=1900000;
-  let maxSide=2000,q=0.84,out='';
+  let maxSide=2400,q=0.90,out='';
   for(let i=0;i<6;i++){
     const sc=Math.min(1,maxSide/Math.max(img.width,img.height));
     const c=document.createElement('canvas');
@@ -5935,18 +5935,14 @@ function aiProcess(j,pageNote){
     const planted=o.planted===true||String(o.planted).toLowerCase()==='true'||o.planted===1;
     return {spRaw:String(o.species||'').trim(),sp:matchSp(o.species),d:parseNum(o.diameter_cm),h:parseNum(o.length_m)||0,n:count,k:planted?'planted':'natural',v:parseNum(o.volume_m3)};
   }).filter(o=>o.d>0&&isFinite(o.d));
-  // Sub-20cm rows are not numbered/marked trees and must not enter this import's numbered-tree count.
-  const excludedSmall=parsedRaw.filter(o=>o.d<=20).reduce((a,o)=>a+o.n,0);
-  // Only trees strictly above 20 cm qualify; preserve the source rows without merging them.
-  const raw=parsedRaw.filter(o=>o.d>20);
-  const rows=raw.map(o=>({sp:o.sp,spRaw:o.spRaw,d:o.d,h:o.h,n:o.n,k:o.k}));
-  const nTot=raw.reduce((t,o)=>t+o.n,0),unk=rows.filter(r=>!r.sp).length;
-  const hasRowVolumes=raw.some(o=>isFinite(o.v)&&o.v>0);
-  const sheetSum=raw.reduce((t,o)=>t+(isFinite(o.v)?o.v:0),0), sheetTot=parseNum(j.total_volume);
-  const appSum=rows.reduce((t,o)=>t+volSp(o.sp,o.d,o.h)*o.n,0);
-  let note='🤖 '+toFa(nTot)+' درخت واجد شرایط شماره‌گذاری (قطر بیش از ۲۰ سانتی‌متر) در '+toFa(rows.length)+' سطر خوانده شد. ';
-  if(excludedSmall)note+=' '+toFa(excludedSmall)+' درخت با قطر ۲۰ سانتی‌متر یا کمتر از شمار درختان شماره‌گذاری‌شده جدا و وارد این ثبت نشد. ';
-  if(!rows.length&&excludedSmall)note='در تصویر فقط ردیف‌های با قطر ۲۰ سانتی‌متر یا کمتر شناسایی شد؛ این موارد در شمار درختان شماره‌گذاری‌شده وارد نمی‌شوند. ';
+  // Preserve exactly the rows read from the sheet: no threshold filtering, splitting or merging.
+  const rows=parsedRaw.map(o=>({sp:o.sp,spRaw:o.spRaw,d:o.d,h:o.h,n:o.n,k:o.k}));
+  const nTot=rows.length,unk=rows.filter(r=>!r.sp).length;
+  const hasRowVolumes=parsedRaw.some(o=>isFinite(o.v)&&o.v>0);
+  const sheetSum=parsedRaw.reduce((t,o)=>t+(isFinite(o.v)?o.v:0),0), sheetTot=parseNum(j.total_volume);
+  const appSum=rows.filter(o=>o.d>=20).reduce((t,o)=>t+volSp(o.sp,o.d,o.h),0);
+  let note='🤖 '+toFa(nTot)+' ردیف قابل‌خواندن از برگه، بدون ادغام یا حذف، آماده ورود است. ';
+  if(!rows.length)note='ردیف قابل‌خواندن با قطر معتبر پیدا نشد. ';
   if(isFinite(sheetTot)&&sheetTot>0&&hasRowVolumes){
     note+=Math.abs(sheetSum-sheetTot)<0.02?'✅ جمع حجم ردیف‌های برگه با «جمع کل» برگه ('+toFa(sheetTot)+') می‌خواند. ':'⚠️ جمع حجم ردیف‌های خوانده‌شده ('+toFa(+sheetSum.toFixed(3))+') با جمع کل برگه ('+toFa(sheetTot)+') نمی‌خواند؛ اعداد را با برگه تطبیق دهید. ';
     note+='حجم محاسبه‌شدهٔ برنامه: '+toFa(+appSum.toFixed(2))+'.';
