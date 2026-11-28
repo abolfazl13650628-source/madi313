@@ -904,6 +904,9 @@ body.kp-open #editModal{padding-bottom:calc(var(--kp-h,0px) + 12px);overflow-y:a
 #manualFull #vcGr{display:none!important}
 #manualFull .hvTyRow{margin-top:2px}
 #manualFull .hvTyRow>div{flex:1;min-width:0}
+
+/* Camera panel visual refresh */
+.cam-redesign{padding:4px 2px}.cam-warning{background:#fff8e4;color:#92721a;border-radius:12px;padding:12px;margin:0 0 16px;font-size:14px}.cam-step-title{display:flex;align-items:center;gap:12px;margin:18px 0 8px}.cam-step-title small{display:block;color:var(--mut);font-size:12px;margin-top:3px}.cam-num{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--ac2);font-weight:bold}.cam-seg{border-radius:14px;margin:8px 0 12px}.cam-seg button{padding:14px 8px;font-size:15px}.cam-panel{padding:12px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;margin:8px 0}.cam-panel label{display:block;margin:6px 0}.cam-panel input,.cam-panel select{margin-top:5px}.cam-capture{width:100%;padding:20px!important;font-size:18px!important;border-radius:16px!important;background:var(--ac)!important;color:var(--ac2)!important;font-weight:bold}.cam-guide{padding:0 6px}.cam-result{margin-top:14px;padding:12px;border:1px solid var(--bd);border-radius:16px;background:var(--sf)}.cam-photo-head span{display:block;font-size:12px;color:var(--mut);margin:5px 0}.cam-actions{display:flex;gap:8px;margin-top:10px}.cam-actions button{flex:1}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -1138,49 +1141,18 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     
     <details class="c" id="cameraDetails">
       <summary>📷 اندازه‌گیری تقریبی با دوربین</summary>
-      <div class="sec">
-        <p class="m" style="margin:0 0 8px;color:#b78500">⚠️ این روش فقط برآورد تصویری و تقریبی است.</p>
-        <div id="cm">
-      <label class="m">روش اندازه‌گیری</label>
-      <div class="seg">
-        <button id="mref" class="on" type="button">📏 با شیء مرجع</button>
-        <button id="mdist" type="button">📐 با فاصله</button>
-      </div>
-      <div id="refBox">
-        <label>شیء مرجع</label>
-        <select id="refType">
-          <option value="a4">کاغذ A4 (۲۹٫۷ سانتی‌متر)</option>
-          <option value="card">کارت بانکی (۸٫۵۶ سانتی‌متر)</option>
-          <option value="person">قد یک شخص (۱۷۰ سانتی‌متر)</option>
-          <option value="custom">اندازه دلخواه</option>
-        </select>
-        <input id="refSize" type="text" inputmode="decimal" placeholder="اندازه دلخواه (سانتی‌متر)" class="hid" style="margin-top:6px">
-      </div>
-      <div id="distBox" class="hid">
-        <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
-        <input id="D1" type="text" inputmode="decimal" value="1">
-        <label>فاصله کانونی معادل ۳۵mm (میلی‌متر)</label>
-        <input id="fl" type="text" inputmode="decimal" value="26">
-      </div>
-      <label class="m">هدف اندازه‌گیری</label>
-      <div class="seg">
-        <button id="s1" class="on" type="button">قطر درخت</button>
-        <button id="s2" type="button">ارتفاع درخت</button>
-      </div>
-      <button id="ph" style="width:100%;padding:14px;font-size:16px;margin-top:10px">📷 عکس‌برداری</button>
-      <input type="file" id="fi" accept="image/*" capture="environment" class="hid">
-      <p id="gd1" class="m"></p>
-      <div id="photoArea" class="hid">
-        <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
-        <div id="chips"></div>
-        <div id="rd" class="big" style="margin-top:8px"></div>
-        <div class="m" id="st"></div>
-        <div class="r" style="margin-top:8px">
-          <button id="clrMarkers" class="o" style="font-size:13px">🔄 تنظیم مجدد</button>
-          <button id="ph2" class="o" style="font-size:13px">📷 عکس جدید</button>
-        </div>
-      </div>
-    </div>
+      <div class="sec cam-redesign">
+        <div class="cam-warning">⚠️ اندازه‌ها تخمینی‌اند؛ عکس با زاویه و فاصله مناسب بگیرید.</div>
+        <div class="cam-step-title"><span class="cam-num">۱</span><div><b>روش اندازه‌گیری</b><small>یک روش را انتخاب کنید</small></div></div>
+        <div class="seg cam-seg"><button id="mref" class="on" type="button">📏 شیء مرجع</button><button id="mdist" type="button">📐 فاصله دوربین</button></div>
+        <div id="refBox" class="cam-panel"><label>شیء مرجع داخل عکس</label><select id="refType"><option value="a4">کاغذ A4 (۲۹٫۷ سانتی‌متر)</option><option value="card">کارت بانکی (۸٫۵۶ سانتی‌متر)</option><option value="person">قد شخص (۱۷۰ سانتی‌متر)</option><option value="custom">اندازه دلخواه</option></select><input id="refSize" type="text" inputmode="decimal" placeholder="اندازه دلخواه (سانتی‌متر)" class="hid"></div>
+        <div id="distBox" class="cam-panel hid"><label id="distLabel">فاصله دوربین تا تنه (متر)</label><input id="D1" type="text" inputmode="decimal" value="1"><label>فاصله کانونی معادل ۳۵mm (میلی‌متر)</label><input id="fl" type="text" inputmode="decimal" value="26"></div>
+        <div class="cam-step-title"><span class="cam-num">۲</span><div><b>هدف اندازه‌گیری</b><small>قطر یا ارتفاع تنه</small></div></div>
+        <div class="seg cam-seg"><button id="s1" class="on" type="button">🌳 قطر درخت</button><button id="s2" type="button">↕️ ارتفاع درخت</button></div>
+        <div class="cam-step-title"><span class="cam-num">۳</span><div><b>ثبت تصویر</b><small>تنه و مرجع تا حد ممکن کامل دیده شوند</small></div></div>
+        <button id="ph" class="cam-capture" type="button">📷 گرفتن / انتخاب عکس</button><input type="file" id="fi" accept="image/*" capture="environment" class="hid">
+        <p id="gd1" class="m cam-guide"></p>
+        <div id="photoArea" class="hid cam-result"><div class="cam-photo-head"><b>📷 تصویر ثبت‌شده</b><span>برای تعیین نقاط، روی تصویر لمس کنید</span></div><div id="pw"><img id="im" alt=""><div id="ov"></div></div><div id="chips"></div><div id="rd" class="big" style="margin-top:8px"></div><div class="m" id="st"></div><div class="cam-actions"><button id="clrMarkers" class="o" type="button">↺ تنظیم نقاط</button><button id="ph2" class="o" type="button">📷 عکس جدید</button></div></div>
       </div>
     </details>
 
