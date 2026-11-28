@@ -616,6 +616,10 @@ body[data-tab="a"] #sec-a:not(.hid){
 .aiIn{flex:0 0 auto;display:flex;align-items:flex-end;gap:4px;margin:0 12px 10px;padding:5px 12px 5px 5px;background:var(--sf);border:1px solid var(--bd);border-radius:28px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
 .aiIn:focus-within{border-color:var(--ac);box-shadow:0 2px 14px rgba(0,0,0,.08),0 0 0 3px rgba(47,107,60,.18)}
 .aiIn textarea{flex:1;min-width:0;border:0;outline:0;box-shadow:none;background:transparent;color:var(--tx);font:inherit;font-size:16px;line-height:1.6;padding:9px 6px;resize:none;min-height:40px;max-height:128px;overflow-y:auto;border-radius:0}
+/* Fix touch/focus layering in AI composer */
+.aiIn{position:relative;z-index:20;pointer-events:auto}
+.aiIn textarea{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;-webkit-user-select:text;user-select:text;cursor:text}
+.aiIn button{position:relative;z-index:22;pointer-events:auto}
 .aiIn button{flex:0 0 auto;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .aiIn button svg{width:20px;height:20px}
 #aiCam{background:transparent;color:var(--mu);font-size:20px;line-height:1}
@@ -5926,11 +5930,14 @@ async function aiReadImage(file){
   return aiProcess(j);
 }
 function aiProcess(j,pageNote){
-  const raw=(Array.isArray(j.rows)?j.rows:[]).map(o=>{
+  const parsedRaw=(Array.isArray(j.rows)?j.rows:[]).map(o=>{
     const count=Math.max(1,Math.round(parseNum(o.count)||1));
     const planted=o.planted===true||String(o.planted).toLowerCase()==='true'||o.planted===1;
     return {spRaw:String(o.species||'').trim(),sp:matchSp(o.species),d:parseNum(o.diameter_cm),h:parseNum(o.length_m)||0,n:count,k:planted?'planted':'natural',v:parseNum(o.volume_m3)};
   }).filter(o=>o.d>0&&isFinite(o.d));
+  // Sub-20cm rows are not numbered/marked trees and must not enter this import's numbered-tree count.
+  const excludedSmall=parsedRaw.filter(o=>o.d<20).reduce((a,o)=>a+o.n,0);
+  const raw=parsedRaw.filter(o=>o.d>=20);
   const map=new Map();
   raw.forEach(o=>{const key=[o.sp,o.d,o.h,o.k].join('|');const e=map.get(key);if(e)e.n+=o.n;else map.set(key,{sp:o.sp,spRaw:o.spRaw,d:o.d,h:o.h,n:o.n,k:o.k})});
   const rows=[...map.values()];
@@ -5938,7 +5945,9 @@ function aiProcess(j,pageNote){
   const hasRowVolumes=raw.some(o=>isFinite(o.v)&&o.v>0);
   const sheetSum=raw.reduce((t,o)=>t+(isFinite(o.v)?o.v:0),0), sheetTot=parseNum(j.total_volume);
   const appSum=rows.reduce((t,o)=>t+volSp(o.sp,o.d,o.h)*o.n,0);
-  let note='🤖 '+toFa(nTot)+' درخت در '+toFa(rows.length)+' سطر خوانده شد. ';
+  let note='🤖 '+toFa(nTot)+' درخت واجد شرایط شماره‌گذاری (قطر ۲۰ سانتی‌متر و بیشتر) در '+toFa(rows.length)+' سطر خوانده شد. ';
+  if(excludedSmall)note+=' '+toFa(excludedSmall)+' درخت با قطر کمتر از ۲۰ سانتی‌متر از شمار درختان شماره‌گذاری‌شده جدا و وارد این ثبت نشد. ';
+  if(!rows.length&&excludedSmall)note='در تصویر فقط ردیف‌های با قطر کمتر از ۲۰ سانتی‌متر شناسایی شد؛ این موارد در شمار درختان شماره‌گذاری‌شده وارد نمی‌شوند. ';
   if(isFinite(sheetTot)&&sheetTot>0&&hasRowVolumes){
     note+=Math.abs(sheetSum-sheetTot)<0.02?'✅ جمع حجم ردیف‌های برگه با «جمع کل» برگه ('+toFa(sheetTot)+') می‌خواند. ':'⚠️ جمع حجم ردیف‌های خوانده‌شده ('+toFa(+sheetSum.toFixed(3))+') با جمع کل برگه ('+toFa(sheetTot)+') نمی‌خواند؛ اعداد را با برگه تطبیق دهید. ';
     note+='حجم محاسبه‌شدهٔ برنامه: '+toFa(+appSum.toFixed(2))+'.';
@@ -8820,7 +8829,7 @@ async function send(text,o){
           extra='\n\n[دادهٔ سربرگ «'+shd.name+'»]\n'+formatCorrDraftLines(d).join('\n');
           o=Object.assign({},o,{context:ctx(shd),corrApply:true});
         }catch(e){}
-      }else{ text='برای انجام این درخواست مربوط به نامه/صورتجلسه، ابتدا از کاربر بپرس کدام سربرگ یا عرصه مدنظر است؛ سربرگ فعال را خودکار انتخاب نکن. درخواست اصلی: '+text; }
+      }else{ /* Do not inject a visible instruction into the user's task-card/message; the system policy asks a clarifying question. */ window._corr=null; }
     }else if(window._corr){window._corr=null}
   }
 
