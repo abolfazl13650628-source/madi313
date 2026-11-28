@@ -5063,7 +5063,7 @@ $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){
    if(!selected)return;
    if(typeof loggedIn==='function'&&!loggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
    analyze.disabled=true;status.textContent='در حال ارسال تصویر و دریافت تحلیل…';result.classList.add('hid');
-   try{const prep=await aiPrepareImage(selected,1024,.82);const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',hint:{month:new Date().getMonth()+1}}});result.textContent=aiCamFormat(j);result.classList.remove('hid');status.textContent='تحلیل دریافت شد.';}
+   try{const prep=await window.aiPrepareImage(selected,1024,.82);const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',hint:{month:new Date().getMonth()+1}}});result.textContent=window.aiCamFormat(j);result.classList.remove('hid');status.textContent='تحلیل دریافت شد.';}
    catch(e){status.textContent='تحلیل انجام نشد: '+(e&&e.message||'خطا');}
    finally{analyze.disabled=false;}
  };
@@ -8688,7 +8688,7 @@ function render(){
   const act=Q('#aiActions');if(act)act.classList.toggle('hid',!lastAssistantText());
 }
 
-async function aiPrepareImage(file, maxSide, q){
+window.aiPrepareImage=async function aiPrepareImage(file, maxSide, q){
   let img;
   if(window.createImageBitmap){img=await createImageBitmap(file)}
   else{img=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=rej;im.src=u})}
@@ -8703,7 +8703,7 @@ async function aiPrepareImage(file, maxSide, q){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
   return {b64, blob, thumb: c.toDataURL('image/jpeg',0.55)};
 }
-function aiCamFormat(j){
+window.aiCamFormat=function aiCamFormat(j){
   if(!j||typeof j!=='object') return 'پاسخ نامعتبر از سرور.';
   if(j.tree_visible===false) return 'در این عکس تنه یا درخت واضحی دیده نشد. نزدیک‌تر و با نور بهتر دوباره عکس بگیرید.';
   const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص'};
