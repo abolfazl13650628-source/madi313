@@ -8850,14 +8850,16 @@ async function send(text,o){
     chat.context=buildChatContext(text,o.context||ctx(),okMsgs.slice(0,-16));
     const j=await window.hkAiCall({chat});
     let reply=String(j.reply||'').trim()||'پاسخی دریافت نشد؛ دوباره امتحان کنید.';
-    // اگر پاسخ وسط جمله قطع شده باشد، خودکار ادامه می‌گیریم (حداکثر ۲ بار)
-    for(let k=0;k<2&&reply.length>350&&!/[.!?؟…:؛)»"\]۔*]\s*$/.test(reply);k++){
-      try{
-        const m2=chat.messages.concat([{role:'assistant',content:reply.slice(-1800)},{role:'user',content:'ادامه بده؛ دقیقاً از همان‌جا که متن قطع شد و بدون تکرار.'}]);
-        const j2=await window.hkAiCall({chat:Object.assign({},chat,{messages:m2})});
-        const more=String(j2.reply||'').trim(); if(!more)break;
-        reply+=(/\s$/.test(reply)||/^[\s.,،؛:!؟]/.test(more)?'':' ')+more;
-      }catch(e){break}
+    // ادامهٔ خودکار فقط برای چت متنی — در مکالمهٔ صوتی تأخیر ایجاد می‌کند
+    if(!o.voice){
+      for(let k=0;k<2&&reply.length>350&&!/[.!?؟…:؛)»"\]۔*]\s*$/.test(reply);k++){
+        try{
+          const m2=chat.messages.concat([{role:'assistant',content:reply.slice(-1800)},{role:'user',content:'ادامه بده؛ دقیقاً از همان‌جا که متن قطع شد و بدون تکرار.'}]);
+          const j2=await window.hkAiCall({chat:Object.assign({},chat,{messages:m2})});
+          const more=String(j2.reply||'').trim(); if(!more)break;
+          reply+=(/\s$/.test(reply)||/^[\s.,،؛:!؟]/.test(more)?'':' ')+more;
+        }catch(e){break}
+      }
     }
     const item={role:'assistant',content:reply};
     // دکمهٔ اعمال فقط وقتی سربرگ مشخصی از سوی کاربر انتخاب شده باشد
@@ -9021,17 +9023,23 @@ function splitSmart(t,max){
 }
 function ttsChunks(t){
   t=t.slice(0,TTS_MAX);
-  // تکهٔ اول کوتاه → صدای سرور زودتر شروع می‌شود؛ بقیهٔ متن تکه‌های بزرگ‌تر و پیوسته
+  // تکهٔ اول خیلی کوتاه → اولین بایت صدا زودتر می‌رسد (کاهش تأخیر بعد از متن)
   const out=[];
-  if(t.length<=120){ out.push(t); return out; }
-  // ترجیح: بعد از ویرگول/فاصله نزدیک ۱۲۰ کاراکتر
-  let cut=120;
-  const win=t.slice(80,140);
-  let k=Math.max(win.lastIndexOf('،'), win.lastIndexOf(','), win.lastIndexOf(' '));
-  if(k>0) cut=80+k; else cut=Math.min(120,t.length);
+  const live = !!(V.on && !V.once);
+  const firstMax = live ? 70 : 120;
+  if(t.length<=firstMax){ out.push(t); return out; }
+  let cut=firstMax;
+  const win=t.slice(Math.max(0,firstMax-40), firstMax+30);
+  let k=Math.max(win.lastIndexOf('،'), win.lastIndexOf(','), win.lastIndexOf('.'), win.lastIndexOf(' '));
+  if(k>0) cut=(Math.max(0,firstMax-40))+k; else cut=Math.min(firstMax,t.length);
+  // اگر وسط کلمه برید، تا فاصله جلو برو
+  if(cut<t.length && t[cut] && t[cut]!==' '){
+    const sp=t.indexOf(' ', cut);
+    if(sp>0 && sp<cut+20) cut=sp;
+  }
   out.push(t.slice(0,cut).trim());
   const rest=t.slice(cut).trim();
-  if(rest) out.push(...splitSmart(rest, 450));
+  if(rest) out.push(...splitSmart(rest, live ? 320 : 450));
   return out.filter(Boolean);
 }
 
@@ -9123,16 +9131,21 @@ const saveVC=()=>{try{localStorage.setItem('hkVoiceCfg',JSON.stringify(VC))}catc
 async function speakServer(parts,sp,deadline){
   const live = !!(V.on && !V.once);
   const get=p=>ttsBlob(p,{live}).then(b=>({b}),e=>({e}));
+  /* تکهٔ اول را فوراً درخواست کن؛ تکهٔ بعدی را هم‌زمان با پخش پیش‌واکشی کن */
   let next=get(parts[0]);const ends=[];
   for(let i=0;i<parts.length;i++){
     let r;
-    if(i===0&&deadline){
+    if(i===0&&deadline&&!live){
+      /* فقط غیرزنده: اگر خیلی کند بود کوتاه بیا */
       r=await Promise.race([next,sleep(deadline).then(()=>null)]);
       if(!r)return{rest:parts,err:new Error('slow')};
-    }else r=await next;
+    }else {
+      r=await next; /* زنده: منتظر تکهٔ اول بمان تا صدا قطع نشود */
+    }
     next=null;
     if(r.e){if(i===0)throw r.e;await Promise.all(ends);return{rest:parts.slice(i),err:r.e}}
     if(sp!==V.sp)return{rest:[]};
+    /* پیش‌واکشی تکه بعد قبل از شروع پخش → هم‌پوشانی شبکه و پخش */
     if(i+1<parts.length)next=get(parts[i+1]);
     let h;try{h=await playBlob(r.b)}catch(e){if(i===0)throw e;await Promise.all(ends);return{rest:parts.slice(i),err:e}}
     ends.push(h.ended);
@@ -9551,8 +9564,9 @@ async function turn(tok){
     endVoice(soft);
     return;
   }
-  /* متن همین‌جا در hist/render آمده؛ صدا را بدون تأخیر شروع کن */
+  /* متن همین‌جا در hist/render آمده؛ صدا را فوراً شروع کن (تکهٔ اول کوتاه + پیش‌واکشی) */
   setBar('speak','🔊 در حال پاسخ…');
+  try{ unlockAudio(); }catch(e){}
   const ok=await speak(reply, null, 'live'); /* فقط صدای سرور — بدون آفلاین */
   if(!alive(tok))return;
   if(ok===false){
