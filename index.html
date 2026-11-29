@@ -626,14 +626,13 @@ body[data-tab="a"] #sec-a:not(.hid){
 .aiIn button{position:relative;z-index:22;pointer-events:auto}
 .aiIn button{flex:0 0 auto;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .aiIn button svg{width:20px;height:20px}
-#aiCam{background:transparent;color:var(--mu);font-size:20px;line-height:1}
-#aiCam:disabled{opacity:.45}
+#aiCam{display:none!important}
 #aiMic{background:transparent;color:var(--mu)}
 .aiU img.aiThumb{display:block;max-width:min(100%,220px);max-height:160px;border-radius:12px;margin-top:6px;object-fit:cover}
 .aiB img.aiThumb{display:block;max-width:100%;border-radius:12px;margin-top:8px}
 
 #aiMic.rec{background:#c62828;color:#fff;animation:aiPulse 1s infinite}
-#aiVoiceMode{display:none!important;background:var(--ac);color:var(--ac2)}
+#aiVoiceMode{display:flex!important;background:var(--ac);color:var(--ac2)}
 #aiVoiceMode.hid{display:none!important}
 #aiVoiceMode.active{background:#c62828;color:#fff;animation:aiPulse 1.5s infinite}
 #aiVoiceMode.listening{background:#2e9d4f;color:#fff}
@@ -1311,11 +1310,11 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div id="aiChips"></div>
       <div class="aiIn">
         <textarea id="aiIn" rows="1" placeholder="پیام…"></textarea>
-        <input type="file" id="aiCamFile" accept="image/*" class="hid">
-        <input type="file" id="aiCamCapture" accept="image/*" capture="environment" class="hid">
-        <button id="aiCam" type="button" title="عکس برای تحلیل گونه و آسیب" aria-label="دوربین">📷</button>
+        <input type="file" id="aiCamFile" accept="image/*" class="hid" disabled aria-hidden="true">
+        <input type="file" id="aiCamCapture" accept="image/*" capture="environment" class="hid" disabled aria-hidden="true">
+        <button id="aiCam" type="button" class="hid" title="دوربین حذف شد" aria-hidden="true" tabindex="-1" style="display:none">📷</button>
         <button id="aiMic" type="button" title="تایپ با صدا" aria-label="میکروفن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
-        <button id="aiVoiceMode" type="button" class="hid" title="گفتگوی صوتی (غیرفعال)" aria-label="گفتگوی صوتی" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+        <button id="aiVoiceMode" type="button" title="گفتگوی صوتی دوطرفه" aria-label="گفتگوی صوتی" aria-hidden="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
         <button id="aiSend" type="button" aria-label="ارسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </div>
     </div>
@@ -8790,7 +8789,7 @@ async function aiHandlePhoto(file){
   }
 }
 const aiCamBtn=Q('#aiCam'), aiCamFile=Q('#aiCamFile'), aiCamCapture=Q('#aiCamCapture');
-if(aiCamBtn&&aiCamFile){
+if(false&&aiCamBtn&&aiCamFile){/* دوربین از تب AI حذف شد */
   function pickPhotoSource(){
     if(busy) return;
     const ov=document.createElement('div');
@@ -8870,7 +8869,12 @@ async function send(text,o){
       window._corr=Object.assign({}, window._corr||{}, {lastText:reply});
     }
     hist.push(item);busy=false;save();render();return reply;
-  }catch(e){hist.push({role:'assistant',content:'⚠️ '+(e&&e.message||'خطا'),err:true});busy=false;save();render();return null}
+  }catch(e){
+    const raw=String(e&&e.message||'خطا');
+    const soft=/429|quota|سهمیه|rate|timeout|مهلت|شبکه|network|503|504|502/i.test(raw)
+      ? 'فعلاً برقراری ارتباط ممکن نشد؛ فعلاً از تایپ یا ورودی صوتی اقدام کنید.'
+      : ('⚠️ '+raw);
+    hist.push({role:'assistant',content:soft,err:true});busy=false;save();render();return null}
 }
 
 
@@ -9156,8 +9160,8 @@ async function speakBrowser(parts,sp){
   const voice=await persianVoice();
   if(!voice) return parts;
   try{sy.cancel()}catch(e){}
-  // شروع با تأخیر کوتاه ۱ثانیه (پایدارتر روی موبایل)
-  await sleep(1000);
+  // شروع سریع (بدون تأخیر محسوس بین متن و صدا)
+  await sleep(80);
   if(sp!==V.sp) return [];
   // متن پیوسته؛ حداقل حدود ۵۰۰ کاراکتر در هر تکه — بدون مکث روی هر نقطه
   const full=parts.map(p=>String(p||'').trim()).filter(Boolean).join(' ');
@@ -9446,9 +9450,9 @@ function endVoice(msg){
   const was=V.on;V.on=false;V.once=false;V.muted=false;V.tok++;
   stopSpeak();if(V.cancel){try{V.cancel()}catch(e){}}
   releaseMic();
-  const b=Q('#aiVoiceMode');if(b)b.className='';
+  const b=Q('#aiVoiceMode');if(b){b.className='';b.title='گفتگوی صوتی دوطرفه';}
   const m=Q('#aiMic');if(m)m.classList.remove('rec');
-  vMute.classList.remove('off');
+  try{vMute.classList.remove('off');vMute.classList.remove('hid')}catch(e){}
   if(msg){setBar('warn',msg);setTimeout(()=>{if(!V.on)bar.classList.add('hid')},4500)}
   else bar.classList.add('hid');
   return was;
@@ -9489,14 +9493,12 @@ async function turn(tok){
               else { endVoice('تشخیص گفتار ممکن نشد. واضح‌تر صحبت کنید یا تایپ کنید.'); return; }
             }catch(e2){ endVoice('تشخیص گفتار ممکن نشد. واضح‌تر صحبت کنید یا تایپ کنید.'); return; }
           } else if(V.once){
-            endVoice('تبدیل گفتار به متن انجام نشد: '+(e&&e.message||'خطا')); return;
-          } else if(++V.sttFail>=2&&SR){
-            V.useSR=true;setBar('warn','تشخیص گفتار سرور در دسترس نیست؛ از تشخیص مرورگر استفاده می‌شود.');
-            await sleep(250);setTimeout(()=>turn(tok),100);return;
-          } else if(V.sttFail>=3){
-            endVoice('تبدیل گفتار به متن انجام نشد: '+(e&&e.message||'خطا'));return;
+            endVoice('فعلاً برقراری ارتباط ممکن نشد؛ واضح‌تر صحبت کنید یا تایپ کنید.'); return;
+          } else if(++V.sttFail>=2){
+            endVoice('فعلاً برقراری ارتباط ممکن نشد؛ فعلاً از تایپ یا ورودی صوتی اقدام کنید.');return;
           } else {
-            await sleep(250);setTimeout(()=>turn(tok),100);return;
+            setBar('warn','تشخیص گفتار ممکن نشد؛ دوباره صحبت کنید…');
+            await sleep(600);setTimeout(()=>turn(tok),100);return;
           }
         }
       }
@@ -9516,49 +9518,97 @@ async function turn(tok){
     setTimeout(()=>turn(tok),150);return;
   }
   V.noSpeech=0;
-  // دیکته: متن را در کادر بگذار تا کاربر ببیند و در صورت نیاز اصلاح کند
-  try{
-    inp.value = text;
-    if(typeof grow==='function') grow();
-    aiIn.classList.add('has');
-  }catch(e){}
   if(V.once){
+    // دیکته: متن را در کادر بگذار تا کاربر ببیند و در صورت نیاز اصلاح کند
+    try{
+      inp.value = text;
+      if(typeof grow==='function') grow();
+      aiIn.classList.add('has');
+    }catch(e){}
     setBar('think','⏳ ارسال…');
     endVoice();
     try{ await send(text,{voice:false}); }catch(e){}
     return;
   }
-  // مسیر زنده حذف شده
-  endVoice();
-  return;
-  setBar('speak','🔊 در حال پاسخ دادن…');
-  const ok=await speak(reply, null, (V.ttsOff?'app':(VC.mode||'app')));
+  /* ── مکالمهٔ صوتی دوطرفه (نیمه‌زنده): ضبط → STT سرور → چت AI → TTS بلافاصله ── */
+  setBar('think','⏳ در حال فکر کردن…');
+  let reply=null;
+  try{
+    reply=await send(text,{voice:true});
+  }catch(e){
+    if(!alive(tok))return;
+    endVoice(softVoiceFail(e));
+    return;
+  }
   if(!alive(tok))return;
-  if(ok===false){setBar('warn',V.note);await sleep(2800);if(!alive(tok))return}
-  setTimeout(()=>turn(tok),350);
+  if(!reply){
+    /* send قبلاً پیام خطا در تاریخچه گذاشته؛ پیام نرم برای نوار صوتی */
+    const last=hist.length?hist[hist.length-1]:null;
+    const soft=softVoiceFail(last&&last.err?last.content:'');
+    setBar('warn',soft);
+    await sleep(2200);
+    if(!alive(tok))return;
+    endVoice(soft);
+    return;
+  }
+  /* متن همین‌جا در hist/render آمده؛ صدا را بدون تأخیر شروع کن */
+  setBar('speak','🔊 در حال پاسخ…');
+  const ttsMode = (V.ttsOff ? 'app' : 'ai'); /* کیفیت: ابتدا TTS سرور */
+  const ok=await speak(reply, null, ttsMode);
+  if(!alive(tok))return;
+  if(ok===false){
+    setBar('warn',V.note||'🔇 پخش صدا ممکن نشد');
+    await sleep(1800);
+    if(!alive(tok))return;
+  }
+  setTimeout(()=>turn(tok),200);
+}
+function softVoiceFail(err){
+  const m=String(err&&err.message||err||'');
+  if(/429|quota|سهمیه|rate/i.test(m)) return 'فعلاً برقراری ارتباط ممکن نشد؛ کمی بعد یا از تایپ / ورودی صوتی اقدام کنید.';
+  if(/401|403|ورود|حساب/i.test(m)) return 'برای گفتگوی صوتی ابتدا وارد حساب کاربری شوید.';
+  if(/timeout|مهلت|شبکه|network|fetch|اتصال/i.test(m)) return 'فعلاً برقراری ارتباط ممکن نشد؛ اینترنت را بررسی کنید یا از تایپ اقدام کنید.';
+  if(/mic|میکروفن|NotAllowed|NotFound/i.test(m)) return m;
+  return 'فعلاً برقراری ارتباط ممکن نشد؛ فعلاً از تایپ یا ورودی صوتی اقدام کنید.';
 }
 function startVoice(once){
-  // مکالمهٔ زنده حذف شد — فقط دیکتهٔ یک‌باره (once) مجاز است
-  once = true;
+  once = !!once;
   if(V.on)return;
   if(!loggedIn()){hist.push({role:'assistant',content:'برای استفاده از میکروفن ابتدا وارد حساب کاربری شوید.',err:true});render();return}
   if(sosBusy()){setBar('warn','در حالت اعلام خطر، میکروفن موقتاً غیرفعال است.');return}
-  if(busy)return;
+  if(busy && !once)return;
   unlockAudio();
-  V.on=true;V.once=true;V.muted=false;V.tok++;V.noSpeech=0;V.errs=0;V.sttFail=0;V.ttsFail=0;V.ttsOff=false;V.note='';
-  try{vMute.classList.add('hid')}catch(e){}
+  V.on=true;V.once=!!once;V.muted=false;V.tok++;V.noSpeech=0;V.errs=0;V.sttFail=0;V.ttsFail=0;V.ttsOff=false;V.note='';
+  try{ vMute.classList.toggle('hid', !!once); }catch(e){}
   const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof MediaRecorder!=='undefined');
-  // ترجیح: ضبط + تشخیص سرور (دقیق‌تر برای فارسی)، بعد مرورگر
+  /* کیفیت بالا: ضبط + تشخیص سرور؛ مرورگر فقط اگر MediaRecorder نباشد */
   V.useSR=!canRec&&!!SR;
   if(!canRec&&!SR){endVoice('این محیط از میکروفن پشتیبانی نمی‌کند.');return}
-  try{Q('#aiMic').classList.add('rec')}catch(e){}
+  const vm=Q('#aiVoiceMode');
+  if(vm){ vm.classList.toggle('active', !once); vm.classList.toggle('listening', !once); }
+  if(once){ try{Q('#aiMic').classList.add('rec')}catch(e){} }
+  else { setBar('listen','🎙️ گفتگوی صوتی — صحبت کنید'); }
   turn(V.tok);
 }
-// دکمهٔ گفتگوی زنده غیرفعال
-try{ const _vm=Q('#aiVoiceMode'); if(_vm){ _vm.onclick=null; _vm.classList.add('hid'); } }catch(e){}
+/* دکمهٔ گفتگوی صوتی دوطرفه */
+try{
+  const _vm=Q('#aiVoiceMode');
+  if(_vm){
+    _vm.classList.remove('hid');
+    _vm.removeAttribute('aria-hidden');
+    _vm.tabIndex=0;
+    _vm.title='گفتگوی صوتی دوطرفه';
+    _vm.onclick=()=>{
+      if(V.on && !V.once){ endVoice(); return; }
+      if(V.on && V.once){ endVoice(); }
+      startVoice(false);
+    };
+  }
+}catch(e){}
 Q('#aiMic').title='تایپ با صدا — صحبت کنید، متن در کادر می‌آید';
 Q('#aiMic').onclick=()=>{
   if(V.on&&V.once){if(bar.dataset.s==='listen'&&V.stopRec)V.stopRec();else endVoice();return}
+  if(V.on&&!V.once){endVoice();return}
   if(!V.on)startVoice(true);
 };
 vEnd.onclick=()=>endVoice();
