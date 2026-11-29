@@ -357,6 +357,7 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 #pw{position:relative;margin-top:10px;touch-action:none;overflow:hidden;border-radius:10px}
 #pw img{width:100%;display:block;user-select:none;pointer-events:none}
 #ov{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.vl i,.hl i{display:none!important}
 #mag{position:fixed;width:140px;height:140px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 2px #000a;pointer-events:none;z-index:9999;display:none;background:#000}
 #mag canvas{width:100%;height:100%;display:block}
 .vl,.hl{position:absolute;pointer-events:none}
@@ -1143,6 +1144,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <details class="c" id="cameraDetails">
       <summary>📷 اندازه‌گیری تقریبی با دوربین</summary>
       <div class="sec">
+        <details class="c" id="cameraReviewSub"><summary>🌲 بررسی درخت</summary><div class="sec">
         <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
           <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت</div>
           <label style="display:block;margin:8px 0">نوع تحلیل</label><select id="cameraAiMode" style="width:100%;padding:10px;border-radius:10px"><option value="single">شناسایی یک درخت (گونه، سلامت، قطر تقریبی)</option><option value="stand">تحلیل توده (شمارش، گونه‌ها و قطرهای تقریبی)</option></select>
@@ -1159,8 +1161,9 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <div id="cameraAiGalleryStatus" class="m" style="text-align:center;margin-top:8px"></div>
           <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
           <div style="font-size:11px;color:var(--mu);margin-top:10px;line-height:1.8">این مسیر از تحلیل تصویری موجود برنامه استفاده می‌کند. جداسازی پیکسلی خودکار و محاسبه قطعی قطر/ارتفاع، بدون پشتیبانی اختصاصی مدل، در این نسخه ادعا نمی‌شود.</div>
-        </div>
-        <div id="cm" class="hid">
+        </div></div></details>
+        <details class="c" id="cameraMeasureSub"><summary>📏 اندازه‌گیری</summary><div class="sec">
+        <div id="cm">
       <label class="m">روش اندازه‌گیری</label>
       <div class="seg">
         <button id="mref" class="on" type="button">📏 با شیء مرجع</button>
@@ -1187,8 +1190,8 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <button id="s1" class="on" type="button">قطر درخت</button>
         <button id="s2" type="button">ارتفاع درخت</button>
       </div>
-      <button id="ph" style="width:100%;padding:14px;font-size:16px;margin-top:10px">📷 عکس‌برداری</button>
-      <input type="file" id="fi" accept="image/*" capture="environment" class="hid">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button id="ph" style="padding:14px;font-size:16px">📷 عکس‌برداری</button><button id="phGallery" class="o" style="padding:14px;font-size:16px">🖼️ انتخاب از گالری</button></div>
+      <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
       <p id="gd1" class="m"></p>
       <div id="photoArea" class="hid">
         <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
@@ -1201,7 +1204,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         </div>
       </div>
     </div>
-      </div>
+      </div></div></details>
     </details>
 
         <div class="c" style="padding:10px">
@@ -2046,8 +2049,11 @@ window.addEventListener('popstate', function(ev){
   if(window.__appBack.pushed>0) window.__appBack.pushed--;
   const closed = window.__appBack.tryClose();
   if(!closed){
-    /* چیزی برای بستن نبود — کاربر در ریشه است؛ یک state ریشه بگذار تا خروج ناگهانی کمتر شود */
-    try{ history.replaceState({appRoot:1}, ''); }catch(e){}
+    /* در ریشه، خروج فقط با تأیید کاربر */
+    let leave=false;
+    try{leave=confirm('آیا می‌خواهید از برنامه خارج شوید؟');}catch(e){}
+    try{history.pushState({appRoot:1}, '');}catch(e){}
+    if(leave){try{history.back();}catch(e){}}
   }
 });
 
@@ -4972,7 +4978,7 @@ function showMag(clientX,clientY){
   if(mx+140>innerWidth-10)mx=innerWidth-150;
   mag.el.style.left=mx+'px';mag.el.style.top=my+'px';mag.el.style.display='block';
   const ctx=mag.canvas.getContext('2d');
-  const Z=5,srcSize=280/Z,sx=x*im.naturalWidth-srcSize/2,sy=y*im.naturalHeight-srcSize/2;
+  const Z=2.0,srcSize=280/Z,sx=x*im.naturalWidth-srcSize/2,sy=y*im.naturalHeight-srcSize/2;
   ctx.fillStyle='#fff';ctx.fillRect(0,0,280,280);
   try{ctx.drawImage(im,sx,sy,srcSize,srcSize,0,0,280,280)}catch(e){}
   ctx.strokeStyle='#ffd400';ctx.lineWidth=1.5;ctx.beginPath();
@@ -4991,9 +4997,7 @@ $('#ov').addEventListener('pointerup',e=>{
   const DEFS=getDef();
   const info=DEFS.find(x=>x[0]===act);if(!info)return;
   MK[stp][act]=info[2]==='v'?mag.pos.x:mag.pos.y;
-  const idx=DEFS.findIndex(x=>x[0]===act);
-  const next=DEFS.find((x,j)=>j>idx&&MK[stp][x[0]]==null);
-  act=next?next[0]:null;
+  // Keep the selected marker active; tapping/dragging must not auto-create or switch markers.
   chips();render();updateGuide();compute();
 });
 $('#ov').addEventListener('pointercancel',()=>{dragging=false;hideMag()});
@@ -5044,19 +5048,20 @@ function compute(){
 }
 
 $('#ph').onclick=()=>$('#fi').click();
+$('#phGallery').onclick=()=>$('#fiGallery').click();
 $('#ph2').onclick=()=>$('#fi').click();
-$('#fi').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;
-  $('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];
-  e.target.value='';
-};
+const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;$('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];if(saveToDevice){try{const a=document.createElement('a');a.href=IMG[stp];a.download='tree-measurement-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(err){}}};
+$('#fi').onchange=e=>{loadMeasurePhoto(e.target.files[0],true);e.target.value='';};
+$('#fiGallery').onchange=e=>{loadMeasurePhoto(e.target.files[0],false);e.target.value='';};
 $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};const DEFS=getDef();act=DEFS[0][0];chips();render();updateGuide();compute()};
 $('#fl').addEventListener('input',()=>{compute()});
 $('#D1').addEventListener('input',()=>{compute()});
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
+// Put measurement before tree review, as requested.
+(()=>{const sec=$('#cameraDetails .sec'),measure=$('#cameraMeasureSub'),review=$('#cameraReviewSub');if(sec&&measure&&review)sec.insertBefore(measure,review);})();
+$('#cameraMeasureSub').addEventListener('toggle',()=>{if($('#cameraMeasureSub').open){updateModeUI();setStep(stp)}});
 
 // Gallery-first camera panel: no manual marker placement in this UI.
 (()=>{
@@ -5065,6 +5070,8 @@ $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){
  if(!file||!pick)return;
  pick.onclick=()=>file.click();cameraPick.onclick=()=>cameraFile.click();
  $('#cameraAiGalleryChange').onclick=()=>file.click();
+ const reviewDetails=$('#cameraReviewSub');let reviewPromptHandled=false;
+ reviewDetails.addEventListener('toggle',async()=>{if(!reviewDetails.open)return; if(reviewPromptHandled){reviewPromptHandled=false;return;} if(IMG[stp]){const useCurrent=confirm('آیا می‌خواهید همین عکس اندازه‌گیری را برای بررسی درخت استفاده کنید؟\n\nOK: استفاده از عکس فعلی\nCancel: انتخاب عکس جدید'); if(useCurrent){try{const blob=await (await fetch(IMG[stp])).blob();selected=new File([blob],'measurement-photo.jpg',{type:blob.type||'image/jpeg'});preview.src=IMG[stp];wrap.classList.remove('hid');result.classList.add('hid');status.textContent='عکس اندازه‌گیری برای بررسی آماده است.';}catch(err){status.textContent='بارگذاری عکس فعلی ناموفق بود؛ عکس را از گالری انتخاب کنید.';file.click();}}else{file.click();}}});
  const acceptFile=f=>{selected=f;if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
  file.onchange=()=>{acceptFile(file.files&&file.files[0]);file.value='';};cameraFile.onchange=()=>{acceptFile(cameraFile.files&&cameraFile.files[0]);cameraFile.value='';};
  analyze.onclick=async()=>{
@@ -5078,12 +5085,12 @@ $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){
      const prep=await prepFn(selected,1280,.86);
      const mode=document.getElementById('cameraAiMode')?.value||'single';
      const j=await window.hkAiCall({camera:{image:prep.b64,mime:'image/jpeg',mode,analysis_mode:mode,task:mode==='stand'?'forest_stand_tree_count_species_diameter_volume_estimates':'tree_species_confidence_health_visual_defects_approx_dbh',hint:{month:new Date().getMonth()+1,mode,request_species_candidates:true,request_confidence:true,request_followup_leaf_photo_if_uncertain:true,diameter_is_uncertain_without_scale:true,stand_mode:mode==='stand'}}});
-     let formatted=(typeof window.aiCamFormat==='function'?window.aiCamFormat(j):JSON.stringify(j,null,2));
+     let formatted=(typeof window.aiCamFormat==='function'?window.aiCamFormat(j):JSON.stringify(j,null,2)); formatted=String(formatted||'').replace(/\[object Object\]/g,'اطلاعات ساختاری');
      const extras=[];
-     if(j&&j.diameter_estimate)extras.push('قطر تخمینی: '+JSON.stringify(j.diameter_estimate));
-     if(j&&j.volume_estimate)extras.push('حجم تخمینی: '+JSON.stringify(j.volume_estimate));
+     if(j&&j.diameter_estimate){const d=j.diameter_estimate;let dv=typeof d==='object'?(d.value??d.cm??d.diameter??d.estimate??d.range??'برآورد عددی در پاسخ موجود نیست'):d; if(dv&&typeof dv==='object')dv=JSON.stringify(dv).replace(/[{}\"\\]/g,' ');let unit=(typeof d==='object'?(d.unit||d.units||''): '')||'سانتی‌متر';let conf=typeof d==='object'?(d.confidence||d.p||d.certainty||''):'';extras.push('قطر تقریبی: '+dv+(typeof dv==='number'?' '+unit:'')+(conf?' (اطمینان: '+conf+')':''));}
+     if(j&&j.volume_estimate){const v=j.volume_estimate;let vv=typeof v==='object'?(v.value??v.m3??v.estimate??'برآورد عددی در پاسخ موجود نیست'):v; if(vv&&typeof vv==='object')vv=JSON.stringify(vv).replace(/[{}\"\\]/g,' ');extras.push('حجم تقریبی: '+vv+(typeof vv==='number'?' متر مکعب':''));}
      if(j&&j.tree_count!=null)extras.push('تعداد درختان: '+j.tree_count);
-     if(j&&Array.isArray(j.trees)&&j.trees.length)extras.push('فهرست درختان/تنه‌ها:\n'+j.trees.map((t,i)=>`${i+1}. ${t.species||'گونه نامشخص'} | قطر: ${t.diameter||t.dbh||'نامشخص'} | اطمینان: ${t.confidence||'نامشخص'}`).join('\n'));
+     if(j&&Array.isArray(j.trees)&&j.trees.length)extras.push('فهرست درختان/تنه‌ها:\n'+j.trees.map((t,i)=>`${i+1}. ${t.species||'گونه نامشخص'} | قطر تقریبی: ${typeof t.diameter==='object'?(t.diameter.value??t.diameter.cm??t.diameter.estimate??'نامشخص'):t.diameter||t.dbh||'نامشخص'} | اطمینان: ${(typeof t.confidence==='object'?(t.confidence.value??t.confidence.label??'نامشخص'):t.confidence)||'نامشخص'}`).join('\n'));
      if(mode==='stand'&&!j?.trees&&!j?.tree_count)extras.push('سرور فعلی خروجی تفکیک تنه‌های توده را ارائه نکرد؛ این قابلیت نیازمند توسعه موتور پردازش سمت سرور است.');
      extras.push('یادآوری: قطر و حجم از عکس بدون مقیاس/فاصله/مدل کالیبره‌شده قطعی نیستند.');
      result.textContent=formatted+'\n\n'+extras.join('\n');result.classList.remove('hid');status.textContent='پاسخ تحلیل دریافت شد؛ موارد تخمینی را با احتیاط بررسی کنید.';
@@ -7547,13 +7554,14 @@ function bindPwEye(btn, input){
   btn.dataset.bound='1';
   const eyeOpen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const eyeOff='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-  btn.onclick=()=>{
+  btn.addEventListener('click',(ev)=>{
+    ev.preventDefault(); ev.stopPropagation();
     const show = input.type==='password';
     input.type = show ? 'text' : 'password';
     btn.innerHTML = show ? eyeOff : eyeOpen;
     btn.setAttribute('aria-label', show ? 'پنهان کردن رمز' : 'نمایش رمز');
     try{input.focus(); const n=input.value.length; input.setSelectionRange(n,n)}catch(e){}
-  };
+  });
 }
 document.addEventListener('DOMContentLoaded',()=>{
   bindPwEye(document.getElementById('splashPassEye'), document.getElementById('splashPass'));
@@ -8726,29 +8734,37 @@ window.aiPrepareImage=async function aiPrepareImage(file, maxSide, q){
 window.aiCamFormat=function aiCamFormat(j){
   if(!j||typeof j!=='object') return 'پاسخ نامعتبر از سرور.';
   if(j.tree_visible===false) return 'در این عکس تنه یا درخت واضحی دیده نشد. نزدیک‌تر و با نور بهتر دوباره عکس بگیرید.';
-  const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص'};
+  const HL={healthy:'سالم',minor:'آسیب جزئی',severe:'آسیب شدید',unknown:'نامشخص',good:'سالم',poor:'ضعیف',moderate:'متوسط'};
   const DEF={rot_fungus:'قارچ یا پوسیدگی',cavity:'حفره',crack:'شکاف یا ترک',wound:'زخم',fire:'آثار سوختگی',insect:'آثار حشره',lean:'کجی شدید',fork:'دوشاخگی',dead_crown:'خشکیدگی تاج',broken:'شکستگی'};
+  const faVal=(v)=>{if(v==null||v==='')return 'ثبت نشده';if(typeof v==='string'||typeof v==='number'||typeof v==='boolean')return String(v);if(Array.isArray(v))return v.map(faVal).filter(x=>x&&x!=='ثبت نشده').join('، ')||'ثبت نشده';if(typeof v==='object'){const keys=['value','estimate','range','cm','diameter','diameter_cm','dbh_cm','status','label','name','fa','text','description','confidence','p'];let vals=keys.filter(k=>v[k]!=null).map(k=>faVal(v[k]));return vals.join('، ')||'جزئیات ثبت نشده';}return 'ثبت نشده';};
   const lines=[];
+  const trees=Array.isArray(j.trees)?j.trees:[];
   const sps=Array.isArray(j.species)?j.species:[];
-  if(sps.length){
-    lines.push('گونهٔ محتمل:');
-    sps.slice(0,3).forEach((s,i)=>{
-      const name=(s&&s.name)||'—';
-      const p=typeof s.p==='number'?Math.round(s.p*100):null;
-      lines.push((i+1)+') '+name+(p!=null?' — حدود '+toFa(p)+'٪':''));
+  if(trees.length){
+    lines.push('ارزیابی تنه‌ها:');
+    trees.slice(0,20).forEach((t,i)=>{
+      if(!t||typeof t!=='object'){lines.push((i+1)+') داده معتبر ثبت نشده');return;}
+      const species=Array.isArray(t.species)?t.species:Array.isArray(t.sp)?t.sp:[];
+      const names=species.map(x=>typeof x==='object'?faVal(x.name??x.species):faVal(x)).filter(x=>x!=='ثبت نشده');
+      const diam=t.diameter_cm??t.diameter??t.dbh_cm??t.dbh;
+      lines.push((i+1)+') گونه محتمل: '+(names.join(' / ')||faVal(t.species_name||t.name)));
+      if(diam!=null)lines.push('قطر تقریبی: '+faVal(diam)+(typeof diam==='number'?' سانتی‌متر':''));
+      if(t.diameter_range)lines.push('بازه قطر: '+faVal(t.diameter_range));
+      const health=t.health??t.h;lines.push('سلامت ظاهری: '+(HL[health]||faVal(health)));
+      const defects=Array.isArray(t.defects)?t.defects:Array.isArray(t.d)?t.d:[];if(defects.length)lines.push('نشانه‌های آسیب: '+defects.map(x=>DEF[x]||faVal(x)).join('، '));
+      if(t.health_note||t.cue)lines.push('نشانه‌ها: '+faVal(t.health_note||t.cue));
+      if(t.confidence||t.diameter_confidence)lines.push('اطمینان: '+faVal(t.confidence||t.diameter_confidence));
     });
-  }else lines.push('گونه از روی این عکس مشخص نشد.');
-  lines.push('سلامت ظاهری: '+(HL[j.health]||HL.unknown));
-  const defs=(Array.isArray(j.defects)?j.defects:[]).map(k=>DEF[k]||k).filter(Boolean);
-  if(defs.length) lines.push('آسیب‌های دیده‌شده: '+defs.join('، '));
-  const q=j.quality||{};
-  const qs=[];
-  if(q.blurry)qs.push('تار'); if(q.trunk_cut_off)qs.push('تنه ناقص در کادر'); if(q.too_far)qs.push('فاصله زیاد'); if(q.too_dark)qs.push('نور کم');
-  if(qs.length) lines.push('کیفیت عکس: '+qs.join('، '));
-  if(j.note) lines.push(String(j.note).slice(0,120));
-  lines.push('این فقط پیشنهاد است؛ برای ثبت در سیاهه از بخش نشانه‌گذاری استفاده کنید.');
-  return lines.join('\n');
-}
+  } else if(sps.length){
+    lines.push('گونه‌های محتمل:');sps.slice(0,3).forEach((s,i)=>{const name=faVal(s&&typeof s==='object'?(s.name??s.species):s);const pp=s&&typeof s==='object'?(s.p??s.confidence):null;const p=typeof pp==='number'?Math.round(pp<=1?pp*100:pp):null;lines.push((i+1)+') '+name+(p!=null?' — حدود '+toFa(p)+'٪':''));});
+  } else lines.push('گونه: برآورد مشخصی در پاسخ ساختاری ثبت نشده است.');
+  if(!trees.length){lines.push('سلامت ظاهری: '+(HL[j.health]||faVal(j.health)));const diameter=j.diameter_estimate??j.diameter??j.dbh;if(diameter!=null)lines.push('قطر تقریبی تنه: '+faVal(diameter)+(typeof diameter==='number'?' سانتی‌متر':''));}
+  const defs=Array.isArray(j.defects)?j.defects:[];if(defs.length&&!trees.length)lines.push('آسیب‌های دیده‌شده: '+defs.map(k=>DEF[k]||faVal(k)).join('، '));
+  if(j.total_count!=null)lines.push('تعداد درختان: '+faVal(j.total_count));
+  const q=j.quality||{};const qs=[];if(q.blurry)qs.push('تار');if(q.trunk_cut_off)qs.push('تنه ناقص در کادر');if(q.too_far)qs.push('فاصله زیاد');if(q.too_dark)qs.push('نور کم');if(qs.length)lines.push('کیفیت عکس: '+qs.join('، '));
+  if(j.note)lines.push('توضیحات: '+faVal(j.note).slice(0,350));if(j.confidence!=null)lines.push('میزان اطمینان: '+faVal(j.confidence));
+  lines.push('برآوردها تقریبی هستند؛ بدون مقیاس و فاصله مشخص در عکس، قطر قطعی نیست.');return lines.join('\n');
+};
 async function aiHandlePhoto(file){
   if(!file||!file.type||!file.type.startsWith('image/')){ hist.push({role:'assistant',content:'فایل تصویر معتبر نیست.',err:true}); render(); return; }
   if(!loggedIn()){ hist.push({role:'assistant',content:'برای تحلیل عکس ابتدا وارد حساب کاربری شوید.',err:true}); render(); return; }
