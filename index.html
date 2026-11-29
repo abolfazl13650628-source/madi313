@@ -287,7 +287,10 @@ body:not(.home-mode) #topbar{background:var(--bg)}
 /* ===== نوار مختصات کوچک‌تر + نام پروندهٔ فعال + کشوی پرونده‌ها ===== */
 #gpsStrip{padding:2px 6px!important;font-size:11px!important;margin-bottom:3px!important;gap:5px!important}
 #gpsStrip .sbtn{padding:2px 8px!important;font-size:11px!important;min-height:28px!important;line-height:1.2}
-#gpsStrip #drawerBtn{padding:2px 8px!important;display:inline-flex;align-items:center;justify-content:center;color:var(--ac)}
+#gpsStrip #drawerBtn{padding:5px 11px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:10px!important;font-size:12px!important;font-weight:800!important;min-height:32px!important;transition:background .2s,color .2s,border-color .2s,transform .15s}
+#gpsStrip #drawerBtn.o{background:var(--sf)!important;color:var(--ac)!important;border:1px solid var(--bd)!important;box-shadow:var(--sh1)}
+#gpsStrip #drawerBtn:not(.o){background:var(--ac)!important;color:var(--ac2)!important;border:1px solid var(--ac)!important;box-shadow:0 3px 10px rgba(47,107,60,.3)}
+#gpsStrip #drawerBtn:active{transform:scale(.97);filter:brightness(.92)}
 #gpsStripTxt{font-size:11px}
 #fileTitle{text-align:center;font-size:19px;font-weight:800;color:var(--ac);padding:4px 10px 6px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.home-mode #fileTitle,body[data-tab="a"] #fileTitle,body[data-tab="h"] #fileTitle{display:none}
@@ -1049,7 +1052,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
   </nav>
 
   <div id="gpsStrip">
-    <button id="drawerBtn" class="o sbtn" type="button" aria-label="ورود پرونده" title="ورود پرونده" style="font-size:11px;font-weight:700;padding:2px 8px!important;white-space:nowrap">ورود پرونده</button>
+    <button id="drawerBtn" class="o sbtn" type="button" aria-label="باز کردن پرونده‌ها" title="باز کردن پرونده‌ها" style="font-size:11px;font-weight:800;padding:2px 8px!important;white-space:nowrap">📁 پرونده‌ها</button>
     <span id="gpsStripTxt"><span style="color:var(--mu)">◌ مختصات خاموش</span></span>
     <button id="ga" class="o sbtn" type="button">📍 مختصات</button>
     <button id="gTog" class="o sbtn hid" type="button" title="مخفی کردن مختصات">▴</button>
@@ -1182,8 +1185,6 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div id="distBox" class="hid">
         <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
         <input id="D1" type="text" inputmode="decimal" value="1">
-        <label>فاصله کانونی معادل ۳۵mm (میلی‌متر)</label>
-        <input id="fl" type="text" inputmode="decimal" value="26">
       </div>
       <label class="m">هدف اندازه‌گیری</label>
       <div class="seg">
@@ -4161,8 +4162,8 @@ function mapCheck(quiet){
   if(!r.in&&!quiet)alarm();updateGpsUI();
 }
 
-function openFileDrawer(){ const d=document.getElementById('fileDrawer'); if(!d)return; d.classList.add('open'); d.setAttribute('aria-hidden','false'); }
-function closeFileDrawer(){ const d=document.getElementById('fileDrawer'); if(!d)return; d.classList.remove('open'); d.setAttribute('aria-hidden','true'); }
+function openFileDrawer(){ const d=document.getElementById('fileDrawer'); if(!d)return; d.classList.add('open'); d.setAttribute('aria-hidden','false'); const b=document.getElementById('drawerBtn'); if(b)b.classList.remove('o'); }
+function closeFileDrawer(){ const d=document.getElementById('fileDrawer'); if(!d)return; d.classList.remove('open'); d.setAttribute('aria-hidden','true'); const b=document.getElementById('drawerBtn'); if(b)b.classList.add('o'); }
 (function(){
   const bind=()=>{
     const b=document.getElementById('drawerBtn'); if(b) b.onclick=openFileDrawer;
@@ -5028,7 +5029,7 @@ function compute(){
       $('#h').value=toFa(hM.toFixed(1));calc();
     }
   }else{
-    const f=N('#fl')*Math.hypot(W,H)/43.267;
+    const f=26*Math.hypot(W,H)/43.267; // fixed default equivalent focal length; no user input required
     if(stp===1){
       const D=N('#D1')*100;if(!(D>0)){S.textContent='فاصله را وارد کنید.';return}
       const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
@@ -5056,7 +5057,6 @@ $('#fiGallery').onchange=e=>{loadMeasurePhoto(e.target.files[0],false);e.target.
 $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};const DEFS=getDef();act=DEFS[0][0];chips();render();updateGuide();compute()};
-$('#fl').addEventListener('input',()=>{compute()});
 $('#D1').addEventListener('input',()=>{compute()});
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
 // Put measurement before tree review, as requested.
