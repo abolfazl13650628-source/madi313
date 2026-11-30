@@ -3429,16 +3429,168 @@ function hvSheets(which){
 }
 /* mmEsc در اسکریپت صورتجلسه داخل یک بستار است و اینجا در دسترس نبود؛ نسخهٔ سراسری */
 if(typeof window.mmEsc!=='function'){ window.mmEsc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}; }
-function buildHvMinutesHtml(type){
-  if(type==='both'){
-    return '<h3 style="text-align:center;margin:12px 0 6px">تجدید حجم درختان</h3>'+
-      buildHvMinutesHtml('tajdid')+
-      '<h3 style="text-align:center;margin:18px 0 6px">دسته استحصال</h3>'+
-      buildHvMinutesHtml('estehsal');
-  }
-  if(type==='estehsal') return buildHvHarvestMinutesHtml();
-  return buildHvRenewalMinutesHtml();
+/* ===== قالب جدید صورتجلسه/اکسل تجدید حجم و استحصال (مطابق نمونهٔ اداره کل) ===== */
+const hvPers=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const hvF3=x=>hvPers((+x||0).toFixed(3)), hvFN=x=>hvPers(Math.round(+x||0));
+function hvMinutesData(type){
+  const wantH=type!=='tajdid';
+  const aR=hvAgg('r'), detR=hvDetailRows('r');
+  const detH=wantH?hvDetailRows('h'):[];
+  const cuts=detH.filter(r=>!r.isHz), hzs=detH.filter(r=>r.isHz);
+  const logs=cuts.filter(r=>r.kind==='kb'||(+r.d>=30));
+  const katins=cuts.filter(r=>r.kind!=='kb'&&!(+r.d>=30));
+  const map=new Map();
+  const get=sp=>{ if(!map.has(sp)) map.set(sp,{n:0,vi:0,vh:0,vt:0,mk:0,hInd:0,hKh:0,hHz:0}); return map.get(sp); };
+  T.forEach(t=>{ const e=get(t.sp||'نامشخص'); e.n+=cnt(t); e.mk+=tv(t); });
+  hvSortedEntries(aR).forEach(([sp,e])=>{ const m=get(sp); m.vi=e[0]; m.vh=e[1]; m.vt=e[0]+e[1]; });
+  cuts.forEach(r=>{ const m=get(r.sp||'نامشخص'); if(r.kind==='kb'||r.kind==='ki'||+r.d>=20) m.hInd+=(+r.v||0); else m.hKh+=(+r.v||0); });
+  hzs.forEach(z=>{ get(z.sp||'نامشخص').hHz+=(+z.v||0); });
+  const order=[...map.entries()].filter(([k,e])=>e.n>0||e.vt>0||e.hInd>0||e.hKh>0||e.hHz>0)
+    .sort((a,b)=>(((SP[a[0]]||[0,3])[1])-((SP[b[0]]||[0,3])[1]))||String(a[0]).localeCompare(String(b[0]),'fa'));
+  const sp=order.map(([name,e])=>Object.assign({name},e,{hz:e.hHz||Math.max(0,e.vh-e.hKh),kasr:Math.max(0,e.mk-e.vt),ezafe:Math.max(0,e.vt-e.mk)}));
+  const sum=k=>sp.reduce((a,e)=>a+(+e[k]||0),0);
+  const tot={n:sum('n'),vi:sum('vi'),vh:sum('vh'),vt:sum('vt'),mk:sum('mk'),hInd:sum('hInd'),hKh:sum('hKh'),hz:sum('hz'),kasr:sum('kasr'),ezafe:sum('ezafe')};
+  const blocks=new Map();
+  katins.forEach(r=>{ const k=r.sp||'نامشخص'; if(!blocks.has(k)) blocks.set(k,{ind:[],fw:[]}); blocks.get(k)[(+r.d>=20)?'ind':'fw'].push(r); });
+  const summary=new Map();
+  const sf=k=>{ if(!summary.has(k)) summary.set(k,{kbN:0,kbV:0,kiN:0,kiV:0,khN:0,khV:0}); return summary.get(k); };
+  logs.forEach(r=>{ const s=sf(r.sp||'نامشخص'); s.kbN+=(+r.n||0); s.kbV+=(+r.v||0); });
+  katins.forEach(r=>{ const s=sf(r.sp||'نامشخص'); if(+r.d>=20){ s.kiN+=(+r.n||0); s.kiV+=(+r.v||0); } else { s.khN+=(+r.n||0); s.khV+=(+r.v||0); } });
+  const hzR=detR.filter(r=>r.isHz).reduce((a,r)=>a+(+r.v||0),0);
+  const narr={N:tot.n, spNames:sp.filter(e=>e.n>0).map(e=>e.name), marked:tot.mk, vi:aR.tot[0], vh:aR.tot[1],
+    hz:hzR, kh:Math.max(0,aR.tot[1]-hzR), total:aR.tot[0]+aR.tot[1]};
+  return {type,wantH,sp,tot,logs,blocks,hzs,summary,narr,WASTE:0.03};
 }
+function hvMinutesTitle(type,opts,summary){
+  opts=opts||{};
+  const act=summary?'خلاصه استحصال':(type==='both'?'تجدید حجم و استحصال':(type==='estehsal'?'استحصال':'تجدید حجم'));
+  const subj=String(opts.subject||'').trim();
+  const no=String(opts.decreeNo||'').trim(), dt=String(opts.decreeDate||'').trim();
+  const lic=(no&&no!=='……')?(' پروانه قطع شماره '+no+((dt&&dt!=='……')?'-'+dt:'')):'';
+  return act+' درختان'+(subj?' '+subj:'')+lic;
+}
+/* مشخصات چهار جدول؛ F قالب‌بندی اعداد را تعیین می‌کند (HTML فارسی یا اکسل عددی) */
+function hvTblSpecs(D,F){
+  const out={};
+  /* جدول ۱: تجدید حجم (و استحصال) به تفکیک گونه */
+  const h1=[['ردیف',1,2],['گونه',1,2],['تعداد',1,2],['تجدید حجم',4,1]];
+  const h2=['حجم صنعتی','حجم هیزمی','حجم کل تجدید حجم','حجم نشانه‌گذاری'];
+  if(D.wantH){ h1.push(['استحصال',3,1]); h2.push('صنعتی','کاتین هیزمی','موجودی هیزم'); }
+  h1.push(['کسر حجم',1,2],['اضافه حجم',1,2]);
+  if(D.wantH){ h1.push(['باقیمانده از نشانه‌گذاری',2,1]); h2.push('تعداد','حجم'); }
+  const rows=D.sp.map((e,i)=>{
+    const r=[F.n(i+1),e.name,F.n(e.n),F.v(e.vi),F.v(e.vh),F.v(e.vt),F.v(e.mk)];
+    if(D.wantH) r.push(F.v(e.hInd),F.v(e.hKh),F.v(e.hz));
+    r.push(F.v(e.kasr),F.v(e.ezafe));
+    if(D.wantH) r.push(F.n(0),F.v(0));
+    return r;
+  });
+  const t=D.tot, tr=['جمع کل',F.n(t.n),F.v(t.vi),F.v(t.vh),F.v(t.vt),F.v(t.mk)];
+  if(D.wantH) tr.push(F.v(t.hInd),F.v(t.hKh),F.v(t.hz));
+  tr.push(F.v(t.kasr),F.v(t.ezafe));
+  if(D.wantH) tr.push(F.n(0),F.v(0));
+  out.t1={h1,h2,rows,total:tr,lead:2,bold:[]};
+  /* جدول ۲: گرده‌بینه */
+  const lr=D.logs.map((r,i)=>[F.n(i+1),r.sp||'',F.v1(r.h),F.v1(r.d),F.v(r.v),'']);
+  const lv=D.logs.reduce((a,r)=>a+(+r.v||0),0);
+  out.logs={h1:[['ردیف',1,1],['جنس',1,1],['طول',1,1],['قطر',1,1],['حجم',1,1],['ملاحظات',1,1]],h2:null,rows:lr,total:['جمع',F.v(lv),''],lead:4,bold:[]};
+  /* جدول ۳: کاتین و هیزم */
+  const kr=[], kb=[];
+  D.blocks.forEach((g,sp)=>{
+    [[g.ind,true],[g.fw,false]].forEach(([list,isInd])=>{
+      if(!list.length) return;
+      list.forEach((r,i)=>{ const unit=(+r.n)?(+r.v||0)/(+r.n):(+r.v||0);
+        kr.push([i===0&&(isInd||!g.ind.length)?sp:'','گرده کاتین',F.v1(r.h),'',F.v1(r.d),F.v(unit),F.n(r.n),F.v(r.v),'','']); });
+      const sn=list.reduce((a,r)=>a+(+r.n||0),0), sv=list.reduce((a,r)=>a+(+r.v||0),0);
+      kb.push(kr.length); kr.push(['',isInd?'جمع صنعتی':'جمع هیزمی','','','','',F.n(sn),F.v(sv),F.v(sv*D.WASTE),F.v(sv*(1+D.WASTE))]);
+    });
+  });
+  if(D.hzs.length){
+    kb.push(kr.length); kr.push(['هیزم (استر)','','','','','','','','','']);
+    D.hzs.forEach(z=>kr.push([z.sp||'','هیزم','','','','',F.v(z.ster),F.v(z.v),'',F.v(z.v)]));
+  }
+  out.katin={h1:['جنس','نوع چوب آلات','طول','عرض','قطر','حجم یک اصله','تعداد','حجم مستحصله','مقدار افت','حجم کل'].map(x=>[x,1,1]),h2:null,rows:kr,total:null,lead:1,bold:kb};
+  /* جدول ۴: خلاصه استحصال */
+  const sr=[]; const T4={kbN:0,kbV:0,kiN:0,kiV:0,khN:0,khV:0};
+  [...D.summary.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'fa')).forEach(([sp,s],i)=>{
+    Object.keys(T4).forEach(k=>T4[k]+=s[k]);
+    sr.push([F.n(i+1),sp,F.n(s.kbN),F.v(s.kbV),F.n(s.kiN),F.v(s.kiV),F.n(s.khN),F.v(s.khV)]);
+  });
+  out.sum={h1:[['ردیف',1,2],['جنس',1,2],['گرده بینه',2,1],['حجم صنعتی (کاتین بالای ۲۰)',2,1],['هیزمی مستحصله',2,1]],h2:['تعداد','حجم','تعداد','حجم','تعداد','حجم'],
+    rows:sr,total:['جمع',F.n(T4.kbN),F.v(T4.kbV),F.n(T4.kiN),F.v(T4.kiV),F.n(T4.khN),F.v(T4.khV)],lead:2,bold:[]};
+  return out;
+}
+function hvTblHtml(sp){
+  let h='<table><thead><tr>'+sp.h1.map(([t,cs,rs])=>'<th'+(cs>1?' colspan="'+cs+'"':'')+(rs>1?' rowspan="'+rs+'"':'')+'>'+mmEsc(t)+'</th>').join('')+'</tr>';
+  if(sp.h2) h+='<tr>'+sp.h2.map(t=>'<th>'+mmEsc(t)+'</th>').join('')+'</tr>';
+  h+='</thead><tbody>';
+  sp.rows.forEach((r,i)=>{ const b=sp.bold.includes(i); h+='<tr'+(b?' style="font-weight:700"':'')+'>'+r.map(c=>'<td>'+mmEsc(c)+'</td>').join('')+'</tr>'; });
+  if(sp.total){ const t=sp.total; h+='<tr style="font-weight:700"><td colspan="'+sp.lead+'">'+mmEsc(t[0])+'</td>'+t.slice(1).map(c=>'<td>'+mmEsc(c)+'</td>').join('')+'</tr>'; }
+  return h+'</tbody></table>';
+}
+function hvTblSheet(name,title,sp){
+  const W=sp.h1.reduce((a,x)=>a+x[1],0), pad=r=>{ r=r.slice(); while(r.length<W) r.push(''); return r; };
+  const rows=[pad([title])], mg=[[0,0,0,W-1]];
+  const g1=new Array(W).fill(''), g2=new Array(W).fill('');
+  let c=0,k=0;
+  sp.h1.forEach(([t,cs,rs])=>{
+    g1[c]=t;
+    if(rs===2){ mg.push([1,c,2,c]); if(cs>1) mg.push([1,c,2,c+cs-1]); }
+    else{ if(cs>1) mg.push([1,c,1,c+cs-1]); if(sp.h2) for(let j=0;j<cs;j++) g2[c+j]=sp.h2[k++]; }
+    c+=cs;
+  });
+  rows.push(g1); if(sp.h2) rows.push(g2);
+  const hr=rows.length;
+  const base=rows.length;
+  sp.rows.forEach(r=>rows.push(pad(r)));
+  const boldIdx=sp.bold.map(i=>base+i);
+  if(sp.total){ const t=sp.total, r=[t[0]]; for(let j=1;j<sp.lead;j++) r.push(''); rows.push(pad(r.concat(t.slice(1)))); if(sp.lead>1) mg.push([rows.length-1,0,rows.length-1,sp.lead-1]); }
+  return [name,rows,mg,hr,!!sp.total];
+}
+function hvSheetsLayout(type,opts){
+  const D=hvMinutesData(type), F={n:x=>x,v:R3,v1:x=>x===''||x==null?'':+x};
+  const S=hvTblSpecs(D,F), out=[];
+  if(type!=='estehsal') out.push(hvTblSheet('تجدید حجم',hvMinutesTitle(type,opts),S.t1));
+  if(D.wantH){
+    out.push(hvTblSheet('استحصال گرده بینه',hvMinutesTitle(type,opts),S.logs));
+    out.push(hvTblSheet('استحصال کاتین',hvMinutesTitle(type,opts),S.katin));
+    out.push(hvTblSheet('خلاصه استحصال',hvMinutesTitle(type,opts,true),S.sum));
+  }
+  return out;
+}
+function hvMinutesNarrative(type,o,D){
+  o=o||{}; const n=D.narr;
+  const ok=v=>v&&v!=='……';
+  const spTxt=n.spNames.length?n.spNames.join(' و '):'……';
+  let t='در تاریخ '+(o.date||'……')+' اینجانبان امضاکنندگان ذیل ورقه به محل مورد نظر'+(ok(o.area)?' واقع در '+o.area+(o.series?' سری '+o.series:''):'')+
+    ' عزیمت که مجموعاً تعداد '+hvFN(n.N)+' اصله درخت '+spTxt+' به حجم نشانه‌گذاری '+hvF3(n.marked)+' مترمکعب، ';
+  if(type==='estehsal'){
+    const s=[...D.summary.values()].reduce((a,x)=>({kb:a.kb+x.kbV,ki:a.ki+x.kiV,kh:a.kh+x.khV}),{kb:0,ki:0,kh:0});
+    const hz=D.hzs.reduce((a,z)=>a+(+z.v||0),0);
+    t+='استحصال چوب‌آلات برابر جداول فوق با چکش '+(ok(o.hammerNo)?o.hammerNo:'……')+' علامت‌گذاری گردید که گرده‌بینه '+hvF3(s.kb)+' مترمکعب، کاتین صنعتی '+hvF3(s.ki)+' مترمکعب، کاتین هیزمی '+hvF3(s.kh)+' مترمکعب و هیزم '+hvF3(hz)+' مترمکعب می‌باشد';
+  } else {
+    const pct=n.marked>0?(n.total/n.marked*100):0;
+    t+='تجدید حجم '+((pct>=95||!n.marked)?'صد در صد':'به میزان '+hvFN(pct)+' درصد')+' گردید، که چوب‌آلات صنعتی ناشی از تجدید حجم '+hvF3(n.vi)+' مترمکعب و کاتین هیزمی '+hvF3(n.kh)+' مترمکعب و هیزم حاصل از آن '+hvF3(n.hz)+' مترمکعب با مجموع '+hvF3(n.total)+' مترمکعب می‌باشد';
+    if(type==='both') t+='، ضمناً با توجه به شرایط موجود برابر جدول فوق همزمان استحصال چوب‌آلات با چکش '+(ok(o.hammerNo)?o.hammerNo:'……')+' علامت‌گذاری گردید';
+  }
+  return t+'، لذا مراتب جهت هرگونه اقدام مقتضی به امضا حاضرین رسیده است.';
+}
+function hvMinutesParts(type,opts){
+  const D=hvMinutesData(type), F={n:hvFN,v:hvF3,v1:x=>x===''||x==null?'':hvPers(+x)};
+  const S=hvTblSpecs(D,F);
+  const P=t=>'<p style="text-align:center;font-weight:700;margin:10px 0 6px">'+mmEsc(t)+'</p>';
+  const cap=t=>'<p style="font-weight:700;margin:8px 0 4px;text-align:center">'+t+'</p>';
+  let one='';
+  if(type!=='estehsal') one+=P(hvMinutesTitle(type,opts))+hvTblHtml(S.t1);
+  if(D.wantH) one+=P(hvMinutesTitle(type,opts))+cap('استحصال گرده بینه')+hvTblHtml(S.logs)+cap('استحصال کاتین و چوب‌آلات')+hvTblHtml(S.katin);
+  const two=D.wantH?P(hvMinutesTitle(type,opts,true))+hvTblHtml(S.sum):'';
+  return {D,one,two};
+}
+function buildHvMinutesHtml(type,opts){
+  const P=hvMinutesParts(type,opts||{});
+  return P.one+(P.two?'<div style="page-break-before:always"></div>'+P.two:'');
+}
+
 function buildHvRenewalMinutesHtml(){
   const a=hvAgg('r'), det=hvDetailRows('r'), R=R3;
   let h='<p style="font-weight:700;margin:8px 0 4px">تجدید حجم درختان نشانه‌گذاری‌شده</p>';
