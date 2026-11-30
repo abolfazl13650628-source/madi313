@@ -861,6 +861,13 @@ body.home-mode #ownerHome{display:block}
 .kp{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;z-index:2000;background:var(--sf);color:var(--tx);border-top:2px solid var(--ac);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px #0005;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;visibility:hidden;-webkit-user-select:none;user-select:none}
 .kp.open{transform:none;visibility:visible}
 .kpBar{display:flex;align-items:stretch;gap:8px;margin-bottom:6px}
+#kpPhotoThumb{order:2;flex:0 0 54px;width:54px;height:54px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;align-self:center;background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}
+#kpPhotoThumb .kpCamIcon{font-size:25px;line-height:1}
+#kpPhotoThumb img{display:none;width:100%;height:100%;object-fit:cover}
+#kpPhotoThumb.has-photo img{display:block}
+#kpPhotoThumb.has-photo .kpCamIcon{display:none}
+.kpDisp{order:0}
+.kpMeta{order:1}
 .kpDisp{flex:0 0 auto;min-width:98px;max-width:42%;background:var(--bg);border:2px solid var(--ac);border-radius:10px;padding:2px 10px;text-align:center;overflow:hidden}
 .kpDisp small{display:block;font-size:10px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpDisp b{display:block;font-size:22px;min-height:28px;line-height:28px;direction:rtl;white-space:nowrap}
@@ -1144,8 +1151,21 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     </details>
     
     <details class="c" id="cameraDetails">
-      <summary>📷 اندازه‌گیری تقریبی با دوربین</summary>
+      <summary>📷 اندازه‌گیری با دوربین، ثبت عکس و تحلیل</summary>
       <div class="sec">
+        <div id="cameraUnifiedStart" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <button type="button" id="cameraUnifiedCamera" style="padding:13px;font-weight:800">📷 دوربین</button>
+          <button type="button" id="cameraUnifiedGallery" class="o" style="padding:13px;font-weight:800">🖼️ گالری</button>
+        </div>
+        <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">با انتخاب دوربین یا گالری، عکس فوراً باز می‌شود؛ بعد می‌توانید اندازه‌گیری یا بررسی درخت را انجام دهید.</div>
+        <div id="cameraUnifiedPreview" class="hid" style="margin:8px 0 12px;padding:8px;border:1px solid var(--bd);border-radius:12px;text-align:center">
+          <img id="cameraUnifiedPreviewImg" alt="عکس انتخاب‌شده" style="display:block;max-width:100%;max-height:260px;object-fit:contain;margin:auto;border-radius:8px">
+          <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px">
+            <div class="m">عکس انتخاب‌شده</div>
+            <button type="button" id="cameraUnifiedClear" class="o" aria-label="حذف عکس انتخاب‌شده" title="حذف عکس" style="padding:3px 10px;min-width:34px;border-radius:999px;color:#b42318;border-color:#e3a4a0;font-weight:900">×</button>
+          </div>
+          <div class="m" style="margin-top:3px">حالا هر بخشی را که خواستید باز کنید.</div>
+        </div>
         <details class="c" id="cameraReviewSub"><summary>🌲 بررسی درخت</summary><div class="sec">
         <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
           <div style="font-size:17px;font-weight:800;color:var(--ac);text-align:center">🌲 بررسی درخت</div>
@@ -1154,11 +1174,10 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <p class="m" style="font-size:12px;line-height:1.8">برای تشخیص گونه دقیق، عکس تنه و عکس برگ/شاخه/میوه کمک زیادی می‌کند. قطر عکس‌محور فقط تخمینی است و به مقیاس و فاصله وابسته است.</p>
           <input id="cameraAiGalleryFile" type="file" accept="image/*" class="hid">
           <input id="cameraAiCameraFile" type="file" accept="image/*" capture="environment" class="hid">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="cameraAiGalleryPick" type="button" style="padding:14px;font-size:15px;font-weight:800">🖼️ استفاده از گالری</button><button id="cameraAiCameraPick" type="button" style="padding:14px;font-size:15px;font-weight:800">📷 استفاده از دوربین</button></div>
+          <div class="m" style="text-align:center">پس از انتخاب عکس، دکمه تحلیل را بزنید.</div>
           <div id="cameraAiGalleryPreviewWrap" class="hid" style="margin-top:12px">
             <img id="cameraAiGalleryPreview" alt="تصویر انتخاب‌شده" style="display:block;width:100%;max-height:420px;object-fit:contain;background:#111;border-radius:14px">
             <button id="cameraAiGalleryAnalyze" type="button" style="width:100%;margin-top:10px;padding:14px;font-size:15px;font-weight:800">✨ تحلیل تصویر با هوش مصنوعی</button>
-            <button id="cameraAiGalleryChange" type="button" class="o" style="width:100%;margin-top:6px">انتخاب عکس دیگر</button>
           </div>
           <div id="cameraAiGalleryStatus" class="m" style="text-align:center;margin-top:8px"></div>
           <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
@@ -1190,7 +1209,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <button id="s1" class="on" type="button">قطر درخت</button>
         <button id="s2" type="button">ارتفاع درخت</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button id="ph" style="padding:14px;font-size:16px">📷 عکس‌برداری</button><button id="phGallery" class="o" style="padding:14px;font-size:16px">🖼️ انتخاب از گالری</button></div>
+      <div class="m" style="text-align:center;margin-top:8px">برای انتخاب یا ثبت عکس از بخش بالای صفحه استفاده کنید.</div>
       <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
       <p id="gd1" class="m"></p>
       <div id="photoArea" class="hid">
@@ -5063,32 +5082,91 @@ function compute(){
   }
 }
 
-$('#ph').onclick=()=>$('#fi').click();
-$('#phGallery').onclick=()=>$('#fiGallery').click();
-$('#ph2').onclick=()=>$('#fi').click();
-const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;$('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];if(saveToDevice){try{const a=document.createElement('a');a.href=IMG[stp];a.download='tree-measurement-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(err){}}};
-$('#fi').onchange=e=>{loadMeasurePhoto(e.target.files[0],true);e.target.value='';};
-$('#fiGallery').onchange=e=>{loadMeasurePhoto(e.target.files[0],false);e.target.value='';};
+document.getElementById('ph')?.addEventListener('click',()=>$('#fi').click());
+document.getElementById('phGallery')?.addEventListener('click',()=>$('#fiGallery').click());
+document.getElementById('ph2')?.addEventListener('click',()=>$('#fi').click());
+const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=document.getElementById('kpPhotoThumb'),ti=document.getElementById('kpPhotoThumbImg');if(th&&ti){ti.src=URL.createObjectURL(f);th.classList.add('has-photo');th.classList.remove('hid');}}catch(e){}IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;$('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];if(saveToDevice){try{const a=document.createElement('a');a.href=IMG[stp];a.download='tree-measurement-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(err){}}};
+// لمس دوربین/گالری بلافاصله پنجره انتخاب عکس را باز می‌کند؛ عکس برای هر دو عملیات آماده می‌شود.
+(()=>{
+ const camera=$('#cameraUnifiedCamera'),gallery=$('#cameraUnifiedGallery'),hint=$('#cameraUnifiedHint');
+ const preview=$('#cameraUnifiedPreview'),previewImg=$('#cameraUnifiedPreviewImg');
+ const clearButton=$('#cameraUnifiedClear');
+ const photoArea=$('#photoArea');
+ // تنها یک تصویر بزرگ در پنل اصلی نمایش داده می‌شود؛ همان ناحیهٔ تصویری اندازه‌گیری به اینجا منتقل می‌شود تا هر دو عملیات از یک عکس استفاده کنند.
+ if(preview&&photoArea&&!preview.contains(photoArea))preview.appendChild(photoArea);
+ if(previewImg)previewImg.style.display='none';
+ const extraPhotoButton=$('#ph2');if(extraPhotoButton)extraPhotoButton.style.display='none';
+ const reviewPreview=$('#cameraAiGalleryPreview');if(reviewPreview)reviewPreview.style.display='none';
+ const acceptUnifiedPhoto=(f)=>{
+   if(!f)return;
+   loadMeasurePhoto(f,false);
+   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(f);
+   if(preview){preview.classList.remove('hid');}
+   if(typeof window.__cameraReviewAccept==='function')window.__cameraReviewAccept(f);
+   if(hint)hint.textContent='عکس باز شد؛ حالا می‌توانید اندازه‌گیری یا بررسی درخت را انتخاب کنید.';
+ };
+ // بعد از ثبت موفق هر درخت، عکس انتخاب‌شده مصرف می‌شود تا برای ثبت درخت بعدی دوباره استفاده نشود.
+ document.addEventListener('tree-photo-saved',()=>{
+   if(preview)preview.classList.add('hid');
+   if(previewImg)previewImg.removeAttribute('src');
+   if(photoArea){photoArea.classList.add('hid');const mainImg=$('#im');if(mainImg)mainImg.removeAttribute('src');}
+   if(hint)hint.textContent='عکس قبلی پس از ثبت درخت پاک شد؛ برای درخت بعدی عکس تازه‌ای انتخاب کنید.';
+ });
+ const clearUnifiedPhoto=()=>{
+   try{if(IMG&&IMG[stp])URL.revokeObjectURL(IMG[stp]);}catch(e){}
+   if(IMG)IMG[stp]=null;
+   if(MK)MK[stp]={};
+   const mainImg=$('#im');if(mainImg)mainImg.removeAttribute('src');
+   if(photoArea)photoArea.classList.add('hid');
+   const thumb=$('#kpPhotoThumb'),thumbImg=$('#kpPhotoThumbImg');
+   if(thumb){thumb.classList.remove('has-photo');thumb.classList.add('hid');}
+   if(thumbImg)thumbImg.removeAttribute('src');
+   if(preview)preview.classList.add('hid');
+   if(previewImg)previewImg.removeAttribute('src');
+   const fi=$('#fi'),fg=$('#fiGallery');if(fi)fi.value='';if(fg)fg.value='';
+   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(null);
+   document.dispatchEvent(new Event('tree-photo-cleared'));
+   if(hint)hint.textContent='عکس حذف شد؛ برای انتخاب عکس تازه دوربین یا گالری را بزنید.';
+ };
+ if(clearButton)clearButton.addEventListener('click',clearUnifiedPhoto);
+ camera.onclick=()=>$('#fi').click();
+ gallery.onclick=()=>$('#fiGallery').click();
+ $('#fi').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
+ $('#fiGallery').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
+})();
 $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};const DEFS=getDef();act=DEFS[0][0];chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{compute()});
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
-// Put measurement before tree review, as requested.
-(()=>{const sec=$('#cameraDetails .sec'),measure=$('#cameraMeasureSub'),review=$('#cameraReviewSub');if(sec&&measure&&review)sec.insertBefore(measure,review);})();
+// چیدمان خلوت: اندازه‌گیری در بالا، عکس مشترک در وسط، بررسی درخت در پایین.
+(()=>{
+ const sec=$('#cameraDetails .sec'),measure=$('#cameraMeasureSub'),review=$('#cameraReviewSub'),preview=$('#cameraUnifiedPreview');
+ if(!sec||!measure||!review||!preview)return;
+ // ترتیب نهایی: Measure -> shared photo -> Review
+ sec.insertBefore(measure,preview);
+ sec.insertBefore(review,preview.nextSibling);
+ preview.style.cssText='margin:10px 0 12px;padding:10px;border:1px solid var(--bd);border-radius:14px;text-align:center;background:var(--sf)';
+ const photo=$('#photoArea');
+ if(photo){photo.style.marginTop='8px';}
+})();
 $('#cameraMeasureSub').addEventListener('toggle',()=>{if($('#cameraMeasureSub').open){updateModeUI();setStep(stp)}});
 
 // Gallery-first camera panel: no manual marker placement in this UI.
 (()=>{
- const file=$('#cameraAiGalleryFile'),cameraFile=$('#cameraAiCameraFile'),pick=$('#cameraAiGalleryPick'),cameraPick=$('#cameraAiCameraPick'),wrap=$('#cameraAiGalleryPreviewWrap'),preview=$('#cameraAiGalleryPreview'),status=$('#cameraAiGalleryStatus'),result=$('#cameraAiGalleryResult'),analyze=$('#cameraAiGalleryAnalyze');
- let selected=null;
- if(!file||!pick)return;
- pick.onclick=()=>file.click();cameraPick.onclick=()=>cameraFile.click();
- $('#cameraAiGalleryChange').onclick=()=>file.click();
- const reviewDetails=$('#cameraReviewSub');let reviewPromptHandled=false;
- reviewDetails.addEventListener('toggle',async()=>{if(!reviewDetails.open)return; if(reviewPromptHandled){reviewPromptHandled=false;return;} if(IMG[stp]){const useCurrent=confirm('آیا می‌خواهید همین عکس اندازه‌گیری را برای بررسی درخت استفاده کنید؟\n\nOK: استفاده از عکس فعلی\nCancel: انتخاب عکس جدید'); if(useCurrent){try{const blob=await (await fetch(IMG[stp])).blob();selected=new File([blob],'measurement-photo.jpg',{type:blob.type||'image/jpeg'});preview.src=IMG[stp];wrap.classList.remove('hid');result.classList.add('hid');status.textContent='عکس اندازه‌گیری برای بررسی آماده است.';}catch(err){status.textContent='بارگذاری عکس فعلی ناموفق بود؛ عکس را از گالری انتخاب کنید.';file.click();}}else{file.click();}}});
- const acceptFile=f=>{selected=f;if(!selected)return;preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده است. برای بررسی، دکمه تحلیل را بزنید.';};
- file.onchange=()=>{acceptFile(file.files&&file.files[0]);file.value='';};cameraFile.onchange=()=>{acceptFile(cameraFile.files&&cameraFile.files[0]);cameraFile.value='';};
+ const file=$('#cameraAiGalleryFile'),cameraFile=$('#cameraAiCameraFile'),wrap=$('#cameraAiGalleryPreviewWrap'),preview=$('#cameraAiGalleryPreview'),status=$('#cameraAiGalleryStatus'),result=$('#cameraAiGalleryResult'),analyze=$('#cameraAiGalleryAnalyze');
+ let selected=null, reviewUploadKey='';
+ if(!file||!cameraFile||!wrap||!preview||!status||!result||!analyze)return;
+ const reviewDetails=$('#cameraReviewSub');
+ const acceptFile=f=>{selected=f;if(!selected)return;reviewUploadKey='';preview.src=URL.createObjectURL(selected);wrap.classList.remove('hid');result.classList.add('hid');result.textContent='';status.textContent='عکس آماده تحلیل است؛ برای شروع، دکمه تحلیل تصویر را بزنید.';};
+ window.__cameraReviewAccept=acceptFile;
+ document.addEventListener('tree-photo-cleared',()=>{selected=null;reviewUploadKey='';wrap.classList.add('hid');preview.removeAttribute('src');result.classList.add('hid');result.textContent='';status.textContent='عکس انتخاب‌شده حذف شد.';});
+ document.addEventListener('tree-photo-saved',()=>{
+   selected=null;reviewUploadKey='';
+   wrap.classList.add('hid');preview.removeAttribute('src');
+   result.classList.add('hid');result.textContent='';
+   status.textContent='عکس پس از ثبت درخت پاک شد؛ برای درخت بعدی عکس تازه‌ای انتخاب کنید.';
+ });
  analyze.onclick=async()=>{
    if(!selected)return;
    if(typeof window.hkAiLoggedIn==='function'&&!window.hkAiLoggedIn()){status.textContent='برای تحلیل تصویر ابتدا وارد حساب کاربری شوید.';return;}
@@ -5342,6 +5420,9 @@ function doSave(useCoords, forcedK){
   }
   
   store(); addRecent(sp); draw();
+  // بعد از هر ثبت موفق، عکس انتخاب‌شده از رابط کاربری و صف عکس موقت پاک شود؛ حتی اگر عکس پیوست نشده باشد.
+  try{if(typeof window.treePhotoSavePendingForTree==='function')window.treePhotoSavePendingForTree(startId);}catch(e){}
+  document.dispatchEvent(new Event('tree-photo-saved'));
   updateModeLock();
   clearTimeout(saveTimer);
   $('#msg').innerHTML=(coords?'✓ ذخیره شد':'✓ ذخیره بدون مختصات')+(out?' <span style="color:#d33">⚠ خارج از محدوده!</span>':'')+gapHtml()+' • <a href="#" onclick="undoLast();return false" style="color:var(--ac);font-weight:700">برگرداندن</a>';
@@ -10602,6 +10683,7 @@ renderModeBar();render();fit();grow();
     <button type="button" id="kpSvNo" class="o">ثبت بدون مختصات</button>
   </div>
   <div class="kpBar">
+    <button id="kpPhotoThumb" type="button" class="hid" aria-label="افزودن عکس درخت" title="ثبت عکس برای این درخت"><span class="kpCamIcon" aria-hidden="true">📷</span><img id="kpPhotoThumbImg" alt="عکس انتخاب‌شده"></button>
     <div class="kpDisp"><small id="kpLab">—</small><b id="kpVal"></b></div>
     <div class="kpMeta" id="kpMeta"></div>
   </div>
@@ -10623,6 +10705,7 @@ renderModeBar();render();fit();grow();
     <button type="button" data-k="cl" class="kCl">✕ بستن</button>
   </div>
 </div>
+<div id="kpPhotoMenu" class="hid" style="position:fixed;inset:0;z-index:4000;background:#0007;align-items:flex-end;justify-content:center;padding:16px" role="dialog" aria-modal="true" aria-label="انتخاب عکس"><div style="width:min(100%,520px);background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:0 10px 35px #0005"><div style="font-weight:800;text-align:center;margin-bottom:10px">ثبت عکس درخت</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="kpPhotoTake" style="padding:13px">📷 گرفتن عکس</button><button type="button" id="kpPhotoChoose" class="o" style="padding:13px">🖼️ انتخاب از گالری</button></div><button type="button" id="kpPhotoCancel" class="o" style="width:100%;margin-top:8px">انصراف</button></div></div>
 <script>
 (function(){
   var SEL='#d,#h,#gi,#nn,#emD,#emH,#emGi,#emNn,.hvD,.hvH,.hvC,.hvHzIn';
@@ -10684,6 +10767,7 @@ renderModeBar();render();fit();grow();
     var im=active.dataset.kpIm; $('kpDc').disabled=(im==='numeric');
     var sv=$('sv'), sr=$('kpSave');
     if(sr) sr.classList.toggle('hid', !(active.closest('#manualFormCard') && sv && visible(sv)));
+    var thumb=$('kpPhotoThumb');if(thumb)thumb.classList.toggle('hid',!active.closest('#manualFormCard'));
     var ch=chain(), i=ch.indexOf(active);
     $('kpNx').textContent= isLastHvC()?'＋ ردیف بعد' : (i>=0&&i<ch.length-1?'بعدی ◂':'✓ تأیید');
   }
@@ -11164,9 +11248,36 @@ renderModeBar();render();fit();grow();
  const cameraInput=document.createElement('input');cameraInput.type='file';cameraInput.accept='image/*';cameraInput.capture='environment';cameraInput.style.display='none';document.body.append(cameraInput);const galleryInput=document.createElement('input');galleryInput.type='file';galleryInput.accept='image/*';galleryInput.style.display='none';document.body.append(galleryInput);
  function onEditPick(f){if(window._photoTreeId&&f)addPhoto(window._photoTreeId,f)}cameraInput.onchange=()=>{onEditPick(cameraInput.files&&cameraInput.files[0]);cameraInput.value=''};galleryInput.onchange=()=>{onEditPick(galleryInput.files&&galleryInput.files[0]);galleryInput.value=''};document.getElementById('editTreePhotoCamera')?.addEventListener('click',()=>{if(window._photoTreeId)cameraInput.click()});document.getElementById('editTreePhotoGalleryPick')?.addEventListener('click',()=>{if(window._photoTreeId)galleryInput.click()});
  const oldEd=window.ed;window.ed=function(id){window._photoTreeId=id;if(typeof oldEd==='function')oldEd(id);renderEditPhotos(id)};document.getElementById('treePhotoGalleryOpen')?.addEventListener('click',openGallery);document.getElementById('treePhotoGalleryBack')?.addEventListener('click',closeGallery);search?.addEventListener('input',renderGallery);speciesFilter?.addEventListener('change',renderGallery);sort?.addEventListener('change',renderGallery);document.getElementById('treePhotoViewerBack')?.addEventListener('click',()=>document.getElementById('treePhotoViewer').classList.add('hid'));document.getElementById('treePhotoViewerShare')?.addEventListener('click',async()=>{if(!viewerPhoto)return;try{const blob=await resolveBlob(viewerPhoto);const file=new File([blob],'tree-'+viewerPhoto.treeNo+'.jpg',{type:blob.type||'image/jpeg'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'عکس درخت '+viewerPhoto.treeNo});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tree-'+viewerPhoto.treeNo+'.jpg';a.click()}}catch(e){toast('اشتراک‌گذاری عکس ناموفق: '+e.message,false)}});
- document.addEventListener('change',e=>{if((e.target&&(e.target.id==='fi'||e.target.id==='fiGallery'))&&e.target.files&&e.target.files[0])pendingFile=e.target.files[0]},true);const originalDoSave=window.doSave||doSave;window.doSave=function(useCoords,forcedK){const before=T.length;originalDoSave(useCoords,forcedK);if(pendingFile&&T.length>before){addPhoto(T[before].id,pendingFile);pendingFile=null}};window.treePhotoGalleryRefresh=renderGallery;window.treePhotoAddManual=addPhoto;window.addEventListener('online',syncPending);window.treePhotoSyncPending=syncPending;window.treePhotoGalleryRefresh=renderGallery;
+ document.addEventListener('change',e=>{if((e.target&&(e.target.id==='fi'||e.target.id==='fiGallery'))&&e.target.files&&e.target.files[0])pendingFile=e.target.files[0]},true);
+ window.setPendingTreePhoto=f=>{pendingFile=f||null;};
+ document.addEventListener('tree-photo-saved',()=>{pendingFile=null;});
+ window.treePhotoSavePendingForTree=treeId=>{if(!pendingFile)return null;const f=pendingFile;pendingFile=null;return addPhoto(treeId,f);};
+ window.treePhotoGalleryRefresh=renderGallery;window.treePhotoAddManual=addPhoto;window.addEventListener('online',syncPending);window.treePhotoSyncPending=syncPending;
 })();
 </script>
 
+
+
+
+<script>
+(()=>{
+ const thumb=document.getElementById('kpPhotoThumb'),img=document.getElementById('kpPhotoThumbImg'),menu=document.getElementById('kpPhotoMenu');
+ if(!thumb||!img||!menu)return;
+ const camera=document.createElement('input');camera.type='file';camera.accept='image/*';camera.capture='environment';camera.hidden=true;
+ const gallery=document.createElement('input');gallery.type='file';gallery.accept='image/*';gallery.hidden=true;
+ document.body.append(camera,gallery);
+ const close=()=>{menu.classList.add('hid');menu.style.display='none'};
+ const pick=f=>{if(!f)return;img.src=URL.createObjectURL(f);thumb.classList.add('has-photo');if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(f);};
+ thumb.addEventListener('pointerdown',e=>e.preventDefault());
+ thumb.addEventListener('click',()=>{menu.classList.remove('hid');menu.style.display='flex'});
+ document.getElementById('kpPhotoTake')?.addEventListener('click',()=>{close();camera.click()});
+ document.getElementById('kpPhotoChoose')?.addEventListener('click',()=>{close();gallery.click()});
+ document.getElementById('kpPhotoCancel')?.addEventListener('click',close);
+ menu.addEventListener('click',e=>{e.stopPropagation();if(e.target===menu)close()});
+ camera.addEventListener('change',()=>{pick(camera.files&&camera.files[0]);camera.value=''});
+ gallery.addEventListener('change',()=>{pick(gallery.files&&gallery.files[0]);gallery.value=''});
+ document.addEventListener('tree-photo-saved',()=>{thumb.classList.remove('has-photo');thumb.classList.remove('hid');img.removeAttribute('src');});
+})();
+</script>
 </body>
 </html>
