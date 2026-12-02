@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-6">
+<meta name="app-build" content="2026-12-03-7">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -373,13 +373,13 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 .vl i,.hl i{position:absolute;font:11px Vazirmatn;background:#000c;color:#fff;padding:1px 5px;border-radius:4px;white-space:nowrap;font-style:normal;z-index:2}
 .vl i{top:4px;right:4px}.hl i{right:4px;top:4px}
 /* خطوط لبه قابل کشیدن روی عکس */
-.edge-line{position:absolute;top:0;bottom:0;width:28px;margin-left:-14px;pointer-events:auto;z-index:6;touch-action:none;cursor:ew-resize}
+.edge-line{position:absolute;top:0;bottom:0;width:36px;margin-left:-18px;pointer-events:auto;z-index:6;touch-action:none;cursor:ew-resize}
 .edge-line::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,212,0,.95);box-shadow:0 0 0 1px rgba(0,0,0,.4);transform:translateX(-50%)}
 .edge-line .edge-hit{display:none!important}
 .edge-cross{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ff4d4d;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:8}
 /* خطوط لبه در دوربین زنده — بدون دایره بزرگ */
 .live-edge{position:absolute;top:0;bottom:0;width:48px;margin-left:-24px;pointer-events:auto!important;z-index:40!important;touch-action:none;cursor:ew-resize;display:block!important}
-.live-edge::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(to bottom,#ffd400 0 8px,transparent 8px 14px);box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.live-edge::before{display:none!important;content:none!important}
 .live-edge .edge-hit{display:none!important}
 /* خط آبی پای کنده */
 .live-base{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:block!important}
@@ -5682,31 +5682,17 @@ function hideMag(){if(mag.el)mag.el.style.display='none'}
 let dragging=false;
 $('#ov').addEventListener('pointerdown',e=>{
   if(stp===1 && !edgesUnlocked) return;
-  // اگر روی خط لبه یا راهنمای افقی بود، همان هندلر خودش کار کند
-  if(e.target && e.target.closest && (e.target.closest('.edge-line') || e.target.closest('.dbh-guide'))) return;
+  // خط لبه و خط افقی و خط آبی: هندلر اختصاصی خودشان
+  if(e.target && e.target.closest && (e.target.closest('.edge-line') || e.target.closest('.dbh-guide') || e.target.closest('.base-line'))) return;
+  // در حالت قطر: لمس جای خالی صفحه خطوط عمودی را جابه‌جا نکند
+  if(stp===1) return;
   const ov=$('#ov'); const r=ov.getBoundingClientRect();
   const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
   const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
-  if(stp===1){
-    // نزدیک‌ترین لبه را انتخاب کن
-    const m=MK[stp]||{};
-    let best=null, bestD=1e9;
-    ['tL','tR'].forEach(function(k){
-      if(m[k]==null) return;
-      const d=Math.abs(m[k]-x);
-      if(d<bestD){ bestD=d; best=k; }
-    });
-    if(best!=null && bestD<0.12) act=best;
-    else if(!act){
-      const empty=getDef().find(d=>m[d[0]]==null);
-      act = empty ? empty[0] : (best||'tL');
-    }
-  } else {
-    if(!act){
-      const DEFS=getDef();
-      const empty=DEFS.find(d=>MK[stp][d[0]]==null);
-      act = empty ? empty[0] : (DEFS[0]&&DEFS[0][0]);
-    }
+  if(!act){
+    const DEFS=getDef();
+    const empty=DEFS.find(d=>MK[stp][d[0]]==null);
+    act = empty ? empty[0] : (DEFS[0]&&DEFS[0][0]);
   }
   if(!act)return;
   dragging=true;try{ov.setPointerCapture(e.pointerId)}catch(x){};showMag(e.clientX,e.clientY);e.preventDefault();
@@ -5714,34 +5700,25 @@ $('#ov').addEventListener('pointerdown',e=>{
 $('#ov').addEventListener('pointermove',e=>{
   if(!dragging)return;
   showMag(e.clientX,e.clientY);
-  if(stp===1 && act && (act==='tL'||act==='tR') && mag.pos){
-    let x=mag.pos.x;
-    if(act==='tL' && MK[stp].tR!=null) x=Math.min(x, MK[stp].tR-0.02);
-    if(act==='tR' && MK[stp].tL!=null) x=Math.max(x, MK[stp].tL+0.02);
-    MK[stp][act]=x;
-    // به‌روزرسانی زنده موقعیت خط بدون رندر کامل
-    const line=document.querySelector('.edge-line[data-key="'+act+'"]');
-    if(line) line.style.left=(x*100)+'%';
-    compute();
+  // فقط برای ارتفاع (نقاط top/base) از کشیدن روی صفحه استفاده شود؛ لبه‌های قطر فقط از روی خود خط
+  if(stp===2 && act && mag.pos){
+    const DEFS=getDef();
+    const info=DEFS.find(d=>d[0]===act);
+    if(info && info[2]==='h'){
+      MK[stp][act]=mag.pos.y;
+    }
   }
   e.preventDefault();
 });
 $('#ov').addEventListener('pointerup',e=>{
   if(!dragging)return;dragging=false;hideMag();
   if(!mag.pos||!act)return;
-  if(stp===1 && !edgesUnlocked) return;
+  if(stp===1) return; // قطر فقط با لمس خود خطوط لبه
   const DEFS=getDef();
   const info=DEFS.find(x=>x[0]===act);if(!info)return;
-  if(info[2]==='v'){
-    let x=mag.pos.x;
-    if(act==='tL' && MK[stp].tR!=null) x=Math.min(x, MK[stp].tR-0.02);
-    if(act==='tR' && MK[stp].tL!=null) x=Math.max(x, MK[stp].tL+0.02);
-    MK[stp][act]=x;
-  } else {
-    MK[stp][act]=mag.pos.y;
-  }
+  MK[stp][act]=info[2]==='v'?mag.pos.x:mag.pos.y;
   const next=DEFS.find(x=>MK[stp][x[0]]==null);
-  act = next ? next[0] : act; // بگذار روی آخرین لبه بماند تا دوباره قابل تنظیم باشد
+  act = next ? next[0] : act;
   chips();render();updateGuide();compute();
 });
 $('#ov').addEventListener('pointercancel',()=>{dragging=false;hideMag()});
@@ -6036,9 +6013,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      el.style.pointerEvents='auto';
      el.style.display='block';
      el.style.background='transparent';
-     // خط بصری با box-shadow اگر ::before کار نکرد
      el.style.borderLeft='0';
-     el.style.boxShadow='inset 2px 0 0 0 #ffd400';
+     el.style.boxShadow='none';
    });
    if(b){
      b.style.position='absolute';
