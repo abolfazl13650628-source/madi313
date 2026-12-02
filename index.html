@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-5">
+<meta name="app-build" content="2026-12-03-6">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5855,8 +5855,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  try{ if(liveCam && liveCam.parentElement!==document.body) document.body.appendChild(liveCam); }catch(e){}
  try{ const dp=document.getElementById('distPrompt'); if(dp && dp.parentElement!==document.body) document.body.appendChild(dp); }catch(e){}
  let liveStream=null, liveBusy=false;
- let liveEdgeX={L:0.35,R:0.65};
-
  let liveEdgeX={L:0.35,R:0.65};
  window.liveBaseY = (typeof window.liveBaseY==='number') ? window.liveBaseY : 0.88;
  let liveBaseY = window.liveBaseY;
