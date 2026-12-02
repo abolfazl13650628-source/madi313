@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-02-3">
+<meta name="app-build" content="2026-12-02-4">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -377,6 +377,22 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 .dbh-guide span{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);background:rgba(0,0,0,.78);color:#ffd400;font:700 12px Vazirmatn,Tahoma,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,212,0,.55);box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
 .dbh-guide small{position:absolute;left:50%;bottom:0;transform:translate(-50%,100%);background:rgba(0,0,0,.65);color:#fff;font:600 11px Vazirmatn,Tahoma,sans-serif;padding:2px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
 .dbh-guide .dbh-handle{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(255,212,0,.92);border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:14px;color:#1a1a1a;pointer-events:none}
+/* دکمه ثبت عکس = دایره وسط خط زرد در دوربین زنده */
+#liveCamOverlay .dbh-guide{height:44px;margin-top:-22px}
+#liveCamOverlay .dbh-guide .dbh-handle,
+#liveCamShotHandle{
+  position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe56a 0%,#ffd400 45%,#c9a000 100%);
+  border:3px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 0 0 3px rgba(47,107,60,.35);
+  display:flex;align-items:center;justify-content:center;font-size:26px;color:#1a1a1a;
+  pointer-events:auto!important;cursor:pointer;z-index:6;touch-action:manipulation;
+  padding:0;line-height:1;
+}
+#liveCamShotHandle:active,
+#liveCamOverlay .dbh-guide .dbh-handle:active{transform:translate(-50%,-50%) scale(.94);filter:brightness(.95)}
+#liveCamOverlay .dbh-guide span{transform:translate(-50%,-130%)}
+#liveCamOverlay .dbh-guide small{transform:translate(-50%,120%)}
+#liveCamBar{display:none!important}
 .dbh-guide.dragging::before{border-top-style:solid;border-top-width:3px}
 /* دوربین زنده داخل برنامه */
 #liveCam{position:fixed;inset:0;z-index:3500;background:#0a120c;color:#fff;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1209,14 +1225,14 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div id="liveCamOverlay">
       <div class="dbh-guide" id="liveDbhGuide" style="top:50%">
         <span>ارتفاع اندازه‌گیری قطر: ۱٫۳۰ متر</span>
-        <div class="dbh-handle">↕</div>
-        <small>بکشید تا روی قطر برابر سینه قرار گیرد</small>
+        <button type="button" class="dbh-handle" id="liveCamShotHandle" aria-label="گرفتن عکس">📷</button>
+        <small>خط را بکشید · دایره زرد = گرفتن عکس</small>
       </div>
     </div>
-    <div id="liveCamHint">خط زرد را لمس کرده و بالا/پایین بکشید تا روی ارتفاع سینه (≈۱٫۳۰ متر از زمین) قرار گیرد، سپس دکمه عکس را بزنید.</div>
+    <div id="liveCamHint">خط زرد را بالا/پایین بکشید تا روی ارتفاع سینه (≈۱٫۳۰ متر) باشد. برای گرفتن عکس، روی <b>دایره زرد وسط خط</b> بزنید.</div>
     <div id="liveCamStatus"></div>
   </div>
-  <div id="liveCamBar">
+  <div id="liveCamBar" class="hid">
     <button type="button" id="liveCamShot">📸<br>عکس</button>
   </div>
 </div>
@@ -5361,6 +5377,8 @@ function bindDbhDrag(el, container){
     el.style.top=(y*100)+'%';
   };
   const onDown=function(e){
+    // اگر روی دکمه عکس (دایره وسط) زد، جابه‌جایی خط شروع نشود
+    if(e.target && (e.target.id==='liveCamShotHandle' || e.target.closest('#liveCamShotHandle'))) return;
     dragging=true;
     el.classList.add('dragging');
     try{ el.setPointerCapture(e.pointerId); }catch(x){}
@@ -5611,6 +5629,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if(liveBusy || !liveVideo || !liveStream) return;
    liveBusy=true;
    if(liveShot)liveShot.disabled=true;
+   const h=document.getElementById('liveCamShotHandle'); if(h) h.disabled=true;
    liveSetStatus('در حال ثبت عکس…',true);
    try{
      const w=liveVideo.videoWidth||1280;
@@ -5627,12 +5646,24 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      if(hint)hint.textContent='عکس ثبت شد. خط زرد را در صورت نیاز جابه‌جا کنید و لبه‌های تنه را روی همان ارتفاع علامت بزنید.';
    }catch(e){
      liveBusy=false;
-     if(liveShot)liveShot.disabled=false;
+     if(liveShot)liveShot.disabled=false; var hh2=document.getElementById('liveCamShotHandle'); if(hh2) hh2.disabled=false;
      liveSetStatus('ثبت عکس ناموفق بود؛ دوباره امتحان کنید.',true);
    }
  }
  if(liveClose)liveClose.addEventListener('click',stopLiveCam);
  if(liveShot)liveShot.addEventListener('click',captureLiveCam);
+ // دکمه اصلی عکس = دایره زرد وسط خط
+ const liveShotHandle=document.getElementById('liveCamShotHandle');
+ if(liveShotHandle){
+   liveShotHandle.addEventListener('click',function(e){
+     e.preventDefault(); e.stopPropagation();
+     captureLiveCam();
+   });
+   liveShotHandle.addEventListener('pointerdown',function(e){
+     // نگذار drag خط شروع شود
+     e.stopPropagation();
+   });
+ }
  document.addEventListener('keydown',function(ev){
    if(ev.key==='Escape' && liveCam && liveCam.classList.contains('show')) stopLiveCam();
  });
@@ -5688,7 +5719,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if(liveDbhGuide && liveStage) bindDbhDrag(liveDbhGuide, liveStage);
    try{ document.body.style.overflow='hidden'; }catch(e){}
    liveSetStatus('در حال باز کردن دوربین…',true);
-   if(liveShot) liveShot.disabled=true;
+   if(liveShot) liveShot.disabled=true; var hh0=document.getElementById('liveCamShotHandle'); if(hh0) hh0.disabled=true;
    try{
      let stream=null, lastErr=null;
      const tries=[
@@ -5714,7 +5745,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        try{ await liveVideo.play(); }catch(e){}
      }
      liveSetStatus('',false);
-     if(liveShot) liveShot.disabled=false;
+     if(liveShot) liveShot.disabled=false; var hh=document.getElementById('liveCamShotHandle'); if(hh) hh.disabled=false;
    }catch(err){
      stopLiveCam();
      const name=(err&&err.name)||'';
