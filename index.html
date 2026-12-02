@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-7">
+<meta name="app-build" content="2026-12-03-9">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -377,9 +377,9 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 .edge-line::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,212,0,.95);box-shadow:0 0 0 1px rgba(0,0,0,.4);transform:translateX(-50%)}
 .edge-line .edge-hit{display:none!important}
 .edge-cross{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ff4d4d;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:8}
-/* خطوط لبه در دوربین زنده — بدون دایره بزرگ */
-.live-edge{position:absolute;top:0;bottom:0;width:48px;margin-left:-24px;pointer-events:auto!important;z-index:40!important;touch-action:none;cursor:ew-resize;display:block!important}
-.live-edge::before{display:none!important;content:none!important}
+/* خطوط لبه در دوربین زنده — فقط یک خط زرد هر سمت */
+.live-edge{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;pointer-events:auto!important;z-index:40!important;touch-action:none;cursor:ew-resize;display:block!important;background:transparent!important;box-shadow:none!important;border:0!important}
+.live-edge::before{content:''!important;display:block!important;position:absolute;left:50%;top:0;bottom:0;width:0;border-left:3px dashed #ffd400!important;transform:translateX(-50%);box-shadow:none!important;background:transparent!important;pointer-events:none}
 .live-edge .edge-hit{display:none!important}
 /* خط آبی پای کنده */
 .live-base{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:block!important}
@@ -405,16 +405,13 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
   -webkit-user-select:none;user-select:none;touch-action:manipulation;
 }
 .live-base-btn:active{transform:translate(-50%,-50%) scale(.96);filter:brightness(.95)}
-.live-edge-bar{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(to bottom,#ffd400 0 7px,rgba 7px 12px);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none}
-.live-base-bar{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
-
 #liveCamOverlay{pointer-events:auto!important}
 #liveCamOverlay .dbh-guide,
 #liveCamOverlay .live-edge,
 #liveCamOverlay .live-base{pointer-events:auto!important}
 /* راهنمای ارتفاع استاندارد اندازه‌گیری قطر (۱٫۳۰ متر) — قابل جابه‌جایی */
 .dbh-guide{position:absolute;left:0;right:0;top:50%;height:28px;margin-top:-14px;pointer-events:auto;z-index:5;touch-action:none;cursor:ns-resize}
-.dbh-guide::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dashed rgba(255,212,0,.95);box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translateY(-50%)}
+.dbh-guide::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:3px dashed #ffd400;box-shadow:none;transform:translateY(-50%)}
 .dbh-guide span,.dbh-guide small{display:none!important}
 #liveCamOverlay .dbh-guide span,#liveCamOverlay .dbh-guide small{display:none!important}
 #liveCamHint{display:none!important}
@@ -1268,13 +1265,12 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
   <div id="liveCamStage">
     <video id="liveCamVideo" playsinline webkit-playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:1;pointer-events:none"></video>
     <div id="liveCamOverlay" style="position:absolute;inset:0;z-index:30;pointer-events:auto">
-      <div class="live-edge" id="liveEdgeL" style="left:35%;display:block;z-index:40"><i class="live-edge-bar"></i></div>
-      <div class="live-edge" id="liveEdgeR" style="left:65%;display:block;z-index:40"><i class="live-edge-bar"></i></div>
+      <div class="live-edge" id="liveEdgeL" style="left:35%"></div>
+      <div class="live-edge" id="liveEdgeR" style="left:65%"></div>
       <div class="dbh-guide" id="liveDbhGuide" style="top:50%">
         <button type="button" class="dbh-handle" id="liveCamShotHandle" aria-label="گرفتن عکس">📷</button>
       </div>
-      <div class="live-base" id="liveBaseGuide" style="top:88%;display:block;z-index:45">
-        <i class="live-base-bar"></i>
+      <div class="live-base" id="liveBaseGuide" style="top:88%">
         <button type="button" class="live-base-btn" id="liveBaseAutoBtn">تنظیم خودکار ۱٫۳</button>
       </div>
     </div>
@@ -5913,18 +5909,30 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    return best?best.k:null;
  }
  window.lockYellowFromBlue = function lockYellowFromBlue(){
-   // خط زرد = ۱٫۳۰ متر بالای خط آبی، بر اساس فاصله ورودی
-   const D=getLiveDistanceM();
-   const vFOV=58*Math.PI/180;
-   const frameH=2*D*Math.tan(vFOV/2);
-   if(!(frameH>0.2)) return;
-   const frac=1.3/frameH;
-   let y=liveBaseY - frac;
-   y=Math.max(0.08, Math.min(0.92, y));
-   // اگر ۱٫۳۰ متر از کادر بیرون بزند، همان حد مجاز
-   if(y >= liveBaseY) y = Math.max(0.08, liveBaseY - 0.02);
-   dbhY=y;
-   saveDbhY();
+   var D = 2;
+   try {
+     var el = document.getElementById('D1');
+     if (el && el.value) {
+       var raw = String(el.value).replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); }).replace(/,/g,'.');
+       var v = parseFloat(raw);
+       if (v > 0.05 && v < 200) D = v;
+     }
+   } catch (e) {}
+   var vFOV = 58 * Math.PI / 180;
+   var frameH = 2 * D * Math.tan(vFOV / 2);
+   if (!(frameH > 0.3)) frameH = 0.3;
+   var frac = 1.3 / frameH;
+   if (frac > 0.7) frac = 0.7;
+   var base = (typeof liveBaseY === 'number') ? liveBaseY : (window.liveBaseY || 0.88);
+   var y = base - frac;
+   if (y < 0.08) y = 0.08;
+   if (y > base - 0.03) y = Math.max(0.08, base - 0.03);
+   dbhY = y;
+   try { saveDbhY(); } catch (e) {}
+   try {
+     var g = document.getElementById('liveDbhGuide');
+     if (g) g.style.top = (y * 100) + '%';
+   } catch (e) {}
  }
  function liveMoveTo(cx, cy){
    const p=liveNorm(cx,cy); if(!p||!liveDrag) return;
@@ -5993,8 +6001,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const b=document.getElementById('liveBaseGuide');
    const o=document.getElementById('liveCamOverlay');
    // اگر نوار بصری نبود بساز
-   [l,r].forEach(function(el){ if(el && !el.querySelector('.live-edge-bar')){ const i=document.createElement('i'); i.className='live-edge-bar'; el.appendChild(i); } });
-   if(b && !b.querySelector('.live-base-bar')){ const i=document.createElement('i'); i.className='live-base-bar'; b.insertBefore(i, b.firstChild); }
+   try{ document.querySelectorAll('#liveCamOverlay .live-edge-bar, #liveCamOverlay .live-base-bar').forEach(function(n){ n.remove(); }); }catch(e){}
 
    if(o){
      o.style.pointerEvents='auto';
@@ -6004,17 +6011,11 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    }
    [l,r].forEach(function(el){
      if(!el) return;
-     el.style.position='absolute';
-     el.style.top='0';
-     el.style.bottom='0';
-     el.style.width='48px';
-     el.style.marginLeft='-24px';
-     el.style.zIndex='40';
-     el.style.pointerEvents='auto';
      el.style.display='block';
+     el.style.pointerEvents='auto';
      el.style.background='transparent';
-     el.style.borderLeft='0';
      el.style.boxShadow='none';
+     el.style.border='0';
    });
    if(b){
      b.style.position='absolute';
