@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
+<meta name="app-build" content="2026-12-02-3">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -370,6 +371,30 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 .vl{top:0;bottom:0;width:1px;margin-left:-.5px}.hl{left:0;right:0;height:1px;margin-top:-.5px}
 .vl i,.hl i{position:absolute;font:11px Vazirmatn;background:#000c;color:#fff;padding:1px 5px;border-radius:4px;white-space:nowrap;font-style:normal;z-index:2}
 .vl i{top:4px;right:4px}.hl i{right:4px;top:4px}
+/* راهنمای ارتفاع استاندارد اندازه‌گیری قطر (۱٫۳۰ متر) — قابل جابه‌جایی */
+.dbh-guide{position:absolute;left:0;right:0;top:50%;height:28px;margin-top:-14px;pointer-events:auto;z-index:5;touch-action:none;cursor:ns-resize}
+.dbh-guide::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dashed rgba(255,212,0,.95);box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translateY(-50%)}
+.dbh-guide span{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);background:rgba(0,0,0,.78);color:#ffd400;font:700 12px Vazirmatn,Tahoma,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,212,0,.55);box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+.dbh-guide small{position:absolute;left:50%;bottom:0;transform:translate(-50%,100%);background:rgba(0,0,0,.65);color:#fff;font:600 11px Vazirmatn,Tahoma,sans-serif;padding:2px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.dbh-guide .dbh-handle{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(255,212,0,.92);border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:14px;color:#1a1a1a;pointer-events:none}
+.dbh-guide.dragging::before{border-top-style:solid;border-top-width:3px}
+/* دوربین زنده داخل برنامه */
+#liveCam{position:fixed;inset:0;z-index:3500;background:#0a120c;color:#fff;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#liveCam.show{display:flex}
+#liveCamHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(0,0,0,.55)}
+#liveCamHead b{font-size:14px;color:#ffd400}
+#liveCamClose{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:13px}
+#liveCamStage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+#liveCamVideo{width:100%;height:100%;object-fit:cover;background:#000}
+#liveCamOverlay{position:absolute;inset:0;pointer-events:none;z-index:2}
+#liveCamOverlay .dbh-guide{pointer-events:auto}
+#liveCamHint{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;text-align:center;font-size:12.5px;line-height:1.75;color:#fff;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.45);border:1px solid rgba(255,212,0,.35);border-radius:12px;padding:8px 10px;pointer-events:none}
+#liveCamBar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.72)}
+#liveCamShot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:var(--ac,#2f6b3c);color:#fff;font-size:13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:0;line-height:1.2}
+#liveCamShot:active{transform:scale(.94)}
+#liveCamShot:disabled{opacity:.45}
+#liveCamStatus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(0,0,0,.72);color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;text-align:center;max-width:80%;display:none;pointer-events:none}
+#liveCamStatus.show{display:block}
 #chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;direction:ltr}
 #chips button{flex:1 1 45%;padding:7px 6px;font-size:12px;min-width:0;direction:rtl}
 #chips button.done{background:#2e9d4f;color:#fff;border-color:#2e9d4f}
@@ -1021,7 +1046,10 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div class="hint">برای ورود به حساب اصلی، این دستگاه باید توسط مدیر تأیید شود یا کد مدیر وارد شود. تا قبل از تأیید، برنامه قفل می‌ماند.</div>
     <div id="dgStatus" class="okLine"></div>
     <div id="dgErr" class="err"></div>
-    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">کد مدیر</label>
+    <div style="background:rgba(47,107,60,.12);border:1px solid var(--ac);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.8;text-align:right">① ابتدا نام خود را وارد کنید تا مدیر شما را با همین نام ببیند و تأیید کند.</div>
+    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">نام شما</label>
+    <input id="dgName" type="text" autocomplete="name" maxlength="40" placeholder="مثلاً: علی احمدی" style="direction:rtl;text-align:right;letter-spacing:0;font-size:15px;font-weight:400;margin-bottom:10px">
+    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">کد مدیر (فقط برای مدیر)</label>
     <input id="dgCode" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="کد مدیر (حروف و عدد)" maxlength="128">
     <button type="button" id="dgAuthCode">ورود با کد مدیر</button>
     <button type="button" id="dgRequest" class="o">درخواست تأیید از مدیر</button>
@@ -1160,7 +1188,38 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <button type="button" id="cameraUnifiedCamera" style="padding:13px;font-weight:800">📷 دوربین</button>
           <button type="button" id="cameraUnifiedGallery" class="o" style="padding:13px;font-weight:800">🖼️ گالری</button>
         </div>
-        <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">با انتخاب دوربین یا گالری، عکس فوراً باز می‌شود؛ بعد می‌توانید اندازه‌گیری یا بررسی درخت را انجام دهید.</div>
+        <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">ابتدا فاصله تا درخت را وارد کنید؛ سپس دوربین با خط زرد ۱٫۳۰ متر باز می‌شود. بعد از عکس، دو لبهٔ تنه را تنظیم کنید.</div>
+<div id="distPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
+    <h3 style="margin:0 0 8px;color:var(--ac);font-size:16px">فاصله تا درخت</h3>
+    <p style="margin:0 0 12px;font-size:13px;line-height:1.9;color:var(--mu)">لطفاً فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.</p>
+    <input id="distPromptInput" type="text" inputmode="decimal" placeholder="مثلاً ۱٫۵" style="width:100%;min-height:48px;font-size:18px;font-weight:700;text-align:center;margin-bottom:12px">
+    <div id="distPromptErr" style="color:#b3261e;font-size:12.5px;min-height:18px;margin-bottom:8px"></div>
+    <button type="button" id="distPromptOk" style="width:100%;padding:12px;font-weight:800;margin-bottom:8px">ادامه و باز کردن دوربین</button>
+    <button type="button" id="distPromptCancel" class="o" style="width:100%;padding:10px">انصراف</button>
+  </div>
+</div>
+<div id="liveCam" aria-hidden="true">
+  <div id="liveCamHead">
+    <b>📷 دوربین زنده — ارتفاع ۱٫۳۰ متر</b>
+    <button type="button" id="liveCamClose">بستن</button>
+  </div>
+  <div id="liveCamStage">
+    <video id="liveCamVideo" playsinline webkit-playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;background:#111"></video>
+    <div id="liveCamOverlay">
+      <div class="dbh-guide" id="liveDbhGuide" style="top:50%">
+        <span>ارتفاع اندازه‌گیری قطر: ۱٫۳۰ متر</span>
+        <div class="dbh-handle">↕</div>
+        <small>بکشید تا روی قطر برابر سینه قرار گیرد</small>
+      </div>
+    </div>
+    <div id="liveCamHint">خط زرد را لمس کرده و بالا/پایین بکشید تا روی ارتفاع سینه (≈۱٫۳۰ متر از زمین) قرار گیرد، سپس دکمه عکس را بزنید.</div>
+    <div id="liveCamStatus"></div>
+  </div>
+  <div id="liveCamBar">
+    <button type="button" id="liveCamShot">📸<br>عکس</button>
+  </div>
+</div>
         <div id="cameraUnifiedPreview" class="hid" style="margin:8px 0 12px;padding:8px;border:1px solid var(--bd);border-radius:12px;text-align:center">
           <img id="cameraUnifiedPreviewImg" alt="عکس انتخاب‌شده" style="display:block;max-width:100%;max-height:260px;object-fit:contain;margin:auto;border-radius:8px">
           <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px">
@@ -1186,38 +1245,29 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
           <div style="font-size:11px;color:var(--mu);margin-top:10px;line-height:1.8">این مسیر از تحلیل تصویری موجود برنامه استفاده می‌کند. جداسازی پیکسلی خودکار و محاسبه قطعی قطر/ارتفاع، بدون پشتیبانی اختصاصی مدل، در این نسخه ادعا نمی‌شود.</div>
         </div></div></details>
-        <details class="c" id="cameraMeasureSub"><summary>📏 اندازه‌گیری</summary><div class="sec">
+        <details class="c" id="cameraMeasureSub"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
         <div id="cm">
-      <label class="m">روش اندازه‌گیری</label>
-      <div class="seg">
-        <button id="mref" class="on" type="button">📏 با شیء مرجع</button>
-        <button id="mdist" type="button">📐 با فاصله</button>
-      </div>
-      <div id="refBox">
-        <label>شیء مرجع</label>
-        <select id="refType">
-          <option value="a4">کاغذ A4 (۲۹٫۷ سانتی‌متر)</option>
-          <option value="card">کارت بانکی (۸٫۵۶ سانتی‌متر)</option>
-          <option value="person">قد یک شخص (۱۷۰ سانتی‌متر)</option>
-          <option value="custom">اندازه دلخواه</option>
-        </select>
-        <input id="refSize" type="text" inputmode="decimal" placeholder="اندازه دلخواه (سانتی‌متر)" class="hid" style="margin-top:6px">
-      </div>
-      <div id="distBox" class="hid">
+      <div id="distBox">
         <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
-        <input id="D1" type="text" inputmode="decimal" value="1">
+        <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵">
+        <div class="m" style="margin-top:4px;line-height:1.7">فاصله را با دقت وارد کنید؛ محاسبهٔ قطر به این عدد وابسته است.</div>
       </div>
-      <label class="m">هدف اندازه‌گیری</label>
+      <label class="m" style="margin-top:10px">هدف اندازه‌گیری</label>
       <div class="seg">
         <button id="s1" class="on" type="button">قطر درخت</button>
         <button id="s2" type="button">ارتفاع درخت</button>
       </div>
-      <div class="m" style="text-align:center;margin-top:8px">برای انتخاب یا ثبت عکس از بخش بالای صفحه استفاده کنید.</div>
+      <div class="m" style="text-align:center;margin-top:8px">ابتدا فاصله را وارد کنید، سپس از دکمهٔ دوربین بالا عکس بگیرید.</div>
       <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
       <p id="gd1" class="m"></p>
+      <div id="edgeConfirm" class="hid" style="background:rgba(47,107,60,.10);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0;text-align:center">
+        <div style="font-weight:700;color:var(--ac);margin-bottom:6px;line-height:1.8">دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر مشخص کنید</div>
+        <div class="m" style="margin-bottom:10px;line-height:1.8">پس از تأیید، دو خط عمودی ظاهر می‌شود؛ هر خط را روی لبهٔ چپ و راست تنه در همان ارتفاع تنظیم کنید.</div>
+        <button type="button" id="edgeConfirmBtn" style="width:100%;padding:12px;font-weight:800">✓ تأیید و نمایش خطوط لبه</button>
+      </div>
       <div id="photoArea" class="hid">
         <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
-        <div id="chips"></div>
+        <div id="chips" class="hid"></div>
         <div id="rd" class="big" style="margin-top:8px"></div>
         <div class="m" id="st"></div>
         <div class="r" style="margin-top:8px">
@@ -4059,6 +4109,92 @@ const HKDB={
 };
 let mirrorT=null;
 function mirror(fail){clearTimeout(mirrorT);mirrorT=setTimeout(()=>{try{HKDB.put({t:Date.now(),json:JSON.stringify(SHEETS),fail:!!fail,u:(localStorage.getItem('hk_owner')||'')}).catch(()=>{})}catch(e){}},fail?200:3000)}
+/* ===== سامانهٔ شفافیت: ثبت خودکار اقدام‌های هر دستگاه/کاربر (از این به بعد) ===== */
+const HKA=window.HKA=(function(){
+  const QK='hk_actq', snap=new Map(), agg=new Map();
+  let kt=null;
+  const FA=x=>(typeof toFa==='function'?toFa(x):String(x));
+  const hs=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length};
+  const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  const F=['sp','d','h','n','no','ds','k','lat','lng'];
+  const FN={sp:'گونه',d:'قطر',h:'ارتفاع',n:'تعداد',no:'شماره',ds:'توضیح',k:'کد',lat:'مختصات',lng:'مختصات'};
+  const pick=t=>{const o={};F.forEach(k=>{let v=t[k];if((k==='lat'||k==='lng')&&typeof v==='number')v=Math.round(v*1e6)/1e6;o[k]=(v==null)?'':v});o.ty=t.ty||'';return o};
+  const take=(sh,trees)=>{
+    const tm=new Map();(trees||sh.trees||[]).forEach(t=>tm.set(t.id,pick(t)));
+    const hvn=['r','h'].reduce((a,x)=>a+Object.keys((sh.hvg&&sh.hvg[x])||{}).length+Object.keys((sh.hvw&&sh.hvw[x])||{}).length,0);
+    return {tm,hvn,hv:hs(JSON.stringify([sh.hvg||null,sh.hvw||null])),map:hs(JSON.stringify(sh.map||null)),mp:((sh.map&&sh.map.p)||[]).length,mode:sh.mode||'',vc:sh.volClass||''};
+  };
+  const qget=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return[]}};
+  const qset=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-400)))}catch(e){}};
+  const kick=()=>{clearTimeout(kt);kt=setTimeout(()=>{try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}},6000)};
+  function mk(action,detail,sh){
+    const did=localStorage.getItem('hk_dev_id')||'';
+    return {id:rid(),at:new Date().toISOString(),action,detail:String(detail||'').slice(0,500),sheet_uid:(sh&&sh.uid)||null,sheet_name:(sh&&sh.name)||null,
+      device_id:did,device_label:localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))};
+  }
+  /* merge=true: اگر مورد هم‌نوعِ هنوز-ارسال‌نشده برای همین سربرگ در ۹۰ ثانیهٔ اخیر هست، جایگزینش کن (برای ذخیرهٔ خودکار پشت‌سرهم) */
+  function log(action,detail,sh,merge){
+    try{
+      const q=qget(),e=mk(action,detail,sh);
+      if(merge){
+        for(let i=q.length-1;i>=0&&i>=q.length-6;i--){
+          if(q[i].action===action&&q[i].sheet_uid===e.sheet_uid&&Date.now()-Date.parse(q[i].at)<90000){e.id=q[i].id;q[i]=e;qset(q);kick();return}
+        }
+      }
+      q.push(e);qset(q);kick();
+    }catch(x){}
+  }
+  const sum=a=>{const m=new Map();a.forEach(o=>{const k=o.ty==='h'?'هیزمی':(o.sp||'؟');m.set(k,(m.get(k)||0)+1)});return [...m].slice(0,4).map(([k,c])=>k+'×'+FA(c)).join('، ')+(m.size>4?'…':'')};
+  const nos=a=>{const n=a.map(o=>parseInt(o.no,10)).filter(x=>x>0).sort((x,y)=>x-y);if(!n.length)return'';return n.length===1?' (شمارهٔ '+FA(n[0])+')':' (شمارهٔ '+FA(n[0])+' تا '+FA(n[n.length-1])+')'};
+  /* ثبت درخت‌های پشت‌سرهم در یک مورد جمع می‌شود (تا ۵ دقیقه، همان سربرگ و هنوز-ارسال‌نشده) */
+  function logAdd(sh,objs){
+    try{
+      const q=qget();
+      for(let i=q.length-1;i>=0&&i>=q.length-8;i--){
+        const x=q[i];
+        if(x.action==='tree_add'&&x.sheet_uid===sh.uid&&agg.has(x.id)&&Date.now()-Date.parse(x.at)<300000){
+          const all=agg.get(x.id).concat(objs);agg.set(x.id,all);
+          x.detail=('ثبت '+FA(all.length)+' درخت: '+sum(all)+nos(all)).slice(0,500);x.at=new Date().toISOString();qset(q);kick();return;
+        }
+      }
+      const e=mk('tree_add','ثبت '+FA(objs.length)+' درخت: '+sum(objs)+nos(objs),sh);
+      agg.set(e.id,objs.slice());q.push(e);qset(q);kick();
+    }catch(x){}
+  }
+  function diff(sh){
+    if(!sh||!sh.uid)return;
+    const prev=snap.get(sh.uid),cur=take(sh);
+    snap.set(sh.uid,cur);
+    if(!prev)return;
+    const add=[],del=[],chg=[];
+    cur.tm.forEach((o,id)=>{const p=prev.tm.get(id);if(!p)add.push(o);else{const ds=F.filter(k=>String(p[k])!==String(o[k]));if(ds.length)chg.push({o,p,ds})}});
+    prev.tm.forEach((o,id)=>{if(!cur.tm.has(id))del.push(o)});
+    if(add.length)logAdd(sh,add);
+    if(del.length)log('tree_del','حذف '+FA(del.length)+' درخت: '+sum(del)+nos(del),sh);
+    if(chg.length){
+      const txt=chg.slice(0,3).map(c=>{
+        const who=(c.o.ty==='h'||!c.o.no)?(c.o.sp||'درخت'):'شمارهٔ '+FA(c.o.no);
+        const seen={};
+        const parts=c.ds.filter(k=>{const n=FN[k];if(seen[n])return false;seen[n]=1;return true})
+          .map(k=>(k==='lat'||k==='lng')?'مختصات':FN[k]+' '+FA(c.p[k]===''?'—':c.p[k])+'←'+FA(c.o[k]===''?'—':c.o[k]));
+        return who+': '+parts.join('، ');
+      }).join(' ؛ ');
+      log('tree_edit','ویرایش '+FA(chg.length)+' درخت — '+txt+(chg.length>3?' …':''),sh);
+    }
+    if(cur.hv!==prev.hv){
+      const m=(window.HV&&HV.mode==='h')?'استحصال':((window.HV&&HV.mode==='r')?'تجدید حجم':'تجدید حجم/استحصال');
+      log('harvest',(cur.hvn<prev.hvn?'حذف مورد ':'ثبت/ویرایش ')+m,sh,true);
+    }
+    if(cur.map!==prev.map)log('map',cur.mp?('ثبت/تغییر نقشهٔ محدوده ('+FA(cur.mp)+' نقطه)'):'حذف نقشهٔ محدوده',sh,true);
+    if(prev.mode&&cur.mode!==prev.mode)log('sheet_edit','تغییر نوع سربرگ به «'+(cur.mode==='forest'?'جنگل':'باغی')+'»',sh);
+    if(cur.vc!==prev.vc&&!(prev.vc===''&&cur.vc==='general'))log('sheet_edit','تغییر طبقهٔ حجمی سربرگ',sh);
+  }
+  /* مبنای مقایسه را از وضعیت فعلی بساز (بعد از همگام‌سازی/بازیابی، تا تغییر دستگاه‌های دیگر به نام این کاربر ثبت نشود) */
+  function rebase(useT){
+    try{SHEETS.forEach(x=>{if(x&&x.uid)snap.set(x.uid,take(x,(useT&&x.id===activeId)?T:null))})}catch(e){}
+  }
+  return {diff,rebase,log,qget,qset,drop:u=>snap.delete(u)};
+})();
 function saveActive(){
   if(window.__hkFreeze)return;
   const sh=getActiveSheet();if(!sh)return;
@@ -4072,11 +4208,13 @@ function saveActive(){
     const sg=(function(str){let h=5381;for(let i=0;i<str.length;i++)h=(h*33^str.charCodeAt(i))>>>0;return h+':'+str.length})(JSON.stringify(sh,(k,v)=>(k==='ua'||k==='h'||k==='_sg'||k==='rua'||k==='bk')?undefined:v));
     if(sg!==sh._sg||!sh.ua){sh._sg=sg;sh.ua=Date.now()}
   }catch(e){sh.ua=Date.now()}
+  try{HKA.diff(sh)}catch(e){}
   try{localStorage.setItem('sheets',JSON.stringify(SHEETS));stWarn(false);mirror(false)}catch(e){stWarn(true);mirror(true)}
 }
 function stWarn(bad){const e=document.getElementById('sw');if(!e)return;e.classList.toggle('hid',!bad);e.textContent='⛔ حافظهٔ مرورگر پر است. یک نسخهٔ اضطراری جداگانه ذخیره شد، ولی همین حالا از تب «سیاهه» پشتیبان (JSON) بگیرید.'}
 const norm=()=>T.forEach(t=>{if(t.sp=='زبان‌گنجشک')t.sp='ون';if(!t.g)t.g=(SP[t.sp]||[0])[1]||0;if(t.d>0){if(isFirewood(t.d)){t.ty='h';t.no='';}else if(!t.ty)t.ty='i';}if(!t.ty)t.ty=isFirewood(t.d)?'h':'i';if(SP[t.sp]){t.v=volSp(t.sp,t.d,t.h);if(t.d2)t.v2=volSp(t.sp,t.d2,t.h2)}if(t.lat&&!t.ux){const u=utm(t.lat,t.lng);t.ux=u.E;t.uy=u.N;t.uz=u.z}});
 loadActive();norm();
+try{HKA.rebase(true)}catch(e){}
 (async()=>{try{
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   const m=await HKDB.get();if(!m||!m.fail||!m.json)return;
@@ -4509,6 +4647,7 @@ function addSheet(){
       }
       const id = SHEETS.reduce((a, s) => Math.max(a, s.id), 0) + 1;
       SHEETS.push({ id, name: nm, mode, trees: [], map: null, track: [], projectSaved:false, uid: (typeof rid==='function'?rid():Math.random().toString(36).slice(2)+Date.now().toString(36)), ua: Date.now() });
+      try{HKA.log('sheet_add','ساخت سربرگ «'+nm+'» ('+modeName+')',SHEETS[SHEETS.length-1])}catch(e){}
       switchSheet(id);
       store();
     };
@@ -4523,12 +4662,15 @@ function renameSheet(id){
   const nm=name.trim()||sh.name;
   if(nm===sh.name)return;
   if(SHEETS.some(s=>s.id!==id&&s.name===nm)){alert('سربرگ دیگری با نام «'+nm+'» وجود دارد.');return}
-  sh.name=nm; store(); renderTabs();
+  const _on=sh.name; sh.name=nm;
+  try{HKA.log('sheet_rename','تغییر نام سربرگ «'+_on+'» به «'+nm+'»',sh)}catch(e){}
+  store(); renderTabs();
 }
 function deleteSheet(id){
   if(SHEETS.length<=1){alert('حداقل یک سربرگ باید باقی بماند.');return}
   const sh=SHEETS.find(s=>s.id===id);if(!sh)return;
   if(!confirm('سربرگ «'+sh.name+'» با تمام درختان، نقشه و مسیرش حذف شود؟'))return;
+  try{HKA.log('sheet_delete','حذف سربرگ «'+sh.name+'» با '+toFa(((sh.id===activeId?T:sh.trees)||[]).length)+' درخت',sh);HKA.drop(sh.uid)}catch(e){}
   if(activeId===id){SHEETS=SHEETS.filter(s=>s.id!==id);switchSheet(SHEETS[0].id,true);store();}
   else{SHEETS=SHEETS.filter(s=>s.id!==id);store();renderTabs();draw();}
 }
@@ -5153,68 +5295,112 @@ function alarm(force){if(!$('#mal').checked)return;const n=Date.now();if(!force&
  try{if(ac){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);o.start();o.stop(ac.currentTime+.5)}}catch(e){}}
 let ac=null,lastA=0;
 
-let camMode='ref';try{camMode=localStorage.getItem('camMode')||'ref'}catch(e){}
-let refType='a4';try{refType=localStorage.getItem('refType')||'a4'}catch(e){}
-const REF_SIZES={a4:29.7,card:8.56,coin:2.5,person:170,custom:0};
-const MARK_HINT={tL:'روی لبه چپ تنه بزن',tR:'روی لبه راست تنه بزن',top:'روی نوک تاج بزن',base:'روی پای درخت بزن',rL:'روی لبه چپ شیء مرجع بزن',rR:'روی لبه راست شیء مرجع بزن',rT:'روی بالای شیء مرجع بزن',rB:'روی پای شیء مرجع بزن',tT:'روی نوک درخت بزن'};
-const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84',rL:'#00d4ff',rR:'#00d4ff',rT:'#00d4ff',rB:'#00d4ff',tT:'#ff4d4d'};
+let camMode='dist';
+const MARK_HINT={tL:'لبه چپ تنه را تنظیم کنید',tR:'لبه راست تنه را تنظیم کنید',top:'روی نوک تاج بزن',base:'روی پای درخت بزن'};
+const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84'};
 let stp=1,act=null,MK={1:{},2:{}},IMG={1:null,2:null},NEW=false;
+let edgesUnlocked=false;
 
 function getDef(){
-  if(camMode==='dist'){
-    if(stp===1)return[['tL','لبه چپ تنه','v'],['tR','لبه راست تنه','v']];
-    return[['top','نوک تاج','h'],['base','پای درخت','h']];
-  }
-  if(stp===1)return[['rL','لبه چپ شیء','v'],['rR','لبه راست شیء','v'],['tL','لبه چپ تنه','v'],['tR','لبه راست تنه','v']];
-  return[['rT','بالای شیء','h'],['rB','پای شیء','h'],['tT','نوک درخت','h']];
+  if(stp===1)return[['tL','لبه چپ تنه','v'],['tR','لبه راست تنه','v']];
+  return[['top','نوک تاج','h'],['base','پای درخت','h']];
 }
 function updateModeUI(){
-  $('#mref').className=camMode==='ref'?'on':'';
-  $('#mdist').className=camMode==='dist'?'on':'';
-  $('#refBox').classList.toggle('hid',camMode!=='ref');
-  $('#distBox').classList.toggle('hid',camMode!=='dist');
-  try{localStorage.setItem('camMode',camMode)}catch(e){}
+  try{localStorage.setItem('camMode','dist')}catch(e){}
+  const db=document.getElementById('distBox'); if(db) db.classList.remove('hid');
   updateGuide();
 }
 function updateGuide(){
   const hasPhoto=!!IMG[stp];
   let g='';
   if(!hasPhoto){
-    if(camMode==='ref'){
-      if(stp===1)g='شیء مرجع را روی تنه، در ارتفاع ۱٫۳ متر بچسبان و عکس بگیر.';
-      else g='یک نفر با قد مشخص کنار درخت بایستد و عکس بگیر.';
-    }else{
-      if(stp===1)g='گوشی را افقی و موازی تنه، از فاصله حدود ۱ متری نگه دار.';
-      else g='گوشی را صاف و عمودی نگه دار.';
-    }
+    if(stp===1)g='ابتدا فاصله تا درخت را وارد کنید، سپس دوربین را باز کنید. خط زرد = ارتفاع ۱٫۳۰ متر.';
+    else g='گوشی را صاف و عمودی نگه دارید و از پای درخت تا نوک تاج عکس بگیرید.';
+  }else if(stp===1){
+    if(!edgesUnlocked) g='دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر مشخص کنید؛ دکمهٔ تأیید را بزنید.';
+    else if(act) g='👉 '+(MARK_HINT[act]||'خط لبه را تنظیم کنید');
+    else g='هر دو لبه تنظیم شد. قطر محاسبه می‌شود.';
   }else{
-    if(act){g='👉 '+(MARK_HINT[act]||'روی نقطه مورد نظر بزن');}
-    else{g='همه نشانگرها تنظیم شد.';}
+    if(act) g='👉 '+(MARK_HINT[act]||'روی نقطه مورد نظر بزن');
+    else g='همه نشانگرها تنظیم شد.';
   }
-  $('#gd1').textContent=g;
+  const el=$('#gd1'); if(el) el.textContent=g;
 }
 function setStep(n){
   stp=n;
   $('#s1').className=n===1?'on':'';
   $('#s2').className=n===2?'on':'';
-  $('#distLabel').textContent=n===1?'فاصله دوربین تا تنه (متر)':'فاصله دوربین تا پای درخت (متر)';
+  const dl=$('#distLabel');
+  if(dl) dl.textContent=n===1?'فاصله دوربین تا تنه (متر)':'فاصله دوربین تا پای درخت (متر)';
   const DEFS=getDef();
-  act=DEFS.find(x=>MK[stp][x[0]]==null)?.[0]||null;
+  act=(stp!==1 || edgesUnlocked) ? (DEFS.find(x=>MK[stp][x[0]]==null)?.[0]||null) : null;
   const u=IMG[n];
   const pw=$('#pw');
   if(u){pw.classList.remove('hid');$('#photoArea').classList.remove('hid');if($('#im').getAttribute('src')!==u)$('#im').src=u;}
   else{$('#photoArea').classList.add('hid');}
+  const ec=$('#edgeConfirm');
+  if(ec){ ec.classList.toggle('hid', !(u && stp===1 && !edgesUnlocked)); }
   chips();render();compute();updateGuide();
 }
-$('#s1').onclick=()=>{if(stp!==1){stp=1;MK={1:{},2:{}};setStep(1)}};
-$('#s2').onclick=()=>{if(stp!==2){stp=2;MK={1:{},2:{}};setStep(2)}};
-$('#mref').onclick=()=>{if(camMode==='ref')return;camMode='ref';MK={1:{},2:{}};act=null;updateModeUI();setStep(stp)};
-$('#mdist').onclick=()=>{if(camMode==='dist')return;camMode='dist';MK={1:{},2:{}};act=null;updateModeUI();setStep(stp)};
-$('#refType').onchange=()=>{refType=$('#refType').value;try{localStorage.setItem('refType',refType)}catch(e){};$('#refSize').classList.toggle('hid',refType!=='custom');compute()};
-$('#refSize').addEventListener('input',()=>{compute()});
+$('#s1').onclick=()=>{if(stp!==1){stp=1;MK={1:{},2:{}};edgesUnlocked=false;setStep(1)}};
+$('#s2').onclick=()=>{if(stp!==2){stp=2;MK={1:{},2:{}};edgesUnlocked=true;setStep(2)}};
+/* موقعیت خط راهنمای ۱٫۳۰ متر (۰ تا ۱، پیش‌فرض وسط) */
+let dbhY=0.5;
+try{ const v=parseFloat(localStorage.getItem('dbhY')); if(v>=0.08 && v<=0.92) dbhY=v; }catch(e){}
+function saveDbhY(){ try{ localStorage.setItem('dbhY', String(dbhY)); }catch(e){} }
+function bindDbhDrag(el, container){
+  if(!el || !container || el._dbhBound) return;
+  el._dbhBound=true;
+  let dragging=false;
+  const setFromClientY=function(clientY){
+    const r=container.getBoundingClientRect();
+    if(r.height<10) return;
+    let y=(clientY-r.top)/r.height;
+    y=Math.max(0.08, Math.min(0.92, y));
+    dbhY=y;
+    el.style.top=(y*100)+'%';
+  };
+  const onDown=function(e){
+    dragging=true;
+    el.classList.add('dragging');
+    try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    setFromClientY(e.clientY);
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onMove=function(e){
+    if(!dragging) return;
+    setFromClientY(e.clientY);
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onUp=function(e){
+    if(!dragging) return;
+    dragging=false;
+    el.classList.remove('dragging');
+    saveDbhY();
+    try{ el.releasePointerCapture(e.pointerId); }catch(x){}
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+}
 function render(){
   const o=$('#ov'),m=MK[stp];
+  if(!o) return;
   o.innerHTML='';
+  if(stp===1 && IMG[stp]){
+    const g=document.createElement('div');
+    g.className='dbh-guide';
+    g.style.top=(dbhY*100)+'%';
+    g.innerHTML='<span>ارتفاع اندازه‌گیری قطر: ۱٫۳۰ متر</span><div class="dbh-handle">↕</div><small>بکشید تا تنظیم شود</small>';
+    o.append(g);
+    bindDbhDrag(g, o);
+  }
+  if(stp===1 && !edgesUnlocked) return;
   getDef().forEach(([k,t,ty])=>{
     if(m[k]==null)return;
     const e=document.createElement('div');
@@ -5227,16 +5413,8 @@ function render(){
   });
 }
 function chips(){
-  const c=$('#chips');c.innerHTML='';
-  getDef().forEach(([k,t])=>{
-    const b=document.createElement('button');
-    const done=MK[stp][k]!=null;
-    b.className='o'+(done?' done':'')+(k===act?' active':'');
-    b.type='button';
-    b.textContent=(done?'✓ ':'● ')+t;
-    b.onclick=()=>{act=k;chips();render();updateGuide();compute();};
-    c.append(b);
-  });
+  const c=$('#chips');
+  if(c){ c.innerHTML=''; c.classList.add('hid'); }
 }
 let mag={el:null,canvas:null,pos:null};
 function ensureMag(){if(mag.el)return;mag.el=document.createElement('div');mag.el.id='mag';mag.canvas=document.createElement('canvas');mag.canvas.width=mag.canvas.height=280;mag.el.append(mag.canvas);document.body.append(mag.el)}
@@ -5264,68 +5442,60 @@ function showMag(clientX,clientY){
 }
 function hideMag(){if(mag.el)mag.el.style.display='none'}
 let dragging=false;
-$('#ov').addEventListener('pointerdown',e=>{if(!act)return;dragging=true;try{$('#ov').setPointerCapture(e.pointerId)}catch(x){};showMag(e.clientX,e.clientY);e.preventDefault()});
+$('#ov').addEventListener('pointerdown',e=>{
+  if(stp===1 && !edgesUnlocked) return;
+  if(!act){
+    const DEFS=getDef();
+    const empty=DEFS.find(x=>MK[stp][x[0]]==null);
+    act = empty ? empty[0] : (DEFS[0]&&DEFS[0][0]);
+  }
+  if(!act)return;
+  dragging=true;try{$('#ov').setPointerCapture(e.pointerId)}catch(x){};showMag(e.clientX,e.clientY);e.preventDefault();
+});
 $('#ov').addEventListener('pointermove',e=>{if(!dragging)return;showMag(e.clientX,e.clientY);e.preventDefault()});
 $('#ov').addEventListener('pointerup',e=>{
   if(!dragging)return;dragging=false;hideMag();
-  if(!mag.pos)return;
+  if(!mag.pos||!act)return;
+  if(stp===1 && !edgesUnlocked) return;
   const DEFS=getDef();
   const info=DEFS.find(x=>x[0]===act);if(!info)return;
   MK[stp][act]=info[2]==='v'?mag.pos.x:mag.pos.y;
-  // Keep the selected marker active; tapping/dragging must not auto-create or switch markers.
+  const next=DEFS.find(x=>MK[stp][x[0]]==null);
+  act = next ? next[0] : null;
   chips();render();updateGuide();compute();
 });
 $('#ov').addEventListener('pointercancel',()=>{dragging=false;hideMag()});
 
 function compute(){
   const im=$('#im'),m=MK[stp],W=im.naturalWidth,H=im.naturalHeight,R=$('#rd'),S=$('#st');
-  R.textContent='';S.textContent='';
+  if(R) R.textContent='';
+  if(S) S.textContent='';
   if(!IMG[stp]||!W)return;
+  if(stp===1 && !edgesUnlocked) return;
   const DEFS=getDef();
   if(!DEFS.every(x=>m[x[0]]!=null))return;
-  if(camMode==='ref'){
-    let refCm=0;
-    if(refType==='custom'){refCm=parseFloat(toEn($('#refSize').value));if(!(refCm>0)){S.textContent='اندازه شیء مرجع را وارد کنید.';return}}
-    else refCm=REF_SIZES[refType];
-    if(stp===1){
-      const refPx=Math.abs(m.rR-m.rL)*W,trPx=Math.abs(m.tR-m.tL)*W;
-      if(refPx<3){S.textContent='شیء مرجع خیلی کوچیکه.';return}
-      const dia=(trPx/refPx)*refCm;
-      if(!(dia>0&&isFinite(dia))){S.textContent='نشانگرها نامعتبرند.';return}
-      R.textContent='قطر: '+fa(dia,1)+' سانتی‌متر (ثبت: '+toFa(snapD(dia))+')';
-      $('#d').value=toFa(snapD(dia));calc();
-    }else{
-      const refPx=Math.abs(m.rB-m.rT)*H,trPx=Math.abs(m.rB-m.tT)*H;
-      if(refPx<3){S.textContent='شیء مرجع خیلی کوچیکه.';return}
-      const hM=(trPx/refPx)*refCm/100;
-      if(!(hM>0&&isFinite(hM))){S.textContent='نشانگرها نامعتبرند.';return}
-      R.textContent='ارتفاع: '+fa(hM,1)+' متر';
-      $('#h').value=toFa(hM.toFixed(1));calc();
-    }
+  const f=26*Math.hypot(W,H)/43.267;
+  if(stp===1){
+    const D=N('#D1')*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
+    const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
+    const dia=2*D*sn/(1-sn);
+    if(!(dia>0&&isFinite(dia))){if(S)S.textContent='نشانگرها نامعتبرند.';return}
+    if(R)R.textContent='قطر: '+fa(dia,1)+' سانتی‌متر (ثبت: '+toFa(snapD(dia))+')';
+    $('#d').value=toFa(snapD(dia));calc();
   }else{
-    const f=26*Math.hypot(W,H)/43.267; // fixed default equivalent focal length; no user input required
-    if(stp===1){
-      const D=N('#D1')*100;if(!(D>0)){S.textContent='فاصله را وارد کنید.';return}
-      const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
-      const dia=2*D*sn/(1-sn);
-      if(!(dia>0&&isFinite(dia))){S.textContent='نشانگرها نامعتبرند.';return}
-      R.textContent='قطر: '+fa(dia,1)+' سانتی‌متر (ثبت: '+toFa(snapD(dia))+')';
-      $('#d').value=toFa(snapD(dia));calc();
-    }else{
-      const D=N('#D1')*100;if(!(D>0)){S.textContent='فاصله را وارد کنید.';return}
-      const r=Math.max(0,N('#d')/2),th=y=>Math.atan((.5-y)*H/f);
-      const hM=((D+r)*Math.tan(th(m.top))-D*Math.tan(th(m.base)))/100;
-      if(!(hM>0&&isFinite(hM))){S.textContent='نشانگرها نامعتبرند.';return}
-      R.textContent='ارتفاع: '+fa(hM,1)+' متر';
-      $('#h').value=toFa(hM.toFixed(1));calc();
-    }
+    const D=N('#D1')*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
+    const r=Math.max(0,N('#d')/2),th=y=>Math.atan((.5-y)*H/f);
+    const hM=((D+r)*Math.tan(th(m.top))-D*Math.tan(th(m.base)))/100;
+    if(!(hM>0&&isFinite(hM))){if(S)S.textContent='نشانگرها نامعتبرند.';return}
+    if(R)R.textContent='ارتفاع: '+fa(hM,1)+' متر';
+    $('#h').value=toFa(hM.toFixed(1));calc();
   }
 }
 
 document.getElementById('ph')?.addEventListener('click',()=>$('#fi').click());
 document.getElementById('phGallery')?.addEventListener('click',()=>$('#fiGallery').click());
 document.getElementById('ph2')?.addEventListener('click',()=>$('#fi').click());
-const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=document.getElementById('kpPhotoThumb'),ti=document.getElementById('kpPhotoThumbImg');if(th&&ti){ti.src=URL.createObjectURL(f);th.classList.add('has-photo');th.classList.remove('hid');}}catch(e){}IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;$('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];if(saveToDevice){try{const a=document.createElement('a');a.href=IMG[stp];a.download='tree-measurement-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(err){}}};
+const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=document.getElementById('kpPhotoThumb'),ti=document.getElementById('kpPhotoThumbImg');if(th&&ti){ti.src=URL.createObjectURL(f);th.classList.add('has-photo');th.classList.remove('hid');}}catch(e){}IMG[stp]=URL.createObjectURL(f);MK[stp]={};NEW=true;if(stp===1)edgesUnlocked=false;$('#photoArea').classList.remove('hid');$('#im').src=IMG[stp];const ec=$('#edgeConfirm');if(ec)ec.classList.toggle('hid',stp!==1);if(saveToDevice){try{const a=document.createElement('a');a.href=IMG[stp];a.download='tree-measurement-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(err){}}updateGuide();};
 // لمس دوربین/گالری بلافاصله پنجره انتخاب عکس را باز می‌کند؛ عکس برای هر دو عملیات آماده می‌شود.
 (()=>{
  const camera=$('#cameraUnifiedCamera'),gallery=$('#cameraUnifiedGallery'),hint=$('#cameraUnifiedHint');
@@ -5369,15 +5539,214 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if(hint)hint.textContent='عکس حذف شد؛ برای انتخاب عکس تازه دوربین یا گالری را بزنید.';
  };
  if(clearButton)clearButton.addEventListener('click',clearUnifiedPhoto);
- camera.onclick=()=>$('#fi').click();
- gallery.onclick=()=>$('#fiGallery').click();
+
+ /* ===== دوربین زنده داخل برنامه با خط ۱٫۳۰ متر قابل جابه‌جایی ===== */
+ const liveCam=document.getElementById('liveCam');
+ const liveVideo=document.getElementById('liveCamVideo');
+ const liveClose=document.getElementById('liveCamClose');
+ const liveShot=document.getElementById('liveCamShot');
+ const liveStatus=document.getElementById('liveCamStatus');
+ const liveDbhGuide=document.getElementById('liveDbhGuide');
+ const liveStage=document.getElementById('liveCamStage');
+ let liveStream=null, liveBusy=false;
+ function liveSetStatus(msg,show){
+   if(!liveStatus)return;
+   liveStatus.textContent=msg||'';
+   liveStatus.classList.toggle('show',!!show && !!msg);
+ }
+ function applyLiveDbhY(){
+   if(liveDbhGuide) liveDbhGuide.style.top=(dbhY*100)+'%';
+ }
+ function stopLiveCam(){
+   try{ if(liveStream){ liveStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}}); } }catch(e){}
+   liveStream=null;
+   try{ if(liveVideo){ liveVideo.srcObject=null; } }catch(e){}
+   if(liveCam){ liveCam.classList.remove('show'); liveCam.setAttribute('aria-hidden','true'); }
+   liveBusy=false;
+   if(liveShot)liveShot.disabled=false;
+   liveSetStatus('',false);
+   try{ document.body.style.overflow=''; }catch(e){}
+ }
+ async function openLiveCam(){
+   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+     $('#fi').click();
+     return;
+   }
+   if(liveCam){ liveCam.classList.add('show'); liveCam.setAttribute('aria-hidden','false'); }
+   applyLiveDbhY();
+   if(liveDbhGuide && liveStage) bindDbhDrag(liveDbhGuide, liveStage);
+   try{ document.body.style.overflow='hidden'; }catch(e){}
+   liveSetStatus('در حال باز کردن دوربین…',true);
+   if(liveShot)liveShot.disabled=true;
+   try{
+     let stream=null;
+     try{
+       stream=await navigator.mediaDevices.getUserMedia({
+         audio:false,
+         video:{ facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }
+       });
+     }catch(e1){
+       stream=await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:'environment' } });
+     }
+     liveStream=stream;
+     if(liveVideo){
+       liveVideo.srcObject=stream;
+       try{ await liveVideo.play(); }catch(e){}
+     }
+     liveSetStatus('',false);
+     if(liveShot)liveShot.disabled=false;
+   }catch(err){
+     stopLiveCam();
+     const name=(err&&err.name)||'';
+     if(name==='NotAllowedError' || name==='PermissionDeniedError'){
+       if(hint)hint.textContent='دسترسی دوربین داده نشد. در تنظیمات مرورگر اجازه دهید، یا از گالری استفاده کنید.';
+     }else if(name==='NotFoundError' || name==='DevicesNotFoundError'){
+       if(hint)hint.textContent='دوربینی روی دستگاه یافت نشد. از گالری استفاده کنید.';
+     }else{
+       $('#fi').click();
+     }
+   }
+ }
+ async function captureLiveCam(){
+   if(liveBusy || !liveVideo || !liveStream) return;
+   liveBusy=true;
+   if(liveShot)liveShot.disabled=true;
+   liveSetStatus('در حال ثبت عکس…',true);
+   try{
+     const w=liveVideo.videoWidth||1280;
+     const h=liveVideo.videoHeight||720;
+     const c=document.createElement('canvas');
+     c.width=w; c.height=h;
+     const ctx=c.getContext('2d');
+     ctx.drawImage(liveVideo,0,0,w,h);
+     const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.92));
+     const file=new File([blob],'tree-live-'+Date.now()+'.jpg',{type:'image/jpeg'});
+     saveDbhY();
+     stopLiveCam();
+     acceptUnifiedPhoto(file);
+     if(hint)hint.textContent='عکس ثبت شد. خط زرد را در صورت نیاز جابه‌جا کنید و لبه‌های تنه را روی همان ارتفاع علامت بزنید.';
+   }catch(e){
+     liveBusy=false;
+     if(liveShot)liveShot.disabled=false;
+     liveSetStatus('ثبت عکس ناموفق بود؛ دوباره امتحان کنید.',true);
+   }
+ }
+ if(liveClose)liveClose.addEventListener('click',stopLiveCam);
+ if(liveShot)liveShot.addEventListener('click',captureLiveCam);
+ document.addEventListener('keydown',function(ev){
+   if(ev.key==='Escape' && liveCam && liveCam.classList.contains('show')) stopLiveCam();
+ });
+ document.addEventListener('visibilitychange',function(){
+   if(document.hidden && liveCam && liveCam.classList.contains('show')) stopLiveCam();
+ });
+
+ function parseDist(t){
+   return parseFloat(String(t||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫،,]/g,'.'));
+ }
+ function readDistanceMeters(){
+   const v=parseDist(($('#D1')&&$('#D1').value)||'');
+   return (v>0 && isFinite(v)) ? v : 0;
+ }
+ function hideDistPrompt(){
+   const box=document.getElementById('distPrompt');
+   if(box){ box.classList.add('hid'); box.style.display='none'; }
+ }
+ function showDistPrompt(onOk){
+   const box=document.getElementById('distPrompt');
+   const inp=document.getElementById('distPromptInput');
+   const err=document.getElementById('distPromptErr');
+   const ok=document.getElementById('distPromptOk');
+   const cancel=document.getElementById('distPromptCancel');
+   if(!box){ if(onOk) onOk(); return; }
+   if(inp){
+     const cur=readDistanceMeters();
+     inp.value = cur ? String(cur) : (($('#D1')&&$('#D1').value)||'');
+   }
+   if(err) err.textContent='';
+   box.classList.remove('hid');
+   box.style.display='flex';
+   setTimeout(function(){ try{ inp&&inp.focus(); }catch(e){} }, 60);
+   if(ok) ok.onclick=function(){
+     const v=parseDist(inp&&inp.value);
+     if(!(v>0 && isFinite(v))){ if(err) err.textContent='یک عدد معتبر به متر وارد کنید (مثلاً ۱٫۵)'; return; }
+     if($('#D1')) $('#D1').value=String(v).replace('.','٫');
+     hideDistPrompt();
+     if(onOk) onOk();
+   };
+   if(cancel) cancel.onclick=function(){ hideDistPrompt(); };
+ }
+
+ // بهبود دوربین زنده (کاهش صفحه مشکی)
+ openLiveCam = async function(){
+   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+     if(hint) hint.textContent='این مرورگر دوربین داخل‌برنامه‌ای را پشتیبانی نمی‌کند؛ دوربین سیستم باز می‌شود.';
+     $('#fi').click();
+     return;
+   }
+   if(liveCam){ liveCam.classList.add('show'); liveCam.setAttribute('aria-hidden','false'); }
+   applyLiveDbhY();
+   if(liveDbhGuide && liveStage) bindDbhDrag(liveDbhGuide, liveStage);
+   try{ document.body.style.overflow='hidden'; }catch(e){}
+   liveSetStatus('در حال باز کردن دوربین…',true);
+   if(liveShot) liveShot.disabled=true;
+   try{
+     let stream=null, lastErr=null;
+     const tries=[
+       {audio:false, video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} }},
+       {audio:false, video:{ facingMode:'environment' }},
+       {audio:false, video:true}
+     ];
+     for(const c of tries){
+       try{ stream=await navigator.mediaDevices.getUserMedia(c); break; }catch(e){ lastErr=e; }
+     }
+     if(!stream) throw lastErr||new Error('no-stream');
+     liveStream=stream;
+     if(liveVideo){
+       liveVideo.setAttribute('playsinline','');
+       liveVideo.setAttribute('webkit-playsinline','');
+       liveVideo.muted=true;
+       liveVideo.srcObject=stream;
+       await new Promise(function(res){
+         if(liveVideo.readyState>=2) return res();
+         liveVideo.onloadedmetadata=function(){ res(); };
+         setTimeout(res, 1500);
+       });
+       try{ await liveVideo.play(); }catch(e){}
+     }
+     liveSetStatus('',false);
+     if(liveShot) liveShot.disabled=false;
+   }catch(err){
+     stopLiveCam();
+     const name=(err&&err.name)||'';
+     if(name==='NotAllowedError' || name==='PermissionDeniedError'){
+       if(hint)hint.textContent='دسترسی دوربین داده نشد. در تنظیمات مرورگر اجازه دهید، یا از گالری استفاده کنید.';
+     }else{
+       if(hint)hint.textContent='باز کردن دوربین زنده ممکن نشد؛ دوربین سیستم باز می‌شود.';
+       $('#fi').click();
+     }
+   }
+ };
+
+ camera.onclick=function(){ showDistPrompt(function(){ openLiveCam(); }); };
+ gallery.onclick=function(){
+   showDistPrompt(function(){ $('#fiGallery').click(); });
+ };
  $('#fi').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
  $('#fiGallery').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
 })();
 $('#im').onload=()=>{render();compute();updateGuide()};
 
-$('#clrMarkers').onclick=()=>{MK[stp]={};const DEFS=getDef();act=DEFS[0][0];chips();render();updateGuide();compute()};
+$('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{compute()});
+const edgeBtn=$('#edgeConfirmBtn');
+if(edgeBtn) edgeBtn.onclick=function(){
+  edgesUnlocked=true;
+  if(MK[stp].tL==null) MK[stp].tL=0.35;
+  if(MK[stp].tR==null) MK[stp].tR=0.65;
+  act='tL';
+  const ec=$('#edgeConfirm'); if(ec) ec.classList.add('hid');
+  chips();render();updateGuide();compute();
+};
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
 // چیدمان خلوت: اندازه‌گیری در بالا، عکس مشترک در وسط، بررسی درخت در پایین.
 (()=>{
@@ -6850,6 +7219,7 @@ $('#saveSnap').onclick=()=>{
   }
   saveSnaps(); renderSnaps();
   markProjectSaved(sh, {name:nm});
+  try{HKA.log('project_save','ذخیرهٔ پروژه «'+nm+'» ('+toFa(T.length)+' درخت)',sh)}catch(e){}
   if(nm!==currentName){
     if(SHEETS.some(x=>x!==sh&&x.name===nm)){alert('سربرگ دیگری با این نام هست؛ نام سربرگ عوض نشد.');}
     else { sh.name=nm; renderTabs(); }
@@ -6873,6 +7243,7 @@ function loadSnap(id){
     if(s.volClass) sh.volClass = s.volClass;
     sh.projectSaved = true;
     sh.snapName = s.name;
+    try{HKA.log('project_load','بازکردن پروژهٔ ذخیره‌شده «'+s.name+'» روی سربرگ «'+sh.name+'»',sh)}catch(e){}
     switchSheet(sh.id, true);
     store();
     updateHarvestGate();
@@ -6893,14 +7264,13 @@ function loadSnap(id){
     snapName:s.name,
     ua:Date.now()
   });
+  try{HKA.log('project_load','بازکردن پروژهٔ ذخیره‌شده «'+s.name+'» در سربرگ جدید',SHEETS[SHEETS.length-1])}catch(e){}
   switchSheet(nid, true);
   store();
   updateHarvestGate();
 }
 
 renderTabs();updateMapInfo();renderSnaps();updSimBtn();renderRecent();
-$('#refType').value=refType;
-if(refType==='custom')$('#refSize').classList.remove('hid');
 updateModeUI();act=getDef()[0][0];setStep(1);$('#sp').onchange();draw();mapCheck();updateGpsUI();updateTotSummary();
 updateModeLock();
 document.body.classList.add('home-mode');
@@ -6909,7 +7279,7 @@ $('#ga').textContent='📍 مختصات';$('#ga').classList.add('o');
 
 const DL={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 $('#rb').onclick=()=>$('#rf').click();
-$('#rf').onchange=async e=>{ const f=e.target.files[0];if(!f)return; try{ const j=JSON.parse(await f.text()); const sheetsArr=Array.isArray(j.sheets)?j.sheets.map(s=>{const c=Object.assign({},s);delete c.uid;delete c.h;delete c.ua;return c}):null; if(sheetsArr&&!sheetsArr.length)throw 0; const treesArr=Array.isArray(j)?j:(Array.isArray(j.trees)?j.trees:null); if(sheetsArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;SHEETS=sheetsArr.map(s=>({...s,uid:s.uid||(Math.random().toString(36).slice(2)+Date.now().toString(36)),ua:s.ua||Date.now()}));activeId=SHEETS[0]?.id||1;}else{let m=SHEETS.reduce((a,s)=>Math.max(a,s.id),0);sheetsArr.forEach(s=>{m++;let nm=s.name,k=2;while(SHEETS.some(x=>x.name===nm))nm=s.name+' ('+(k++)+')';SHEETS.push({...deepClone(s),id:m,name:nm,trees:deepClone(s.trees||[]),map:s.map?deepClone(s.map):null,track:deepClone(s.track||[]),uid:Math.random().toString(36).slice(2)+Date.now().toString(36),ua:Date.now()})})} loadActive();norm();saveActive(); if(Array.isArray(j.snaps)){if($('#rm').value==='r')SNAPS=j.snaps;else{let m2=SNAPS.reduce((a,x)=>Math.max(a,x.id||0),0);j.snaps.forEach(x=>{m2++;SNAPS.push(Object.assign({},x,{id:m2}))})}saveSnaps();renderSnaps()} }else if(treesArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;T=treesArr}else{let m=T.reduce((x,t)=>Math.max(x,t.id),0);T=T.concat(treesArr.map(t=>Object.assign({},t,{id:++m})))} norm();saveActive(); }else throw 0; renderTabs();updateMapInfo();draw();mapCheck();updateModeLock();alert('بازیابی شد.'); }catch(x){alert('فایل معتبر نیست.')} e.target.value=''; };
+$('#rf').onchange=async e=>{ const f=e.target.files[0];if(!f)return; try{ const j=JSON.parse(await f.text()); const sheetsArr=Array.isArray(j.sheets)?j.sheets.map(s=>{const c=Object.assign({},s);delete c.uid;delete c.h;delete c.ua;return c}):null; if(sheetsArr&&!sheetsArr.length)throw 0; const treesArr=Array.isArray(j)?j:(Array.isArray(j.trees)?j.trees:null); if(sheetsArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;SHEETS=sheetsArr.map(s=>({...s,uid:s.uid||(Math.random().toString(36).slice(2)+Date.now().toString(36)),ua:s.ua||Date.now()}));activeId=SHEETS[0]?.id||1;}else{let m=SHEETS.reduce((a,s)=>Math.max(a,s.id),0);sheetsArr.forEach(s=>{m++;let nm=s.name,k=2;while(SHEETS.some(x=>x.name===nm))nm=s.name+' ('+(k++)+')';SHEETS.push({...deepClone(s),id:m,name:nm,trees:deepClone(s.trees||[]),map:s.map?deepClone(s.map):null,track:deepClone(s.track||[]),uid:Math.random().toString(36).slice(2)+Date.now().toString(36),ua:Date.now()})})} loadActive();norm();saveActive(); if(Array.isArray(j.snaps)){if($('#rm').value==='r')SNAPS=j.snaps;else{let m2=SNAPS.reduce((a,x)=>Math.max(a,x.id||0),0);j.snaps.forEach(x=>{m2++;SNAPS.push(Object.assign({},x,{id:m2}))})}saveSnaps();renderSnaps()} }else if(treesArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;T=treesArr}else{let m=T.reduce((x,t)=>Math.max(x,t.id),0);T=T.concat(treesArr.map(t=>Object.assign({},t,{id:++m})))} norm();saveActive(); }else throw 0; renderTabs();updateMapInfo();draw();mapCheck();updateModeLock();try{HKA.log('import','بازیابی از فایل پشتیبان ('+($('#rm').value==='r'?'جایگزینی کامل':'افزودن')+')',getActiveSheet());HKA.rebase(true)}catch(e){}alert('بازیابی شد.'); }catch(x){alert('فایل معتبر نیست.')} e.target.value=''; };
 
 const R3=x=>+(+x).toFixed(3),say=(m,bad)=>document.querySelectorAll('.xs').forEach(e=>{e.textContent=m;e.style.color=bad?'#d33':''});
 async function mkX(sheets){ const wb=new ExcelJS.Workbook(),bd={style:'thin'}; sheets.forEach(([n,rows,mg,hr=1,tot])=>{ const ws=wb.addWorksheet(n,{views:[{rightToLeft:true}]}),W=rows[0].length; rows.forEach(r=>ws.addRow(r)); for(let i=1;i<=W;i++)ws.getColumn(i).width=n==='سیاهه'?14:18; for(let r=1;r<=rows.length;r++)for(let c=1;c<=W;c++){const x=ws.getCell(r,c);x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border={top:bd,left:bd,bottom:bd,right:bd}; if(r<=hr){x.font={bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3EEDF'}}}else if(tot&&r==rows.length)x.font={bold:true}} (mg||[]).forEach(([a,b,c,d])=>ws.mergeCells(a+1,b+1,c+1,d+1))}); return await wb.xlsx.writeBuffer()}
@@ -7151,6 +7521,7 @@ async function buildKMZ(){
 }
 async function runExport(kind,share){
   try{
+    try{HKA.log('export','خروجی «'+({x1:'اکسل سیاهه',kmz:'گوگل‌ارث (KMZ)',hv:'گزارش تجدید حجم/استحصال',r:'تجدید حجم',h:'استحصال',b:'تجدید حجم و استحصال'}[kind]||kind)+'»'+(share?' (اشتراک‌گذاری)':''),getActiveSheet())}catch(e){}
     say('در حال ساخت فایل…');
     if(kind==='x1') {
       const sheets = [buildInventorySheet(getActiveSheet().name)];
@@ -7331,6 +7702,7 @@ function showDeviceGate(show){
     const meta=document.getElementById('dgDevMeta');
     const d=getDeviceCreds();
     if(meta) meta.textContent='شناسه دستگاه: '+d.device_id.slice(0,18)+'…';
+    try{const ni=document.getElementById('dgName');if(ni&&!ni.value)ni.value=LS('hk_op_name')||''}catch(e){}
   }else{
     g.classList.remove('show'); g.setAttribute('aria-hidden','true');
   }
@@ -7448,6 +7820,17 @@ async function runDeviceGate(){
     return false;
   }
 }
+function dgSaveName(){
+  const ni=document.getElementById('dgName');
+  const v=((ni&&ni.value)||'').trim().replace(/\s+/g,' ');
+  if(v.length<2){
+    dgMsg('','ابتدا نام خود را وارد کنید (حداقل ۲ حرف) تا مدیر شما را با همین نام ببیند.');
+    try{ni&&ni.focus()}catch(e){}
+    return false;
+  }
+  LS('hk_op_name',v.slice(0,40));
+  return true;
+}
 function bindDeviceGateUI(){
   const codeBtn=document.getElementById('dgAuthCode');
   const reqBtn=document.getElementById('dgRequest');
@@ -7455,6 +7838,7 @@ function bindDeviceGateUI(){
   const outBtn=document.getElementById('dgLogout');
   const codeIn=document.getElementById('dgCode');
   if(codeBtn) codeBtn.onclick=async()=>{
+    if(!dgSaveName())return;
     const code=(codeIn&&codeIn.value||'').trim();
     if(!code){ dgMsg('','کد مدیر را وارد کنید.'); return; }
     codeBtn.disabled=true; dgMsg('در حال بررسی کد…','');
@@ -7469,6 +7853,7 @@ function bindDeviceGateUI(){
     }finally{ codeBtn.disabled=false; }
   };
   if(reqBtn) reqBtn.onclick=async()=>{
+    if(!dgSaveName())return;
     reqBtn.disabled=true; dgMsg('در حال ارسال درخواست…','');
     try{
       await requestDeviceApproval();
@@ -7506,6 +7891,27 @@ const OPC=['#1e88e5','#8e24aa','#00acc1','#d81b60','#6d4c41','#3949ab','#f4511e'
 const opName=()=>LS('hk_op_name')||('کاربر '+(LS(DEV_ID_KEY)||'0000').slice(0,4));
 const opBase=()=>String(LS('hk_device')||LS(DEV_ID_KEY)||'x').slice(0,14);
 window.hkOp=()=>({by:opBase(),bn:opName()});
+
+/* ===== ارسال گزارش اقدام‌ها به سرور (صف آفلاین؛ هنگام اتصال ارسال می‌شود) ===== */
+let __lgBusy=false;
+window.hkLogFlush=async function(){
+  if(__lgBusy||!S||!S.uid||!navigator.onLine||window.__hkGateOn)return;
+  const q=HKA.qget();if(!q.length)return;
+  __lgBusy=true;
+  try{
+    const d=getDeviceCreds(),batch=q.slice(0,100);
+    const j=await rpc('hk_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
+    if(j&&j.ok===true){
+      const sent=new Set(batch.map(x=>x.id));
+      HKA.qset(HKA.qget().filter(x=>!sent.has(x.id)));
+      if(HKA.qget().length)setTimeout(window.hkLogFlush,500);
+    }
+  }catch(e){}
+  finally{__lgBusy=false}
+};
+addEventListener('online',()=>setTimeout(()=>window.hkLogFlush&&window.hkLogFlush(),1500));
+setInterval(()=>{try{window.hkLogFlush()}catch(e){}},30000);
+try{ const _lt=+(LS('hk_open_t')||0); if(S&&Date.now()-_lt>30*60000){ LS('hk_open_t',String(Date.now())); HKA.log('open','باز شدن برنامه',null); } }catch(e){}
 window.hkOpColor=by=>{let h=0;for(const c of String(by))h=(h*31+c.charCodeAt(0))>>>0;return OPC[h%OPC.length]};
 window.hkOpLegend=trees=>{
   const el=document.getElementById('opLegend');if(!el)return;
@@ -7519,14 +7925,16 @@ window.hkOpLegend=trees=>{
 const fa=n=>typeof toFa==='function'?toFa(n):n;
 const fdt=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—';
 async function adm(fn,ex){const d=getDeviceCreds();const j=await rpc(fn,Object.assign({p_device_id:d.device_id,p_device_token:d.device_token},window.__hkAC?{p_code:window.__hkAC}:{},ex||{}));if(j&&j.ok===false)throw Object.assign(new Error(j.error||'ERR'),{code:j.error});return j}
-const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.'};
+const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.',CANNOT_FORGET_SELF:'نمی‌توانید همین دستگاه را از فهرست حذف کنید.',IS_ADMIN_DEVICE:'دستگاه مدیر از فهرست حذف نمی‌شود.',NOT_FOUND:'این دستگاه در فهرست نیست.',FORGET_IN_USE:'این دستگاه به سوابق دیگری وصل است و حذف نشد؛ به‌جایش «قطع دسترسی» بزنید.'};
+const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
   const p=document.createElement('div');p.id='hkPanel';
   p.innerHTML='<div class="pIn"><div class="pHd"><h3>⚙️ حساب و همگام‌سازی</h3><button class="o" id="pX">بستن</button></div>'
   +'<div class="c"><h4>وضعیت همگام‌سازی</h4><div id="pSt"></div><button id="pSy" style="width:100%;margin-top:8px">🔄 همگام‌سازی همین حالا</button></div>'
   +'<div class="c"><h4>نام شما روی نقشه</h4><div class="m">درخت‌هایی که ثبت می‌کنید و موقعیت زندهٔ شما با این نام و رنگ دیده می‌شود (نام زندهٔ نقشه از دفعهٔ بعد باز کردن برنامه عوض می‌شود).</div><div class="row" style="border:0;padding:6px 0"><input id="pNm" maxlength="30"><button id="pNs">ذخیره</button></div><div id="pNc"></div></div>'
-  +'<div class="c"><h4>مدیریت دستگاه‌ها (مدیر)</h4><div id="pAd" class="m">در حال بارگذاری…</div></div></div>';
+  +'<div class="c"><h4>مدیریت دستگاه‌ها (مدیر)</h4><div id="pAd" class="m">در حال بارگذاری…</div></div>'
+  +'<div class="c"><h4>📋 گزارش فعالیت‌ها</h4><div id="pLg" class="m">در حال بارگذاری…</div></div></div>';
   document.body.append(p);
   const $p=s=>p.querySelector(s);
   const st=()=>{$p('#pSt').innerHTML='👤 '+esc(S.name)+'<br>'+esc(msg||'—')+'<br><span class="m">'+fa(SHEETS.length)+' سربرگ · '+(navigator.onLine?'آنلاین':'آفلاین')+'</span>';$p('#pNc').innerHTML='<span class="dot" style="background:'+hkOpColor(opBase())+'"></span> رنگ شما روی نقشه'};
@@ -7537,29 +7945,76 @@ function openPanel(){
     const v=$p('#pNm').value.trim();if(!v)return;LS('hk_op_name',v);st();
     try{await adm('hk_device_rename',{p_label:v})}catch(e){}
   };
+  /* ===== گزارش فعالیت‌ها (شفافیت) ===== */
+  let lgItems=[],lgMore=false,lgDevs=[];const lgF={device:'',action:''};
+  const lgDraw=()=>{
+    const b=$p('#pLg');if(!b)return;
+    b.className='';
+    const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
+    b.innerHTML='<select id="lgD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها/کاربران</option>'+lgDevs.map(d=>'<option value="'+esc(d.device_id)+'"'+(d.device_id===lgF.device?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
+     +'<select id="lgA" style="'+fs+'"><option value="">همهٔ اقدام‌ها</option>'+Object.keys(ACT).map(k=>'<option value="'+k+'"'+(k===lgF.action?' selected':'')+'>'+esc(ACT[k])+'</option>').join('')+'</select>'
+     +(lgItems.length?lgItems.map(it=>'<div class="row"><div><b>'+esc(it.device_label||'دستگاه')+'</b> · '+esc(ACT[it.action]||it.action)+'<small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(it.t||it.created_at)+'</small></div></div>').join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
+     +(lgMore?'<button id="lgM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')
+     +'<button id="lgR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
+    $p('#lgD').onchange=e=>{lgF.device=e.target.value;lgLoad(false)};
+    $p('#lgA').onchange=e=>{lgF.action=e.target.value;lgLoad(false)};
+    $p('#lgR').onclick=()=>lgLoad(false);
+    const m=$p('#lgM');if(m)m.onclick=()=>{m.disabled=true;lgLoad(true)};
+  };
+  const lgLoad=async(more)=>{
+    const b=$p('#pLg');if(!b)return;
+    try{
+      const ex={p_limit:40};
+      if(lgF.device)ex.p_device=lgF.device;
+      if(lgF.action)ex.p_action=lgF.action;
+      if(more&&lgItems.length)ex.p_before=lgItems[lgItems.length-1].created_at;
+      const j=await adm('hk_admin_activity',ex);
+      lgItems=more?lgItems.concat(j.items||[]):(j.items||[]);lgMore=!!j.more;if(j.devices)lgDevs=j.devices;
+      lgDraw();
+    }catch(e){
+      b.className='m';
+      b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'جدول و توابع گزارش فعالیت روی سرور نصب نیستند (فایل hk_activity_log.sql را در SQL Editor اجرا کنید).':(ADM_ERR[e.code]||e.message||'خطا');
+    }
+  };
   const load=async()=>{
     const box=$p('#pAd');
     try{
       const j=await adm('hk_admin_list');const me=getDeviceCreds().device_id;
       const rq=(j.requests||[]).filter(r=>r.status==='pending'),ss=j.sessions||[];
       box.innerHTML='<b>درخواست‌های در انتظار ('+fa(rq.length)+')</b>'
-       +(rq.map(r=>'<div class="row"><div>'+esc(r.label||'دستگاه')+'<small>'+esc((r.device_id||'').slice(0,10))+'…</small></div><div class="bt"><button data-a="ok" data-d="'+esc(r.device_id)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(r.device_id)+'">رد</button></div></div>').join('')||'<div class="m">درخواستی نیست.</div>')
+       +(rq.map(r=>'<div class="row"><div>'+esc(r.label||'دستگاه')+'<small>'+esc((r.device_id||'').slice(0,10))+'…</small></div><div class="bt"><button data-a="ok" data-l="'+esc(r.label||'دستگاه')+'" data-d="'+esc(r.device_id)+'">تأیید</button><button class="x" data-a="no" data-l="'+esc(r.label||'دستگاه')+'" data-d="'+esc(r.device_id)+'">رد</button></div></div>').join('')||'<div class="m">درخواستی نیست.</div>')
        +'<b style="display:block;margin-top:12px">دستگاه‌های واردشده ('+fa(ss.length)+')</b>'
        +ss.map(s=>'<div class="row"><div>'+esc(s.label||'دستگاه')+(s.device_id===me?' (این دستگاه)':'')+(s.is_admin?' 👑':'')+'<small>آخرین فعالیت: '+fdt(s.last_seen)+(s.revoked_at?' · قطع‌شده':'')+'</small></div>'
-         +((!s.revoked_at&&s.device_id!==me)?'<div class="bt"><button class="x" data-a="rv" data-d="'+esc(s.device_id)+'">قطع دسترسی</button></div>':'')+'</div>').join('')
+         +'<div class="bt">'+((!s.revoked_at&&s.device_id!==me)?'<button class="x" data-a="rv" data-l="'+esc(s.label||'دستگاه')+'" data-d="'+esc(s.device_id)+'">قطع دسترسی</button>':'')+((s.device_id!==me&&!s.is_admin)?'<button class="x" data-a="fg" data-live="'+(s.revoked_at?'0':'1')+'" data-l="'+esc(s.label||'دستگاه')+'" data-d="'+esc(s.device_id)+'">حذف از لیست</button>':'')+'</div></div>').join('')
+       +(ss.some(s=>s.revoked_at)?'<button class="x" data-a="fgall" style="width:100%;margin-top:8px">🧹 حذف همهٔ دستگاه‌های قطع‌شده از لیست</button>':'')
        +'<b style="display:block;margin-top:12px">تغییر کد مدیر</b><input id="pC0" type="password" placeholder="کد فعلی" autocomplete="off" style="margin-top:6px"><input id="pC1" type="password" placeholder="کد جدید (حداقل ۶ نویسه)" autocomplete="off" style="margin-top:6px"><button id="pCs" style="width:100%;margin-top:6px">ذخیرهٔ کد جدید</button><div class="pm" id="pMs"></div>';
       const ms=(t,e)=>{const m=$p('#pMs');m.textContent=t;m.className='pm'+(e?' er':'')};
       box.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
-        b.disabled=true;const a=b.dataset.a;
-        try{await adm(a==='rv'?'hk_admin_revoke':'hk_admin_decide',a==='rv'?{p_target:b.dataset.d}:{p_target:b.dataset.d,p_approve:a==='ok'});await load()}
+        const a=b.dataset.a,lb=b.dataset.l||'دستگاه';
+        if(a==='fg'&&!confirm('«'+lb+'» از فهرست حذف شود؟'+(b.dataset.live==='1'?'\nاین دستگاه هنوز فعال است؛ حذف آن، دسترسی‌اش را هم قطع می‌کند.':'')))return;
+        if(a==='fgall'&&!confirm('همهٔ دستگاه‌های قطع‌شده از فهرست حذف شوند؟'))return;
+        b.disabled=true;
+        try{
+          if(a==='fg'||a==='fgall'){
+            const r=await adm('hk_admin_forget_device',a==='fg'?{p_target:b.dataset.d}:{p_revoked_only:true});
+            HKA.log('admin_forget',a==='fg'?'حذف «'+lb+'» از فهرست دستگاه‌ها':'حذف '+fa((r&&r.deleted)||0)+' دستگاه قطع‌شده از فهرست',null);
+          }else{
+            await adm(a==='rv'?'hk_admin_revoke':'hk_admin_decide',a==='rv'?{p_target:b.dataset.d}:{p_target:b.dataset.d,p_approve:a==='ok'});
+            HKA.log(a==='rv'?'admin_revoke':(a==='ok'?'admin_approve':'admin_reject'),(a==='rv'?'قطع دسترسی «':(a==='ok'?'تأیید «':'ردّ «'))+lb+'»',null);
+          }
+          await load();
+          try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}
+        }
         catch(e){ms(ADM_ERR[e.code]||e.message,1);b.disabled=false}
       });
       $p('#pCs').onclick=async()=>{
-        try{await adm('hk_admin_set_code',{p_old:$p('#pC0').value,p_new:$p('#pC1').value});window.__hkAC=$p('#pC1').value;$p('#pC0').value=$p('#pC1').value='';ms('✓ کد مدیر تغییر کرد.')}
+        try{await adm('hk_admin_set_code',{p_old:$p('#pC0').value,p_new:$p('#pC1').value});window.__hkAC=$p('#pC1').value;$p('#pC0').value=$p('#pC1').value='';ms('✓ کد مدیر تغییر کرد.');HKA.log('admin_code','تغییر کد مدیر',null)}
         catch(e){ms(ADM_ERR[e.code]||e.message,1)}
       };
+      lgLoad(false);
     }catch(e){
       const cd=e.code||'';
+      try{const _l=$p('#pLg');if(_l){_l.className='m';_l.textContent='پس از ورود مدیر نمایش داده می‌شود.'}}catch(_){}
       if(/NOT_ADMIN|WRONG_ADMIN_CODE|ADMIN_CODE_LOCKED|ADMIN_NOT_CONFIGURED/.test(cd)){
         window.__hkAC=null;
         const er=cd==='WRONG_ADMIN_CODE'?ADM_ERR.WRONG_ADMIN_CODE:cd==='ADMIN_CODE_LOCKED'?'به‌خاطر تلاش‌های ناموفق، کد موقتاً قفل شد (حدود ۱۵ دقیقه).':cd==='ADMIN_NOT_CONFIGURED'?'کد مدیر برای این حساب تنظیم نشده است.':'';
@@ -7722,11 +8177,13 @@ async function sync(q){
     pendBase.forEach((b,u)=>{const x=SHEETS.find(z=>z.uid===u); if(x){x.bk=b; x.rua=pendRua.get(u)||0;}});
     if(!SHEETS.some(s=>s.id===activeId))activeId=SHEETS[0].id;
     LS('sheets',JSON.stringify(SHEETS));LS('sbu',S.uid);LS('sbk',JSON.stringify(SHEETS.map(s=>s.uid).filter(Boolean)));
+    try{HKA.rebase(false)}catch(e){}
     if(chg){
       if(hadActive){ if(activeTouched)softReload(); else renderTabs(); }
       else switchSheet(activeId,true);
     }
     msg='همگام شد ✓ '+new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
+    try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}
     try{window.HKX&&HKX.soon()}catch(e){}
     return true;
   }catch(e){msg='⚠️ '+fe(e);return false}
@@ -7825,7 +8282,7 @@ function login(){
     try{
       const j=await api(su?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email:em(u),password:p});
       if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
-      setS(j,u);o.remove();msg='';ui();await runDeviceGate();
+      setS(j,u);o.remove();msg='';ui();await runDeviceGate();try{HKA.log('login','ورود به حساب «'+u+'»',null)}catch(e){}
     }catch(e){er.textContent=fe(e)}
   };
   o.querySelector('#aL').onclick=()=>go(false);
@@ -7837,6 +8294,7 @@ async function logout(){
   const ok=await sync();
   try{window.hkLiveStop&&window.hkLiveStop()}catch(e){}
   if(!confirm(ok?'خروج؟':'تغییرات همگام‌نشده فقط روی همین دستگاه می‌مانند و با ورود دوباره برمی‌گردند. خروج؟'))return;
+  try{HKA.log('logout','خروج از حساب',null);await window.hkLogFlush()}catch(e){}
   try{saveActive()}catch(e){}
   window.__hkFreeze=true; // پس از جابه‌جایی داده‌ها، رویدادهای پایان صفحه نباید دادهٔ این حساب را دوباره بنویسند
   S=null;LS('sbs',null);LS('sosActive',null);
@@ -10692,26 +11150,36 @@ renderModeBar();render();fit();grow();
   if('serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('Sw.js').then(function(reg){try{reg.update()}catch(e){}}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});});
   }
-  let base=null,shown=false;
+  let shown=false;
+  const myBuild=()=>{const m=document.querySelector('meta[name="app-build"]');return m?m.content:''};
   function showBar(){
     const b=document.createElement('div');
     b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:10000;background:#2f6b3c;color:#fff;padding:10px 12px;text-align:center;font-size:13px;cursor:pointer';
     b.innerHTML='🔄 نسخهٔ جدید برنامه آماده است — <u>به‌روزرسانی</u>';
-    b.onclick=()=>location.reload();document.body.append(b);
+    b.onclick=async()=>{
+      b.textContent='در حال به‌روزرسانی…';
+      try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
+      location.reload();
+    };
+    document.body.append(b);
   }
+  /* فقط وقتی نوار می‌آید که «شمارهٔ نسخه» داخل فایل روی سرور با نسخهٔ در حال اجرا فرق کند.
+     فقط ۴ کیلوبایت ابتدای فایل خوانده می‌شود (Range)؛ اگر سرور Range نداد، کل فایل را می‌خواند. */
   async function chk(){
     if(shown||!navigator.onLine)return;
+    const mine=myBuild();if(!mine)return;
     try{
-      const r=await fetch(location.href.split('#')[0],{method:'HEAD',cache:'no-store'});
-      const v=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'');
-      if(v==='|')return;
-      if(base===null){base=v;return}
-      if(v!==base){shown=true;showBar()}
+      const r=await fetch(location.href.split('#')[0],{cache:'no-store',headers:{Range:'bytes=0-4095'}});
+      if(!r.ok)return;
+      const t=(await r.text()).slice(0,6000);
+      const m=t.match(/<meta\s+name="app-build"\s+content="([^"]*)"/);
+      if(!m)return;
+      if(m[1]&&m[1]!==mine){shown=true;showBar()}
     }catch(e){}
   }
-  addEventListener('load',chk);
+  addEventListener('load',()=>setTimeout(chk,4000));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
-  setInterval(chk,300000);
+  setInterval(chk,600000);
 })();
 </script>
 
