@@ -4059,6 +4059,92 @@ const HKDB={
 };
 let mirrorT=null;
 function mirror(fail){clearTimeout(mirrorT);mirrorT=setTimeout(()=>{try{HKDB.put({t:Date.now(),json:JSON.stringify(SHEETS),fail:!!fail,u:(localStorage.getItem('hk_owner')||'')}).catch(()=>{})}catch(e){}},fail?200:3000)}
+/* ===== سامانهٔ شفافیت: ثبت خودکار اقدام‌های هر دستگاه/کاربر (از این به بعد) ===== */
+const HKA=window.HKA=(function(){
+  const QK='hk_actq', snap=new Map(), agg=new Map();
+  let kt=null;
+  const FA=x=>(typeof toFa==='function'?toFa(x):String(x));
+  const hs=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length};
+  const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  const F=['sp','d','h','n','no','ds','k','lat','lng'];
+  const FN={sp:'گونه',d:'قطر',h:'ارتفاع',n:'تعداد',no:'شماره',ds:'توضیح',k:'کد',lat:'مختصات',lng:'مختصات'};
+  const pick=t=>{const o={};F.forEach(k=>{let v=t[k];if((k==='lat'||k==='lng')&&typeof v==='number')v=Math.round(v*1e6)/1e6;o[k]=(v==null)?'':v});o.ty=t.ty||'';return o};
+  const take=(sh,trees)=>{
+    const tm=new Map();(trees||sh.trees||[]).forEach(t=>tm.set(t.id,pick(t)));
+    const hvn=['r','h'].reduce((a,x)=>a+Object.keys((sh.hvg&&sh.hvg[x])||{}).length+Object.keys((sh.hvw&&sh.hvw[x])||{}).length,0);
+    return {tm,hvn,hv:hs(JSON.stringify([sh.hvg||null,sh.hvw||null])),map:hs(JSON.stringify(sh.map||null)),mp:((sh.map&&sh.map.p)||[]).length,mode:sh.mode||'',vc:sh.volClass||''};
+  };
+  const qget=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return[]}};
+  const qset=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-400)))}catch(e){}};
+  const kick=()=>{clearTimeout(kt);kt=setTimeout(()=>{try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}},6000)};
+  function mk(action,detail,sh){
+    const did=localStorage.getItem('hk_dev_id')||'';
+    return {id:rid(),at:new Date().toISOString(),action,detail:String(detail||'').slice(0,500),sheet_uid:(sh&&sh.uid)||null,sheet_name:(sh&&sh.name)||null,
+      device_id:did,device_label:localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))};
+  }
+  /* merge=true: اگر مورد هم‌نوعِ هنوز-ارسال‌نشده برای همین سربرگ در ۹۰ ثانیهٔ اخیر هست، جایگزینش کن (برای ذخیرهٔ خودکار پشت‌سرهم) */
+  function log(action,detail,sh,merge){
+    try{
+      const q=qget(),e=mk(action,detail,sh);
+      if(merge){
+        for(let i=q.length-1;i>=0&&i>=q.length-6;i--){
+          if(q[i].action===action&&q[i].sheet_uid===e.sheet_uid&&Date.now()-Date.parse(q[i].at)<90000){e.id=q[i].id;q[i]=e;qset(q);kick();return}
+        }
+      }
+      q.push(e);qset(q);kick();
+    }catch(x){}
+  }
+  const sum=a=>{const m=new Map();a.forEach(o=>{const k=o.ty==='h'?'هیزمی':(o.sp||'؟');m.set(k,(m.get(k)||0)+1)});return [...m].slice(0,4).map(([k,c])=>k+'×'+FA(c)).join('، ')+(m.size>4?'…':'')};
+  const nos=a=>{const n=a.map(o=>parseInt(o.no,10)).filter(x=>x>0).sort((x,y)=>x-y);if(!n.length)return'';return n.length===1?' (شمارهٔ '+FA(n[0])+')':' (شمارهٔ '+FA(n[0])+' تا '+FA(n[n.length-1])+')'};
+  /* ثبت درخت‌های پشت‌سرهم در یک مورد جمع می‌شود (تا ۵ دقیقه، همان سربرگ و هنوز-ارسال‌نشده) */
+  function logAdd(sh,objs){
+    try{
+      const q=qget();
+      for(let i=q.length-1;i>=0&&i>=q.length-8;i--){
+        const x=q[i];
+        if(x.action==='tree_add'&&x.sheet_uid===sh.uid&&agg.has(x.id)&&Date.now()-Date.parse(x.at)<300000){
+          const all=agg.get(x.id).concat(objs);agg.set(x.id,all);
+          x.detail=('ثبت '+FA(all.length)+' درخت: '+sum(all)+nos(all)).slice(0,500);x.at=new Date().toISOString();qset(q);kick();return;
+        }
+      }
+      const e=mk('tree_add','ثبت '+FA(objs.length)+' درخت: '+sum(objs)+nos(objs),sh);
+      agg.set(e.id,objs.slice());q.push(e);qset(q);kick();
+    }catch(x){}
+  }
+  function diff(sh){
+    if(!sh||!sh.uid)return;
+    const prev=snap.get(sh.uid),cur=take(sh);
+    snap.set(sh.uid,cur);
+    if(!prev)return;
+    const add=[],del=[],chg=[];
+    cur.tm.forEach((o,id)=>{const p=prev.tm.get(id);if(!p)add.push(o);else{const ds=F.filter(k=>String(p[k])!==String(o[k]));if(ds.length)chg.push({o,p,ds})}});
+    prev.tm.forEach((o,id)=>{if(!cur.tm.has(id))del.push(o)});
+    if(add.length)logAdd(sh,add);
+    if(del.length)log('tree_del','حذف '+FA(del.length)+' درخت: '+sum(del)+nos(del),sh);
+    if(chg.length){
+      const txt=chg.slice(0,3).map(c=>{
+        const who=(c.o.ty==='h'||!c.o.no)?(c.o.sp||'درخت'):'شمارهٔ '+FA(c.o.no);
+        const seen={};
+        const parts=c.ds.filter(k=>{const n=FN[k];if(seen[n])return false;seen[n]=1;return true})
+          .map(k=>(k==='lat'||k==='lng')?'مختصات':FN[k]+' '+FA(c.p[k]===''?'—':c.p[k])+'←'+FA(c.o[k]===''?'—':c.o[k]));
+        return who+': '+parts.join('، ');
+      }).join(' ؛ ');
+      log('tree_edit','ویرایش '+FA(chg.length)+' درخت — '+txt+(chg.length>3?' …':''),sh);
+    }
+    if(cur.hv!==prev.hv){
+      const m=(window.HV&&HV.mode==='h')?'استحصال':((window.HV&&HV.mode==='r')?'تجدید حجم':'تجدید حجم/استحصال');
+      log('harvest',(cur.hvn<prev.hvn?'حذف مورد ':'ثبت/ویرایش ')+m,sh,true);
+    }
+    if(cur.map!==prev.map)log('map',cur.mp?('ثبت/تغییر نقشهٔ محدوده ('+FA(cur.mp)+' نقطه)'):'حذف نقشهٔ محدوده',sh,true);
+    if(prev.mode&&cur.mode!==prev.mode)log('sheet_edit','تغییر نوع سربرگ به «'+(cur.mode==='forest'?'جنگل':'باغی')+'»',sh);
+    if(cur.vc!==prev.vc&&!(prev.vc===''&&cur.vc==='general'))log('sheet_edit','تغییر طبقهٔ حجمی سربرگ',sh);
+  }
+  /* مبنای مقایسه را از وضعیت فعلی بساز (بعد از همگام‌سازی/بازیابی، تا تغییر دستگاه‌های دیگر به نام این کاربر ثبت نشود) */
+  function rebase(useT){
+    try{SHEETS.forEach(x=>{if(x&&x.uid)snap.set(x.uid,take(x,(useT&&x.id===activeId)?T:null))})}catch(e){}
+  }
+  return {diff,rebase,log,qget,qset,drop:u=>snap.delete(u)};
+})();
 function saveActive(){
   if(window.__hkFreeze)return;
   const sh=getActiveSheet();if(!sh)return;
@@ -4072,11 +4158,13 @@ function saveActive(){
     const sg=(function(str){let h=5381;for(let i=0;i<str.length;i++)h=(h*33^str.charCodeAt(i))>>>0;return h+':'+str.length})(JSON.stringify(sh,(k,v)=>(k==='ua'||k==='h'||k==='_sg'||k==='rua'||k==='bk')?undefined:v));
     if(sg!==sh._sg||!sh.ua){sh._sg=sg;sh.ua=Date.now()}
   }catch(e){sh.ua=Date.now()}
+  try{HKA.diff(sh)}catch(e){}
   try{localStorage.setItem('sheets',JSON.stringify(SHEETS));stWarn(false);mirror(false)}catch(e){stWarn(true);mirror(true)}
 }
 function stWarn(bad){const e=document.getElementById('sw');if(!e)return;e.classList.toggle('hid',!bad);e.textContent='⛔ حافظهٔ مرورگر پر است. یک نسخهٔ اضطراری جداگانه ذخیره شد، ولی همین حالا از تب «سیاهه» پشتیبان (JSON) بگیرید.'}
 const norm=()=>T.forEach(t=>{if(t.sp=='زبان‌گنجشک')t.sp='ون';if(!t.g)t.g=(SP[t.sp]||[0])[1]||0;if(t.d>0){if(isFirewood(t.d)){t.ty='h';t.no='';}else if(!t.ty)t.ty='i';}if(!t.ty)t.ty=isFirewood(t.d)?'h':'i';if(SP[t.sp]){t.v=volSp(t.sp,t.d,t.h);if(t.d2)t.v2=volSp(t.sp,t.d2,t.h2)}if(t.lat&&!t.ux){const u=utm(t.lat,t.lng);t.ux=u.E;t.uy=u.N;t.uz=u.z}});
 loadActive();norm();
+try{HKA.rebase(true)}catch(e){}
 (async()=>{try{
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   const m=await HKDB.get();if(!m||!m.fail||!m.json)return;
@@ -4509,6 +4597,7 @@ function addSheet(){
       }
       const id = SHEETS.reduce((a, s) => Math.max(a, s.id), 0) + 1;
       SHEETS.push({ id, name: nm, mode, trees: [], map: null, track: [], projectSaved:false, uid: (typeof rid==='function'?rid():Math.random().toString(36).slice(2)+Date.now().toString(36)), ua: Date.now() });
+      try{HKA.log('sheet_add','ساخت سربرگ «'+nm+'» ('+modeName+')',SHEETS[SHEETS.length-1])}catch(e){}
       switchSheet(id);
       store();
     };
@@ -4523,12 +4612,15 @@ function renameSheet(id){
   const nm=name.trim()||sh.name;
   if(nm===sh.name)return;
   if(SHEETS.some(s=>s.id!==id&&s.name===nm)){alert('سربرگ دیگری با نام «'+nm+'» وجود دارد.');return}
-  sh.name=nm; store(); renderTabs();
+  const _on=sh.name; sh.name=nm;
+  try{HKA.log('sheet_rename','تغییر نام سربرگ «'+_on+'» به «'+nm+'»',sh)}catch(e){}
+  store(); renderTabs();
 }
 function deleteSheet(id){
   if(SHEETS.length<=1){alert('حداقل یک سربرگ باید باقی بماند.');return}
   const sh=SHEETS.find(s=>s.id===id);if(!sh)return;
   if(!confirm('سربرگ «'+sh.name+'» با تمام درختان، نقشه و مسیرش حذف شود؟'))return;
+  try{HKA.log('sheet_delete','حذف سربرگ «'+sh.name+'» با '+toFa(((sh.id===activeId?T:sh.trees)||[]).length)+' درخت',sh);HKA.drop(sh.uid)}catch(e){}
   if(activeId===id){SHEETS=SHEETS.filter(s=>s.id!==id);switchSheet(SHEETS[0].id,true);store();}
   else{SHEETS=SHEETS.filter(s=>s.id!==id);store();renderTabs();draw();}
 }
@@ -6850,6 +6942,7 @@ $('#saveSnap').onclick=()=>{
   }
   saveSnaps(); renderSnaps();
   markProjectSaved(sh, {name:nm});
+  try{HKA.log('project_save','ذخیرهٔ پروژه «'+nm+'» ('+toFa(T.length)+' درخت)',sh)}catch(e){}
   if(nm!==currentName){
     if(SHEETS.some(x=>x!==sh&&x.name===nm)){alert('سربرگ دیگری با این نام هست؛ نام سربرگ عوض نشد.');}
     else { sh.name=nm; renderTabs(); }
@@ -6873,6 +6966,7 @@ function loadSnap(id){
     if(s.volClass) sh.volClass = s.volClass;
     sh.projectSaved = true;
     sh.snapName = s.name;
+    try{HKA.log('project_load','بازکردن پروژهٔ ذخیره‌شده «'+s.name+'» روی سربرگ «'+sh.name+'»',sh)}catch(e){}
     switchSheet(sh.id, true);
     store();
     updateHarvestGate();
@@ -6893,6 +6987,7 @@ function loadSnap(id){
     snapName:s.name,
     ua:Date.now()
   });
+  try{HKA.log('project_load','بازکردن پروژهٔ ذخیره‌شده «'+s.name+'» در سربرگ جدید',SHEETS[SHEETS.length-1])}catch(e){}
   switchSheet(nid, true);
   store();
   updateHarvestGate();
@@ -6909,7 +7004,7 @@ $('#ga').textContent='📍 مختصات';$('#ga').classList.add('o');
 
 const DL={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 $('#rb').onclick=()=>$('#rf').click();
-$('#rf').onchange=async e=>{ const f=e.target.files[0];if(!f)return; try{ const j=JSON.parse(await f.text()); const sheetsArr=Array.isArray(j.sheets)?j.sheets.map(s=>{const c=Object.assign({},s);delete c.uid;delete c.h;delete c.ua;return c}):null; if(sheetsArr&&!sheetsArr.length)throw 0; const treesArr=Array.isArray(j)?j:(Array.isArray(j.trees)?j.trees:null); if(sheetsArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;SHEETS=sheetsArr.map(s=>({...s,uid:s.uid||(Math.random().toString(36).slice(2)+Date.now().toString(36)),ua:s.ua||Date.now()}));activeId=SHEETS[0]?.id||1;}else{let m=SHEETS.reduce((a,s)=>Math.max(a,s.id),0);sheetsArr.forEach(s=>{m++;let nm=s.name,k=2;while(SHEETS.some(x=>x.name===nm))nm=s.name+' ('+(k++)+')';SHEETS.push({...deepClone(s),id:m,name:nm,trees:deepClone(s.trees||[]),map:s.map?deepClone(s.map):null,track:deepClone(s.track||[]),uid:Math.random().toString(36).slice(2)+Date.now().toString(36),ua:Date.now()})})} loadActive();norm();saveActive(); if(Array.isArray(j.snaps)){if($('#rm').value==='r')SNAPS=j.snaps;else{let m2=SNAPS.reduce((a,x)=>Math.max(a,x.id||0),0);j.snaps.forEach(x=>{m2++;SNAPS.push(Object.assign({},x,{id:m2}))})}saveSnaps();renderSnaps()} }else if(treesArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;T=treesArr}else{let m=T.reduce((x,t)=>Math.max(x,t.id),0);T=T.concat(treesArr.map(t=>Object.assign({},t,{id:++m})))} norm();saveActive(); }else throw 0; renderTabs();updateMapInfo();draw();mapCheck();updateModeLock();alert('بازیابی شد.'); }catch(x){alert('فایل معتبر نیست.')} e.target.value=''; };
+$('#rf').onchange=async e=>{ const f=e.target.files[0];if(!f)return; try{ const j=JSON.parse(await f.text()); const sheetsArr=Array.isArray(j.sheets)?j.sheets.map(s=>{const c=Object.assign({},s);delete c.uid;delete c.h;delete c.ua;return c}):null; if(sheetsArr&&!sheetsArr.length)throw 0; const treesArr=Array.isArray(j)?j:(Array.isArray(j.trees)?j.trees:null); if(sheetsArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;SHEETS=sheetsArr.map(s=>({...s,uid:s.uid||(Math.random().toString(36).slice(2)+Date.now().toString(36)),ua:s.ua||Date.now()}));activeId=SHEETS[0]?.id||1;}else{let m=SHEETS.reduce((a,s)=>Math.max(a,s.id),0);sheetsArr.forEach(s=>{m++;let nm=s.name,k=2;while(SHEETS.some(x=>x.name===nm))nm=s.name+' ('+(k++)+')';SHEETS.push({...deepClone(s),id:m,name:nm,trees:deepClone(s.trees||[]),map:s.map?deepClone(s.map):null,track:deepClone(s.track||[]),uid:Math.random().toString(36).slice(2)+Date.now().toString(36),ua:Date.now()})})} loadActive();norm();saveActive(); if(Array.isArray(j.snaps)){if($('#rm').value==='r')SNAPS=j.snaps;else{let m2=SNAPS.reduce((a,x)=>Math.max(a,x.id||0),0);j.snaps.forEach(x=>{m2++;SNAPS.push(Object.assign({},x,{id:m2}))})}saveSnaps();renderSnaps()} }else if(treesArr){ if($('#rm').value==='r'){if(!confirm('همهٔ داده‌های فعلی حذف و با فایل پشتیبان جایگزین شوند؟'))return;T=treesArr}else{let m=T.reduce((x,t)=>Math.max(x,t.id),0);T=T.concat(treesArr.map(t=>Object.assign({},t,{id:++m})))} norm();saveActive(); }else throw 0; renderTabs();updateMapInfo();draw();mapCheck();updateModeLock();try{HKA.log('import','بازیابی از فایل پشتیبان ('+($('#rm').value==='r'?'جایگزینی کامل':'افزودن')+')',getActiveSheet());HKA.rebase(true)}catch(e){}alert('بازیابی شد.'); }catch(x){alert('فایل معتبر نیست.')} e.target.value=''; };
 
 const R3=x=>+(+x).toFixed(3),say=(m,bad)=>document.querySelectorAll('.xs').forEach(e=>{e.textContent=m;e.style.color=bad?'#d33':''});
 async function mkX(sheets){ const wb=new ExcelJS.Workbook(),bd={style:'thin'}; sheets.forEach(([n,rows,mg,hr=1,tot])=>{ const ws=wb.addWorksheet(n,{views:[{rightToLeft:true}]}),W=rows[0].length; rows.forEach(r=>ws.addRow(r)); for(let i=1;i<=W;i++)ws.getColumn(i).width=n==='سیاهه'?14:18; for(let r=1;r<=rows.length;r++)for(let c=1;c<=W;c++){const x=ws.getCell(r,c);x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border={top:bd,left:bd,bottom:bd,right:bd}; if(r<=hr){x.font={bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3EEDF'}}}else if(tot&&r==rows.length)x.font={bold:true}} (mg||[]).forEach(([a,b,c,d])=>ws.mergeCells(a+1,b+1,c+1,d+1))}); return await wb.xlsx.writeBuffer()}
@@ -7151,6 +7246,7 @@ async function buildKMZ(){
 }
 async function runExport(kind,share){
   try{
+    try{HKA.log('export','خروجی «'+({x1:'اکسل سیاهه',kmz:'گوگل‌ارث (KMZ)',hv:'گزارش تجدید حجم/استحصال',r:'تجدید حجم',h:'استحصال',b:'تجدید حجم و استحصال'}[kind]||kind)+'»'+(share?' (اشتراک‌گذاری)':''),getActiveSheet())}catch(e){}
     say('در حال ساخت فایل…');
     if(kind==='x1') {
       const sheets = [buildInventorySheet(getActiveSheet().name)];
@@ -7506,6 +7602,27 @@ const OPC=['#1e88e5','#8e24aa','#00acc1','#d81b60','#6d4c41','#3949ab','#f4511e'
 const opName=()=>LS('hk_op_name')||('کاربر '+(LS(DEV_ID_KEY)||'0000').slice(0,4));
 const opBase=()=>String(LS('hk_device')||LS(DEV_ID_KEY)||'x').slice(0,14);
 window.hkOp=()=>({by:opBase(),bn:opName()});
+
+/* ===== ارسال گزارش اقدام‌ها به سرور (صف آفلاین؛ هنگام اتصال ارسال می‌شود) ===== */
+let __lgBusy=false;
+window.hkLogFlush=async function(){
+  if(__lgBusy||!S||!S.uid||!navigator.onLine||window.__hkGateOn)return;
+  const q=HKA.qget();if(!q.length)return;
+  __lgBusy=true;
+  try{
+    const d=getDeviceCreds(),batch=q.slice(0,100);
+    const j=await rpc('hk_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
+    if(j&&j.ok===true){
+      const sent=new Set(batch.map(x=>x.id));
+      HKA.qset(HKA.qget().filter(x=>!sent.has(x.id)));
+      if(HKA.qget().length)setTimeout(window.hkLogFlush,500);
+    }
+  }catch(e){}
+  finally{__lgBusy=false}
+};
+addEventListener('online',()=>setTimeout(()=>window.hkLogFlush&&window.hkLogFlush(),1500));
+setInterval(()=>{try{window.hkLogFlush()}catch(e){}},30000);
+try{ const _lt=+(LS('hk_open_t')||0); if(S&&Date.now()-_lt>30*60000){ LS('hk_open_t',String(Date.now())); HKA.log('open','باز شدن برنامه',null); } }catch(e){}
 window.hkOpColor=by=>{let h=0;for(const c of String(by))h=(h*31+c.charCodeAt(0))>>>0;return OPC[h%OPC.length]};
 window.hkOpLegend=trees=>{
   const el=document.getElementById('opLegend');if(!el)return;
@@ -7519,14 +7636,16 @@ window.hkOpLegend=trees=>{
 const fa=n=>typeof toFa==='function'?toFa(n):n;
 const fdt=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—';
 async function adm(fn,ex){const d=getDeviceCreds();const j=await rpc(fn,Object.assign({p_device_id:d.device_id,p_device_token:d.device_token},window.__hkAC?{p_code:window.__hkAC}:{},ex||{}));if(j&&j.ok===false)throw Object.assign(new Error(j.error||'ERR'),{code:j.error});return j}
-const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.'};
+const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.',CANNOT_FORGET_SELF:'نمی‌توانید همین دستگاه را از فهرست حذف کنید.',IS_ADMIN_DEVICE:'دستگاه مدیر از فهرست حذف نمی‌شود.',NOT_FOUND:'این دستگاه در فهرست نیست.',FORGET_IN_USE:'این دستگاه به سوابق دیگری وصل است و حذف نشد؛ به‌جایش «قطع دسترسی» بزنید.'};
+const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
   const p=document.createElement('div');p.id='hkPanel';
   p.innerHTML='<div class="pIn"><div class="pHd"><h3>⚙️ حساب و همگام‌سازی</h3><button class="o" id="pX">بستن</button></div>'
   +'<div class="c"><h4>وضعیت همگام‌سازی</h4><div id="pSt"></div><button id="pSy" style="width:100%;margin-top:8px">🔄 همگام‌سازی همین حالا</button></div>'
   +'<div class="c"><h4>نام شما روی نقشه</h4><div class="m">درخت‌هایی که ثبت می‌کنید و موقعیت زندهٔ شما با این نام و رنگ دیده می‌شود (نام زندهٔ نقشه از دفعهٔ بعد باز کردن برنامه عوض می‌شود).</div><div class="row" style="border:0;padding:6px 0"><input id="pNm" maxlength="30"><button id="pNs">ذخیره</button></div><div id="pNc"></div></div>'
-  +'<div class="c"><h4>مدیریت دستگاه‌ها (مدیر)</h4><div id="pAd" class="m">در حال بارگذاری…</div></div></div>';
+  +'<div class="c"><h4>مدیریت دستگاه‌ها (مدیر)</h4><div id="pAd" class="m">در حال بارگذاری…</div></div>'
+  +'<div class="c"><h4>📋 گزارش فعالیت‌ها</h4><div id="pLg" class="m">در حال بارگذاری…</div></div></div>';
   document.body.append(p);
   const $p=s=>p.querySelector(s);
   const st=()=>{$p('#pSt').innerHTML='👤 '+esc(S.name)+'<br>'+esc(msg||'—')+'<br><span class="m">'+fa(SHEETS.length)+' سربرگ · '+(navigator.onLine?'آنلاین':'آفلاین')+'</span>';$p('#pNc').innerHTML='<span class="dot" style="background:'+hkOpColor(opBase())+'"></span> رنگ شما روی نقشه'};
@@ -7537,29 +7656,76 @@ function openPanel(){
     const v=$p('#pNm').value.trim();if(!v)return;LS('hk_op_name',v);st();
     try{await adm('hk_device_rename',{p_label:v})}catch(e){}
   };
+  /* ===== گزارش فعالیت‌ها (شفافیت) ===== */
+  let lgItems=[],lgMore=false,lgDevs=[];const lgF={device:'',action:''};
+  const lgDraw=()=>{
+    const b=$p('#pLg');if(!b)return;
+    b.className='';
+    const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
+    b.innerHTML='<select id="lgD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها/کاربران</option>'+lgDevs.map(d=>'<option value="'+esc(d.device_id)+'"'+(d.device_id===lgF.device?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
+     +'<select id="lgA" style="'+fs+'"><option value="">همهٔ اقدام‌ها</option>'+Object.keys(ACT).map(k=>'<option value="'+k+'"'+(k===lgF.action?' selected':'')+'>'+esc(ACT[k])+'</option>').join('')+'</select>'
+     +(lgItems.length?lgItems.map(it=>'<div class="row"><div><b>'+esc(it.device_label||'دستگاه')+'</b> · '+esc(ACT[it.action]||it.action)+'<small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(it.t||it.created_at)+'</small></div></div>').join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
+     +(lgMore?'<button id="lgM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')
+     +'<button id="lgR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
+    $p('#lgD').onchange=e=>{lgF.device=e.target.value;lgLoad(false)};
+    $p('#lgA').onchange=e=>{lgF.action=e.target.value;lgLoad(false)};
+    $p('#lgR').onclick=()=>lgLoad(false);
+    const m=$p('#lgM');if(m)m.onclick=()=>{m.disabled=true;lgLoad(true)};
+  };
+  const lgLoad=async(more)=>{
+    const b=$p('#pLg');if(!b)return;
+    try{
+      const ex={p_limit:40};
+      if(lgF.device)ex.p_device=lgF.device;
+      if(lgF.action)ex.p_action=lgF.action;
+      if(more&&lgItems.length)ex.p_before=lgItems[lgItems.length-1].created_at;
+      const j=await adm('hk_admin_activity',ex);
+      lgItems=more?lgItems.concat(j.items||[]):(j.items||[]);lgMore=!!j.more;if(j.devices)lgDevs=j.devices;
+      lgDraw();
+    }catch(e){
+      b.className='m';
+      b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'جدول و توابع گزارش فعالیت روی سرور نصب نیستند (فایل hk_activity_log.sql را در SQL Editor اجرا کنید).':(ADM_ERR[e.code]||e.message||'خطا');
+    }
+  };
   const load=async()=>{
     const box=$p('#pAd');
     try{
       const j=await adm('hk_admin_list');const me=getDeviceCreds().device_id;
       const rq=(j.requests||[]).filter(r=>r.status==='pending'),ss=j.sessions||[];
       box.innerHTML='<b>درخواست‌های در انتظار ('+fa(rq.length)+')</b>'
-       +(rq.map(r=>'<div class="row"><div>'+esc(r.label||'دستگاه')+'<small>'+esc((r.device_id||'').slice(0,10))+'…</small></div><div class="bt"><button data-a="ok" data-d="'+esc(r.device_id)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(r.device_id)+'">رد</button></div></div>').join('')||'<div class="m">درخواستی نیست.</div>')
+       +(rq.map(r=>'<div class="row"><div>'+esc(r.label||'دستگاه')+'<small>'+esc((r.device_id||'').slice(0,10))+'…</small></div><div class="bt"><button data-a="ok" data-l="'+esc(r.label||'دستگاه')+'" data-d="'+esc(r.device_id)+'">تأیید</button><button class="x" data-a="no" data-l="'+esc(r.label||'دستگاه')+'" data-d="'+esc(r.device_id)+'">رد</button></div></div>').join('')||'<div class="m">درخواستی نیست.</div>')
        +'<b style="display:block;margin-top:12px">دستگاه‌های واردشده ('+fa(ss.length)+')</b>'
        +ss.map(s=>'<div class="row"><div>'+esc(s.label||'دستگاه')+(s.device_id===me?' (این دستگاه)':'')+(s.is_admin?' 👑':'')+'<small>آخرین فعالیت: '+fdt(s.last_seen)+(s.revoked_at?' · قطع‌شده':'')+'</small></div>'
-         +((!s.revoked_at&&s.device_id!==me)?'<div class="bt"><button class="x" data-a="rv" data-d="'+esc(s.device_id)+'">قطع دسترسی</button></div>':'')+'</div>').join('')
+         +'<div class="bt">'+((!s.revoked_at&&s.device_id!==me)?'<button class="x" data-a="rv" data-l="'+esc(s.label||'دستگاه')+'" data-d="'+esc(s.device_id)+'">قطع دسترسی</button>':'')+((s.device_id!==me&&!s.is_admin)?'<button class="x" data-a="fg" data-live="'+(s.revoked_at?'0':'1')+'" data-l="'+esc(s.label||'دستگاه')+'" data-d="'+esc(s.device_id)+'">حذف از لیست</button>':'')+'</div></div>').join('')
+       +(ss.some(s=>s.revoked_at)?'<button class="x" data-a="fgall" style="width:100%;margin-top:8px">🧹 حذف همهٔ دستگاه‌های قطع‌شده از لیست</button>':'')
        +'<b style="display:block;margin-top:12px">تغییر کد مدیر</b><input id="pC0" type="password" placeholder="کد فعلی" autocomplete="off" style="margin-top:6px"><input id="pC1" type="password" placeholder="کد جدید (حداقل ۶ نویسه)" autocomplete="off" style="margin-top:6px"><button id="pCs" style="width:100%;margin-top:6px">ذخیرهٔ کد جدید</button><div class="pm" id="pMs"></div>';
       const ms=(t,e)=>{const m=$p('#pMs');m.textContent=t;m.className='pm'+(e?' er':'')};
       box.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
-        b.disabled=true;const a=b.dataset.a;
-        try{await adm(a==='rv'?'hk_admin_revoke':'hk_admin_decide',a==='rv'?{p_target:b.dataset.d}:{p_target:b.dataset.d,p_approve:a==='ok'});await load()}
+        const a=b.dataset.a,lb=b.dataset.l||'دستگاه';
+        if(a==='fg'&&!confirm('«'+lb+'» از فهرست حذف شود؟'+(b.dataset.live==='1'?'\nاین دستگاه هنوز فعال است؛ حذف آن، دسترسی‌اش را هم قطع می‌کند.':'')))return;
+        if(a==='fgall'&&!confirm('همهٔ دستگاه‌های قطع‌شده از فهرست حذف شوند؟'))return;
+        b.disabled=true;
+        try{
+          if(a==='fg'||a==='fgall'){
+            const r=await adm('hk_admin_forget_device',a==='fg'?{p_target:b.dataset.d}:{p_revoked_only:true});
+            HKA.log('admin_forget',a==='fg'?'حذف «'+lb+'» از فهرست دستگاه‌ها':'حذف '+fa((r&&r.deleted)||0)+' دستگاه قطع‌شده از فهرست',null);
+          }else{
+            await adm(a==='rv'?'hk_admin_revoke':'hk_admin_decide',a==='rv'?{p_target:b.dataset.d}:{p_target:b.dataset.d,p_approve:a==='ok'});
+            HKA.log(a==='rv'?'admin_revoke':(a==='ok'?'admin_approve':'admin_reject'),(a==='rv'?'قطع دسترسی «':(a==='ok'?'تأیید «':'ردّ «'))+lb+'»',null);
+          }
+          await load();
+          try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}
+        }
         catch(e){ms(ADM_ERR[e.code]||e.message,1);b.disabled=false}
       });
       $p('#pCs').onclick=async()=>{
-        try{await adm('hk_admin_set_code',{p_old:$p('#pC0').value,p_new:$p('#pC1').value});window.__hkAC=$p('#pC1').value;$p('#pC0').value=$p('#pC1').value='';ms('✓ کد مدیر تغییر کرد.')}
+        try{await adm('hk_admin_set_code',{p_old:$p('#pC0').value,p_new:$p('#pC1').value});window.__hkAC=$p('#pC1').value;$p('#pC0').value=$p('#pC1').value='';ms('✓ کد مدیر تغییر کرد.');HKA.log('admin_code','تغییر کد مدیر',null)}
         catch(e){ms(ADM_ERR[e.code]||e.message,1)}
       };
+      lgLoad(false);
     }catch(e){
       const cd=e.code||'';
+      try{const _l=$p('#pLg');if(_l){_l.className='m';_l.textContent='پس از ورود مدیر نمایش داده می‌شود.'}}catch(_){}
       if(/NOT_ADMIN|WRONG_ADMIN_CODE|ADMIN_CODE_LOCKED|ADMIN_NOT_CONFIGURED/.test(cd)){
         window.__hkAC=null;
         const er=cd==='WRONG_ADMIN_CODE'?ADM_ERR.WRONG_ADMIN_CODE:cd==='ADMIN_CODE_LOCKED'?'به‌خاطر تلاش‌های ناموفق، کد موقتاً قفل شد (حدود ۱۵ دقیقه).':cd==='ADMIN_NOT_CONFIGURED'?'کد مدیر برای این حساب تنظیم نشده است.':'';
@@ -7722,11 +7888,13 @@ async function sync(q){
     pendBase.forEach((b,u)=>{const x=SHEETS.find(z=>z.uid===u); if(x){x.bk=b; x.rua=pendRua.get(u)||0;}});
     if(!SHEETS.some(s=>s.id===activeId))activeId=SHEETS[0].id;
     LS('sheets',JSON.stringify(SHEETS));LS('sbu',S.uid);LS('sbk',JSON.stringify(SHEETS.map(s=>s.uid).filter(Boolean)));
+    try{HKA.rebase(false)}catch(e){}
     if(chg){
       if(hadActive){ if(activeTouched)softReload(); else renderTabs(); }
       else switchSheet(activeId,true);
     }
     msg='همگام شد ✓ '+new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
+    try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}
     try{window.HKX&&HKX.soon()}catch(e){}
     return true;
   }catch(e){msg='⚠️ '+fe(e);return false}
@@ -7825,7 +7993,7 @@ function login(){
     try{
       const j=await api(su?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email:em(u),password:p});
       if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
-      setS(j,u);o.remove();msg='';ui();await runDeviceGate();
+      setS(j,u);o.remove();msg='';ui();await runDeviceGate();try{HKA.log('login','ورود به حساب «'+u+'»',null)}catch(e){}
     }catch(e){er.textContent=fe(e)}
   };
   o.querySelector('#aL').onclick=()=>go(false);
@@ -7837,6 +8005,7 @@ async function logout(){
   const ok=await sync();
   try{window.hkLiveStop&&window.hkLiveStop()}catch(e){}
   if(!confirm(ok?'خروج؟':'تغییرات همگام‌نشده فقط روی همین دستگاه می‌مانند و با ورود دوباره برمی‌گردند. خروج؟'))return;
+  try{HKA.log('logout','خروج از حساب',null);await window.hkLogFlush()}catch(e){}
   try{saveActive()}catch(e){}
   window.__hkFreeze=true; // پس از جابه‌جایی داده‌ها، رویدادهای پایان صفحه نباید دادهٔ این حساب را دوباره بنویسند
   S=null;LS('sbs',null);LS('sosActive',null);
