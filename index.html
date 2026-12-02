@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-9">
+<meta name="app-build" content="2026-12-03-10">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5476,7 +5476,7 @@ function render(){
     o.append(g);
     bindDbhDrag(g, o);
     // خط آبی پای کنده روی عکس ثابت
-    const baseY = (typeof liveBaseY==='number') ? liveBaseY : 0.88;
+    const baseY = (typeof window.liveBaseY==='number') ? window.liveBaseY : 0.88;
     const b=document.createElement('div');
     b.className='base-line';
     b.id='photoBaseGuide';
@@ -5487,62 +5487,46 @@ function render(){
     btn.textContent='تنظیم خودکار ۱٫۳';
     btn.addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
-      liveBaseY=baseY;
-      // موقعیت فعلی خط آبی
-      const el=document.getElementById('photoBaseGuide');
+      var el=document.getElementById('photoBaseGuide');
       if(el){
-        const top=parseFloat(el.style.top);
-        if(!isNaN(top)) liveBaseY=top/100;
+        var top=parseFloat(el.style.top);
+        if(!isNaN(top)) window.liveBaseY=top/100;
       }
-      if(typeof window.autoSetDbhFromBase==='function') window.autoSetDbhFromBase();
-      else if(typeof autoSetDbhFromBase==='function') autoSetDbhFromBase();
-      render();
-      compute();
+      if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
+      try{ compute(); }catch(err){}
     });
     b.appendChild(btn);
-    // کشیدن خط آبی روی عکس
+    // کشیدن خط آبی روی عکس — خط زرد هم‌زمان روی ۱٫۳۰ متر قفل می‌شود
     (function(el){
-      let dragging=false;
+      var dragging=false;
+      function place(clientY){
+        var r=o.getBoundingClientRect();
+        var y=(clientY-r.top)/Math.max(1,r.height);
+        y=Math.max(0.50, Math.min(0.96, y));
+        window.liveBaseY=y;
+        el.style.top=(y*100)+'%';
+        if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
+      }
       el.addEventListener('pointerdown', function(e){
         if(e.target && e.target.closest && e.target.closest('.base-auto-btn')) return;
         dragging=true;
         try{ el.setPointerCapture(e.pointerId); }catch(x){}
-        const r=o.getBoundingClientRect();
-        let y=(e.clientY-r.top)/Math.max(1,r.height);
-        y=Math.max(0.50, Math.min(0.96, y));
-        liveBaseY=y;
-        window.liveBaseY=y;
-        el.style.top=(y*100)+'%';
-        if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
-        try{
-          document.querySelectorAll('#ov .dbh-guide').forEach(function(g){ g.style.top=(dbhY*100)+'%'; });
-          document.querySelectorAll('#ov .edge-cross').forEach(function(c){ c.style.top=(dbhY*100)+'%'; });
-        }catch(err){}
+        place(e.clientY);
         e.preventDefault(); e.stopPropagation();
       });
       el.addEventListener('pointermove', function(e){
         if(!dragging) return;
-        const r=o.getBoundingClientRect();
-        let y=(e.clientY-r.top)/Math.max(1,r.height);
-        y=Math.max(0.50, Math.min(0.96, y));
-        liveBaseY=y;
-        window.liveBaseY=y;
-        el.style.top=(y*100)+'%';
-        // قفل خط زرد روی ۱٫۳۰ متر نسبت به پای کنده
-        if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
-        else if(typeof window.autoSetDbhFromBase==='function'){ /* fallback */ }
-        try{
-          document.querySelectorAll('#ov .dbh-guide').forEach(function(g){ g.style.top=(dbhY*100)+'%'; });
-          document.querySelectorAll('#ov .edge-cross').forEach(function(c){ c.style.top=(dbhY*100)+'%'; });
-        }catch(err){}
+        place(e.clientY);
         e.preventDefault(); e.stopPropagation();
       });
       el.addEventListener('pointerup', function(e){
         if(!dragging) return;
         dragging=false;
         try{ el.releasePointerCapture(e.pointerId); }catch(x){}
+        try{ compute(); }catch(err){}
         e.preventDefault(); e.stopPropagation();
       });
+      el.addEventListener('pointercancel', function(){ dragging=false; });
     })(b);
     o.append(b);
   }
@@ -5846,9 +5830,9 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    return 2;
  }
  window.autoSetDbhFromBase = function autoSetDbhFromBase(){
-   liveBaseY = window.liveBaseY = (typeof liveBaseY==='number'?liveBaseY:0.88);
+   if(typeof window.liveBaseY!=='number') window.liveBaseY=0.88;
    if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
-   applyLivePositions();
+   try{ applyLivePositions(); }catch(e){}
    try{
      document.querySelectorAll('#ov .dbh-guide').forEach(function(el){ el.style.top=(dbhY*100)+'%'; });
      document.querySelectorAll('#ov .edge-cross').forEach(function(el){ el.style.top=(dbhY*100)+'%'; });
@@ -5923,7 +5907,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if (!(frameH > 0.3)) frameH = 0.3;
    var frac = 1.3 / frameH;
    if (frac > 0.7) frac = 0.7;
-   var base = (typeof liveBaseY === 'number') ? liveBaseY : (window.liveBaseY || 0.88);
+   var base = (typeof window.liveBaseY === 'number') ? window.liveBaseY : 0.88;
    var y = base - frac;
    if (y < 0.08) y = 0.08;
    if (y > base - 0.03) y = Math.max(0.08, base - 0.03);
@@ -5932,6 +5916,10 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    try {
      var g = document.getElementById('liveDbhGuide');
      if (g) g.style.top = (y * 100) + '%';
+   } catch (e) {}
+   try {
+     document.querySelectorAll('#ov .dbh-guide').forEach(function(g){ g.style.top = (y * 100) + '%'; });
+     document.querySelectorAll('#ov .edge-cross').forEach(function(c){ c.style.top = (y * 100) + '%'; });
    } catch (e) {}
  }
  function liveMoveTo(cx, cy){
