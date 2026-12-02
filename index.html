@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
+<meta name="app-build" content="2026-12-02-1">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1021,7 +1022,10 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div class="hint">برای ورود به حساب اصلی، این دستگاه باید توسط مدیر تأیید شود یا کد مدیر وارد شود. تا قبل از تأیید، برنامه قفل می‌ماند.</div>
     <div id="dgStatus" class="okLine"></div>
     <div id="dgErr" class="err"></div>
-    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">کد مدیر</label>
+    <div style="background:rgba(47,107,60,.12);border:1px solid var(--ac);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.8;text-align:right">① ابتدا نام خود را وارد کنید تا مدیر شما را با همین نام ببیند و تأیید کند.</div>
+    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">نام شما</label>
+    <input id="dgName" type="text" autocomplete="name" maxlength="40" placeholder="مثلاً: علی احمدی" style="direction:rtl;text-align:right;letter-spacing:0;font-size:15px;font-weight:400;margin-bottom:10px">
+    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">کد مدیر (فقط برای مدیر)</label>
     <input id="dgCode" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="کد مدیر (حروف و عدد)" maxlength="128">
     <button type="button" id="dgAuthCode">ورود با کد مدیر</button>
     <button type="button" id="dgRequest" class="o">درخواست تأیید از مدیر</button>
@@ -7427,6 +7431,7 @@ function showDeviceGate(show){
     const meta=document.getElementById('dgDevMeta');
     const d=getDeviceCreds();
     if(meta) meta.textContent='شناسه دستگاه: '+d.device_id.slice(0,18)+'…';
+    try{const ni=document.getElementById('dgName');if(ni&&!ni.value)ni.value=LS('hk_op_name')||''}catch(e){}
   }else{
     g.classList.remove('show'); g.setAttribute('aria-hidden','true');
   }
@@ -7544,6 +7549,17 @@ async function runDeviceGate(){
     return false;
   }
 }
+function dgSaveName(){
+  const ni=document.getElementById('dgName');
+  const v=((ni&&ni.value)||'').trim().replace(/\s+/g,' ');
+  if(v.length<2){
+    dgMsg('','ابتدا نام خود را وارد کنید (حداقل ۲ حرف) تا مدیر شما را با همین نام ببیند.');
+    try{ni&&ni.focus()}catch(e){}
+    return false;
+  }
+  LS('hk_op_name',v.slice(0,40));
+  return true;
+}
 function bindDeviceGateUI(){
   const codeBtn=document.getElementById('dgAuthCode');
   const reqBtn=document.getElementById('dgRequest');
@@ -7551,6 +7567,7 @@ function bindDeviceGateUI(){
   const outBtn=document.getElementById('dgLogout');
   const codeIn=document.getElementById('dgCode');
   if(codeBtn) codeBtn.onclick=async()=>{
+    if(!dgSaveName())return;
     const code=(codeIn&&codeIn.value||'').trim();
     if(!code){ dgMsg('','کد مدیر را وارد کنید.'); return; }
     codeBtn.disabled=true; dgMsg('در حال بررسی کد…','');
@@ -7565,6 +7582,7 @@ function bindDeviceGateUI(){
     }finally{ codeBtn.disabled=false; }
   };
   if(reqBtn) reqBtn.onclick=async()=>{
+    if(!dgSaveName())return;
     reqBtn.disabled=true; dgMsg('در حال ارسال درخواست…','');
     try{
       await requestDeviceApproval();
@@ -10861,26 +10879,36 @@ renderModeBar();render();fit();grow();
   if('serviceWorker' in navigator){
     addEventListener('load',()=>{navigator.serviceWorker.register('Sw.js').then(function(reg){try{reg.update()}catch(e){}}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});});
   }
-  let base=null,shown=false;
+  let shown=false;
+  const myBuild=()=>{const m=document.querySelector('meta[name="app-build"]');return m?m.content:''};
   function showBar(){
     const b=document.createElement('div');
     b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:10000;background:#2f6b3c;color:#fff;padding:10px 12px;text-align:center;font-size:13px;cursor:pointer';
     b.innerHTML='🔄 نسخهٔ جدید برنامه آماده است — <u>به‌روزرسانی</u>';
-    b.onclick=()=>location.reload();document.body.append(b);
+    b.onclick=async()=>{
+      b.textContent='در حال به‌روزرسانی…';
+      try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
+      location.reload();
+    };
+    document.body.append(b);
   }
+  /* فقط وقتی نوار می‌آید که «شمارهٔ نسخه» داخل فایل روی سرور با نسخهٔ در حال اجرا فرق کند.
+     فقط ۴ کیلوبایت ابتدای فایل خوانده می‌شود (Range)؛ اگر سرور Range نداد، کل فایل را می‌خواند. */
   async function chk(){
     if(shown||!navigator.onLine)return;
+    const mine=myBuild();if(!mine)return;
     try{
-      const r=await fetch(location.href.split('#')[0],{method:'HEAD',cache:'no-store'});
-      const v=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||'');
-      if(v==='|')return;
-      if(base===null){base=v;return}
-      if(v!==base){shown=true;showBar()}
+      const r=await fetch(location.href.split('#')[0],{cache:'no-store',headers:{Range:'bytes=0-4095'}});
+      if(!r.ok)return;
+      const t=(await r.text()).slice(0,6000);
+      const m=t.match(/<meta\s+name="app-build"\s+content="([^"]*)"/);
+      if(!m)return;
+      if(m[1]&&m[1]!==mine){shown=true;showBar()}
     }catch(e){}
   }
-  addEventListener('load',chk);
+  addEventListener('load',()=>setTimeout(chk,4000));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
-  setInterval(chk,300000);
+  setInterval(chk,600000);
 })();
 </script>
 
