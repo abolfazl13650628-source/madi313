@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-2">
+<meta name="app-build" content="2026-12-03-5">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -378,12 +378,12 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 .edge-line .edge-hit{display:none!important}
 .edge-cross{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ff4d4d;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none;z-index:8}
 /* خطوط لبه در دوربین زنده — بدون دایره بزرگ */
-.live-edge{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;pointer-events:auto!important;z-index:12;touch-action:none;cursor:ew-resize}
-.live-edge::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:0;border-left:3px dashed #ffd400;box-shadow:0 0 0 1px rgba(0,0,0,.55);transform:translateX(-50%);pointer-events:none}
+.live-edge{position:absolute;top:0;bottom:0;width:48px;margin-left:-24px;pointer-events:auto!important;z-index:40!important;touch-action:none;cursor:ew-resize;display:block!important}
+.live-edge::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(to bottom,#ffd400 0 8px,transparent 8px 14px);box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
 .live-edge .edge-hit{display:none!important}
 /* خط آبی پای کنده */
-.live-base{position:absolute;left:0;right:0;height:48px;margin-top:-24px;pointer-events:auto!important;z-index:14;touch-action:none;cursor:ns-resize}
-.live-base::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:3px solid #2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translateY(-50%);pointer-events:none}
+.live-base{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:block!important}
+.live-base::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
 /* همان استایل برای عکس ثابت */
 .base-line{position:absolute;left:0;right:0;height:48px;margin-top:-24px;pointer-events:auto;z-index:9;touch-action:none;cursor:ns-resize}
 .base-line::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:3px solid #2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translateY(-50%);pointer-events:none}
@@ -405,6 +405,9 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
   -webkit-user-select:none;user-select:none;touch-action:manipulation;
 }
 .live-base-btn:active{transform:translate(-50%,-50%) scale(.96);filter:brightness(.95)}
+.live-edge-bar{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:repeating-linear-gradient(to bottom,#ffd400 0 7px,rgba 7px 12px);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none}
+.live-base-bar{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+
 #liveCamOverlay{pointer-events:auto!important}
 #liveCamOverlay .dbh-guide,
 #liveCamOverlay .live-edge,
@@ -1263,14 +1266,15 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <button type="button" id="liveCamClose">بستن</button>
   </div>
   <div id="liveCamStage">
-    <video id="liveCamVideo" playsinline webkit-playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;background:#111"></video>
-    <div id="liveCamOverlay">
-      <div class="live-edge" id="liveEdgeL" style="left:35%"></div>
-      <div class="live-edge" id="liveEdgeR" style="left:65%"></div>
+    <video id="liveCamVideo" playsinline webkit-playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:1;pointer-events:none"></video>
+    <div id="liveCamOverlay" style="position:absolute;inset:0;z-index:30;pointer-events:auto">
+      <div class="live-edge" id="liveEdgeL" style="left:35%;display:block;z-index:40"><i class="live-edge-bar"></i></div>
+      <div class="live-edge" id="liveEdgeR" style="left:65%;display:block;z-index:40"><i class="live-edge-bar"></i></div>
       <div class="dbh-guide" id="liveDbhGuide" style="top:50%">
         <button type="button" class="dbh-handle" id="liveCamShotHandle" aria-label="گرفتن عکس">📷</button>
       </div>
-      <div class="live-base" id="liveBaseGuide" style="top:88%">
+      <div class="live-base" id="liveBaseGuide" style="top:88%;display:block;z-index:45">
+        <i class="live-base-bar"></i>
         <button type="button" class="live-base-btn" id="liveBaseAutoBtn">تنظیم خودکار ۱٫۳</button>
       </div>
     </div>
@@ -5511,7 +5515,13 @@ function render(){
         let y=(e.clientY-r.top)/Math.max(1,r.height);
         y=Math.max(0.50, Math.min(0.96, y));
         liveBaseY=y;
+        window.liveBaseY=y;
         el.style.top=(y*100)+'%';
+        if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
+        try{
+          document.querySelectorAll('#ov .dbh-guide').forEach(function(g){ g.style.top=(dbhY*100)+'%'; });
+          document.querySelectorAll('#ov .edge-cross').forEach(function(c){ c.style.top=(dbhY*100)+'%'; });
+        }catch(err){}
         e.preventDefault(); e.stopPropagation();
       });
       el.addEventListener('pointermove', function(e){
@@ -5520,7 +5530,15 @@ function render(){
         let y=(e.clientY-r.top)/Math.max(1,r.height);
         y=Math.max(0.50, Math.min(0.96, y));
         liveBaseY=y;
+        window.liveBaseY=y;
         el.style.top=(y*100)+'%';
+        // قفل خط زرد روی ۱٫۳۰ متر نسبت به پای کنده
+        if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
+        else if(typeof window.autoSetDbhFromBase==='function'){ /* fallback */ }
+        try{
+          document.querySelectorAll('#ov .dbh-guide').forEach(function(g){ g.style.top=(dbhY*100)+'%'; });
+          document.querySelectorAll('#ov .edge-cross').forEach(function(c){ c.style.top=(dbhY*100)+'%'; });
+        }catch(err){}
         e.preventDefault(); e.stopPropagation();
       });
       el.addEventListener('pointerup', function(e){
@@ -5838,8 +5856,11 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  try{ const dp=document.getElementById('distPrompt'); if(dp && dp.parentElement!==document.body) document.body.appendChild(dp); }catch(e){}
  let liveStream=null, liveBusy=false;
  let liveEdgeX={L:0.35,R:0.65};
- window.liveBaseY=window.liveBaseY||0.88; var liveBaseY=window.liveBaseY;
- let liveDrag=null; // 'L' | 'R' | 'Y' | 'B'
+
+ let liveEdgeX={L:0.35,R:0.65};
+ window.liveBaseY = (typeof window.liveBaseY==='number') ? window.liveBaseY : 0.88;
+ let liveBaseY = window.liveBaseY;
+ let liveDrag = null;
  function syncLiveEdgeHits(){}
  function getLiveDistanceM(){
    try{
@@ -5854,6 +5875,70 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    return 2;
  }
  window.autoSetDbhFromBase = function autoSetDbhFromBase(){
+   liveBaseY = window.liveBaseY = (typeof liveBaseY==='number'?liveBaseY:0.88);
+   if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
+   applyLivePositions();
+   try{
+     document.querySelectorAll('#ov .dbh-guide').forEach(function(el){ el.style.top=(dbhY*100)+'%'; });
+     document.querySelectorAll('#ov .edge-cross').forEach(function(el){ el.style.top=(dbhY*100)+'%'; });
+   }catch(e){}
+   try{ liveSetStatus('خط زرد روی ۱٫۳۰ متر قفل شد', true); setTimeout(function(){ liveSetStatus('',false); },1600); }catch(e){}
+ };
+ function applyLivePositions(){
+   const l=document.getElementById('liveEdgeL');
+   const r=document.getElementById('liveEdgeR');
+   const g=document.getElementById('liveDbhGuide');
+   const b=document.getElementById('liveBaseGuide');
+   if(l){ l.style.left=(liveEdgeX.L*100)+'%'; l.style.display='block'; }
+   if(r){ r.style.left=(liveEdgeX.R*100)+'%'; r.style.display='block'; }
+   if(g){ g.style.top=(dbhY*100)+'%'; g.style.display='block'; }
+   if(b){ b.style.top=(liveBaseY*100)+'%'; b.style.display='block'; window.liveBaseY=liveBaseY; }
+ }
+ function liveClientXY(e){
+   if(e.touches && e.touches[0]) return {x:e.touches[0].clientX, y:e.touches[0].clientY};
+   if(e.changedTouches && e.changedTouches[0]) return {x:e.changedTouches[0].clientX, y:e.changedTouches[0].clientY};
+   if(e.clientX!=null) return {x:e.clientX, y:e.clientY};
+   return null;
+ }
+ function liveNorm(cx, cy){
+   const stage=document.getElementById('liveCamStage');
+   if(!stage) return null;
+   const r=stage.getBoundingClientRect();
+   if(r.width<4||r.height<4) return null;
+   return {
+     x: Math.max(0, Math.min(1, (cx-r.left)/r.width)),
+     y: Math.max(0, Math.min(1, (cy-r.top)/r.height)),
+     r: r
+   };
+ }
+ function livePick(cx, cy){
+   // دکمه عکس؟
+   const shot=document.getElementById('liveCamShotHandle');
+   if(shot){
+     const s=shot.getBoundingClientRect();
+     if(cx>=s.left&&cx<=s.right&&cy>=s.top&&cy<=s.bottom) return 'shot';
+   }
+   // دکمه تنظیم خودکار؟
+   const btn=document.getElementById('liveBaseAutoBtn');
+   if(btn){
+     const s=btn.getBoundingClientRect();
+     if(cx>=s.left&&cx<=s.right&&cy>=s.top&&cy<=s.bottom) return 'auto';
+   }
+   const p=liveNorm(cx,cy); if(!p) return null;
+   // فقط نزدیک خود خط — نه هر جای صفحه
+   // خطوط عمودی: حدود ±3.5٪ عرض (تقریباً روی همان خط)
+   // خط زرد/آبی افقی: حدود ±4٪ ارتفاع
+   const candidates=[];
+   candidates.push({k:'L', d:Math.abs(p.x-liveEdgeX.L), ok:Math.abs(p.x-liveEdgeX.L)<0.035});
+   candidates.push({k:'R', d:Math.abs(p.x-liveEdgeX.R), ok:Math.abs(p.x-liveEdgeX.R)<0.035});
+   candidates.push({k:'Y', d:Math.abs(p.y-dbhY), ok:Math.abs(p.y-dbhY)<0.04});
+   candidates.push({k:'B', d:Math.abs(p.y-liveBaseY), ok:Math.abs(p.y-liveBaseY)<0.045});
+   let best=null;
+   candidates.forEach(function(c){ if(c.ok && (!best||c.d<best.d)) best=c; });
+   return best?best.k:null;
+ }
+ window.lockYellowFromBlue = function lockYellowFromBlue(){
+   // خط زرد = ۱٫۳۰ متر بالای خط آبی، بر اساس فاصله ورودی
    const D=getLiveDistanceM();
    const vFOV=58*Math.PI/180;
    const frameH=2*D*Math.tan(vFOV/2);
@@ -5861,138 +5946,118 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const frac=1.3/frameH;
    let y=liveBaseY - frac;
    y=Math.max(0.08, Math.min(0.92, y));
+   // اگر ۱٫۳۰ متر از کادر بیرون بزند، همان حد مجاز
+   if(y >= liveBaseY) y = Math.max(0.08, liveBaseY - 0.02);
    dbhY=y;
    saveDbhY();
-   window.liveBaseY=liveBaseY;
-   const g=document.getElementById('liveDbhGuide');
-   if(g) g.style.top=(y*100)+'%';
-   // روی عکس ثابت هم
-   try{
-     document.querySelectorAll('#ov .dbh-guide').forEach(function(el){ el.style.top=(y*100)+'%'; });
-     document.querySelectorAll('#ov .edge-cross').forEach(function(el){ el.style.top=(y*100)+'%'; });
-   }catch(e){}
-   if(typeof liveSetStatus==='function'){
-     liveSetStatus('خط زرد روی ارتفاع ۱٫۳۰ متر از پای کنده قفل شد', true);
-     setTimeout(function(){ liveSetStatus('', false); }, 1800);
-   }
  }
- function applyLivePositions(){
-   const l=document.getElementById('liveEdgeL');
-   const r=document.getElementById('liveEdgeR');
-   const g=document.getElementById('liveDbhGuide');
-   const b=document.getElementById('liveBaseGuide');
-   if(l) l.style.left=(liveEdgeX.L*100)+'%';
-   if(r) r.style.left=(liveEdgeX.R*100)+'%';
-   if(g) g.style.top=(dbhY*100)+'%';
-   if(b) b.style.top=(liveBaseY*100)+'%';
- }
- function liveHitTest(clientX, clientY){
-   const stage=document.getElementById('liveCamStage');
-   if(!stage) return null;
-   const rect=stage.getBoundingClientRect();
-   if(rect.width<2||rect.height<2) return null;
-   const x=(clientX-rect.left)/rect.width;
-   const y=(clientY-rect.top)/rect.height;
-   // دکمه تنظیم خودکار؟
-   const btn=document.getElementById('liveBaseAutoBtn');
-   if(btn){
-     const br=btn.getBoundingClientRect();
-     if(clientX>=br.left && clientX<=br.right && clientY>=br.top && clientY<=br.bottom) return {type:'auto'};
-   }
-   // دکمه عکس وسط خط زرد؟
-   const shot=document.getElementById('liveCamShotHandle');
-   if(shot){
-     const sr=shot.getBoundingClientRect();
-     if(clientX>=sr.left && clientX<=sr.right && clientY>=sr.top && clientY<=sr.bottom) return {type:'shot'};
-   }
-   // نزدیک‌ترین کنترل
-   const dxL=Math.abs(x-liveEdgeX.L);
-   const dxR=Math.abs(x-liveEdgeX.R);
-   const dyY=Math.abs(y-dbhY);
-   const dyB=Math.abs(y-liveBaseY);
-   // آستانه برحسب نسبت تصویر (~۳٪ عرض/ارتفاع یا حداقل لمس)
-   const thrX=0.06, thrY=0.05;
-   let best=null, bestScore=1e9;
-   if(dxL<thrX){ const s=dxL; if(s<bestScore){ bestScore=s; best={type:'L', x:x, y:y}; } }
-   if(dxR<thrX){ const s=dxR; if(s<bestScore){ bestScore=s; best={type:'R', x:x, y:y}; } }
-   if(dyY<thrY){ const s=dyY; if(s<bestScore){ bestScore=s; best={type:'Y', x:x, y:y}; } }
-   if(dyB<thrY){ const s=dyB; if(s<bestScore){ bestScore=s; best={type:'B', x:x, y:y}; } }
-   return best;
- }
- function liveApplyDrag(clientX, clientY){
-   const stage=document.getElementById('liveCamStage');
-   if(!stage||!liveDrag) return;
-   const rect=stage.getBoundingClientRect();
-   let x=(clientX-rect.left)/Math.max(1,rect.width);
-   let y=(clientY-rect.top)/Math.max(1,rect.height);
-   x=Math.max(0.02, Math.min(0.98, x));
-   y=Math.max(0.05, Math.min(0.97, y));
+ function liveMoveTo(cx, cy){
+   const p=liveNorm(cx,cy); if(!p||!liveDrag) return;
    if(liveDrag==='L'){
-     x=Math.min(x, liveEdgeX.R-0.02);
-     liveEdgeX.L=x;
+     liveEdgeX.L=Math.max(0.02, Math.min(liveEdgeX.R-0.02, p.x));
    } else if(liveDrag==='R'){
-     x=Math.max(x, liveEdgeX.L+0.02);
-     liveEdgeX.R=x;
+     liveEdgeX.R=Math.min(0.98, Math.max(liveEdgeX.L+0.02, p.x));
    } else if(liveDrag==='Y'){
-     dbhY=Math.max(0.08, Math.min(0.92, y));
+     // جابه‌جایی دستی خط زرد (قفل آبی را باز می‌کند تا کاربر آزاد باشد)
+     dbhY=Math.max(0.08, Math.min(0.92, p.y));
      saveDbhY();
    } else if(liveDrag==='B'){
-     liveBaseY=Math.max(0.50, Math.min(0.96, y));
+     liveBaseY=Math.max(0.50, Math.min(0.96, p.y));
      window.liveBaseY=liveBaseY;
+     // با حرکت خط آبی، خط زرد خودکار روی ۱٫۳۰ متر قفل و حرکت می‌کند
+     if(typeof window.lockYellowFromBlue==='function') window.lockYellowFromBlue();
    }
    applyLivePositions();
+ }
+ function onLivePointerDown(e){
+   const pt=liveClientXY(e); if(!pt) return;
+   const which=livePick(pt.x, pt.y);
+   if(!which) return;
+   if(which==='shot') return; // دکمه عکس
+   if(which==='auto'){
+     window.autoSetDbhFromBase();
+     e.preventDefault(); e.stopPropagation();
+     return;
+   }
+   liveDrag=which;
+   liveMoveTo(pt.x, pt.y);
+   e.preventDefault(); e.stopPropagation();
+ }
+ function onLivePointerMove(e){
+   if(!liveDrag) return;
+   const pt=liveClientXY(e); if(!pt) return;
+   liveMoveTo(pt.x, pt.y);
+   e.preventDefault(); e.stopPropagation();
+ }
+ function onLivePointerUp(e){
+   if(!liveDrag) return;
+   liveDrag=null;
+   e.preventDefault(); e.stopPropagation();
  }
  function bindLiveStageDrag(){
    const stage=document.getElementById('liveCamStage');
    const overlay=document.getElementById('liveCamOverlay');
-   const target=overlay||stage;
-   if(!target || target._liveStageBound) return;
-   target._liveStageBound=true;
-   const onDown=function(e){
-     const cx=e.clientX!=null?e.clientX:(e.touches&&e.touches[0]?e.touches[0].clientX:null);
-     const cy=e.clientY!=null?e.clientY:(e.touches&&e.touches[0]?e.touches[0].clientY:null);
-     if(cx==null) return;
-     const hit=liveHitTest(cx, cy);
-     if(!hit) return;
-     if(hit.type==='auto'){ autoSetDbhFromBase(); e.preventDefault(); e.stopPropagation(); return; }
-     if(hit.type==='shot'){ return; } // بگذار bindShot کار کند
-     liveDrag=hit.type;
-     try{ target.setPointerCapture && e.pointerId!=null && target.setPointerCapture(e.pointerId); }catch(x){}
-     liveApplyDrag(cx, cy);
-     e.preventDefault(); e.stopPropagation();
-   };
-   const onMove=function(e){
-     if(!liveDrag) return;
-     const cx=e.clientX!=null?e.clientX:(e.touches&&e.touches[0]?e.touches[0].clientX:null);
-     const cy=e.clientY!=null?e.clientY:(e.touches&&e.touches[0]?e.touches[0].clientY:null);
-     if(cx==null) return;
-     liveApplyDrag(cx, cy);
-     e.preventDefault(); e.stopPropagation();
-   };
-   const onUp=function(e){
-     if(!liveDrag) return;
-     liveDrag=null;
-     try{ target.releasePointerCapture && e.pointerId!=null && target.releasePointerCapture(e.pointerId); }catch(x){}
-     e.preventDefault(); e.stopPropagation();
-   };
-   target.addEventListener('pointerdown', onDown, true);
-   target.addEventListener('pointermove', onMove, true);
-   target.addEventListener('pointerup', onUp, true);
-   target.addEventListener('pointercancel', onUp, true);
-   target.addEventListener('touchstart', onDown, {passive:false, capture:true});
-   target.addEventListener('touchmove', onMove, {passive:false, capture:true});
-   target.addEventListener('touchend', onUp, {passive:false, capture:true});
+   const cam=document.getElementById('liveCam');
+   // به همه لایه‌های مرتبط وصل شو
+   [overlay, stage, cam].forEach(function(target){
+     if(!target || target._liveDragBound) return;
+     target._liveDragBound=true;
+     target.addEventListener('pointerdown', onLivePointerDown, true);
+     target.addEventListener('pointermove', onLivePointerMove, true);
+     target.addEventListener('pointerup', onLivePointerUp, true);
+     target.addEventListener('pointercancel', onLivePointerUp, true);
+     target.addEventListener('touchstart', onLivePointerDown, {passive:false, capture:true});
+     target.addEventListener('touchmove', onLivePointerMove, {passive:false, capture:true});
+     target.addEventListener('touchend', onLivePointerUp, {passive:false, capture:true});
+   });
  }
  function initLiveEdges(){
+   // استایل اجباری برای دیده شدن
+   const l=document.getElementById('liveEdgeL');
+   const r=document.getElementById('liveEdgeR');
+   const b=document.getElementById('liveBaseGuide');
+   const o=document.getElementById('liveCamOverlay');
+   // اگر نوار بصری نبود بساز
+   [l,r].forEach(function(el){ if(el && !el.querySelector('.live-edge-bar')){ const i=document.createElement('i'); i.className='live-edge-bar'; el.appendChild(i); } });
+   if(b && !b.querySelector('.live-base-bar')){ const i=document.createElement('i'); i.className='live-base-bar'; b.insertBefore(i, b.firstChild); }
+
+   if(o){
+     o.style.pointerEvents='auto';
+     o.style.zIndex='30';
+     o.style.position='absolute';
+     o.style.inset='0';
+   }
+   [l,r].forEach(function(el){
+     if(!el) return;
+     el.style.position='absolute';
+     el.style.top='0';
+     el.style.bottom='0';
+     el.style.width='48px';
+     el.style.marginLeft='-24px';
+     el.style.zIndex='40';
+     el.style.pointerEvents='auto';
+     el.style.display='block';
+     el.style.background='transparent';
+     // خط بصری با box-shadow اگر ::before کار نکرد
+     el.style.borderLeft='0';
+     el.style.boxShadow='inset 2px 0 0 0 #ffd400';
+   });
+   if(b){
+     b.style.position='absolute';
+     b.style.left='0';
+     b.style.right='0';
+     b.style.height='52px';
+     b.style.marginTop='-26px';
+     b.style.zIndex='45';
+     b.style.pointerEvents='auto';
+     b.style.display='block';
+   }
    applyLivePositions();
    bindLiveStageDrag();
-   // دکمه تنظیم خودکار جدا
    const btn=document.getElementById('liveBaseAutoBtn');
    if(btn && !btn._autoBound){
      btn._autoBound=true;
-     const fire=function(e){ e.preventDefault(); e.stopPropagation(); autoSetDbhFromBase(); };
-     btn.addEventListener('click', fire, true);
-     btn.addEventListener('pointerup', fire, true);
+     btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); window.autoSetDbhFromBase(); }, true);
    }
  }
  function liveSetStatus(msg,show){
@@ -6152,7 +6217,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    }
    if(liveCam){ liveCam.classList.add('show'); liveCam.setAttribute('aria-hidden','false'); }
    applyLiveDbhY();
-   try{ initLiveEdges(); }catch(e){}
+   try{ initLiveEdges(); }catch(e){ console&&console.warn&&console.warn('initLiveEdges',e); }
+   setTimeout(function(){ try{ initLiveEdges(); applyLivePositions(); }catch(e){} }, 250);
    try{ document.body.style.overflow='hidden'; }catch(e){}
    liveSetStatus('در حال باز کردن دوربین…',true);
    if(liveShot) liveShot.disabled=true; var hh0=document.getElementById('liveCamShotHandle'); if(hh0) hh0.disabled=true;
