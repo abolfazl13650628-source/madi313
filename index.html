@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-02-4">
+<meta name="app-build" content="2026-12-02-5">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -381,22 +381,22 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 #liveCamOverlay .dbh-guide{height:44px;margin-top:-22px}
 #liveCamOverlay .dbh-guide .dbh-handle,
 #liveCamShotHandle{
-  position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;
+  position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;
   border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe56a 0%,#ffd400 45%,#c9a000 100%);
   border:3px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 0 0 3px rgba(47,107,60,.35);
-  display:flex;align-items:center;justify-content:center;font-size:26px;color:#1a1a1a;
-  pointer-events:auto!important;cursor:pointer;z-index:6;touch-action:manipulation;
-  padding:0;line-height:1;
+  display:flex;align-items:center;justify-content:center;font-size:28px;color:#1a1a1a;
+  pointer-events:auto!important;cursor:pointer;z-index:30;touch-action:manipulation;
+  padding:0;line-height:1;-webkit-user-select:none;user-select:none;
 }
 #liveCamShotHandle:active,
 #liveCamOverlay .dbh-guide .dbh-handle:active{transform:translate(-50%,-50%) scale(.94);filter:brightness(.95)}
 #liveCamOverlay .dbh-guide span{transform:translate(-50%,-130%)}
 #liveCamOverlay .dbh-guide small{transform:translate(-50%,120%)}
-#liveCamBar{display:none!important}
+#liveCamBar{display:flex!important}
 .dbh-guide.dragging::before{border-top-style:solid;border-top-width:3px}
-/* دوربین زنده داخل برنامه */
-#liveCam{position:fixed;inset:0;z-index:3500;background:#0a120c;color:#fff;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-#liveCam.show{display:flex}
+/* دوربین زنده — تمام‌صفحه واقعی */
+#liveCam{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;z-index:2147483000!important;background:#000;color:#fff;display:none;flex-direction:column;padding:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+#liveCam.show{display:flex!important}
 #liveCamHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(0,0,0,.55)}
 #liveCamHead b{font-size:14px;color:#ffd400}
 #liveCamClose{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:13px}
@@ -405,8 +405,8 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 #liveCamOverlay{position:absolute;inset:0;pointer-events:none;z-index:2}
 #liveCamOverlay .dbh-guide{pointer-events:auto}
 #liveCamHint{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;text-align:center;font-size:12.5px;line-height:1.75;color:#fff;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.45);border:1px solid rgba(255,212,0,.35);border-radius:12px;padding:8px 10px;pointer-events:none}
-#liveCamBar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.72)}
-#liveCamShot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:var(--ac,#2f6b3c);color:#fff;font-size:13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:0;line-height:1.2}
+#liveCamBar{flex:0 0 auto;display:flex!important;align-items:center;justify-content:center;gap:18px;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.85);z-index:40;position:relative}
+#liveCamShot{width:80px;height:80px;border-radius:50%;border:4px solid #fff;background:#2f6b3c;color:#fff;font-size:14px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:0;line-height:1.15;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #liveCamShot:active{transform:scale(.94)}
 #liveCamShot:disabled{opacity:.45}
 #liveCamStatus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(0,0,0,.72);color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;text-align:center;max-width:80%;display:none;pointer-events:none}
@@ -1232,8 +1232,8 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div id="liveCamHint">خط زرد را بالا/پایین بکشید تا روی ارتفاع سینه (≈۱٫۳۰ متر) باشد. برای گرفتن عکس، روی <b>دایره زرد وسط خط</b> بزنید.</div>
     <div id="liveCamStatus"></div>
   </div>
-  <div id="liveCamBar" class="hid">
-    <button type="button" id="liveCamShot">📸<br>عکس</button>
+  <div id="liveCamBar">
+    <button type="button" id="liveCamShot" aria-label="گرفتن عکس">📷<br><span style="font-size:12px">عکس</span></button>
   </div>
 </div>
         <div id="cameraUnifiedPreview" class="hid" style="margin:8px 0 12px;padding:8px;border:1px solid var(--bd);border-radius:12px;text-align:center">
@@ -1242,7 +1242,12 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
             <div class="m">عکس انتخاب‌شده</div>
             <button type="button" id="cameraUnifiedClear" class="o" aria-label="حذف عکس انتخاب‌شده" title="حذف عکس" style="padding:3px 10px;min-width:34px;border-radius:999px;color:#b42318;border-color:#e3a4a0;font-weight:900">×</button>
           </div>
-          <div class="m" style="margin-top:3px">حالا هر بخشی را که خواستید باز کنید.</div>
+          <div id="edgeConfirm" class="hid" style="background:rgba(47,107,60,.12);border:1px solid var(--ac);border-radius:12px;padding:12px;margin:10px 0 6px;text-align:center">
+            <div style="font-weight:800;color:var(--ac);margin-bottom:6px;line-height:1.85">دو لبهٔ درخت را موازی با ارتفاع ۱٫۳۰ متر تنظیم کنید</div>
+            <div class="m" style="margin-bottom:10px;line-height:1.85">پس از تأیید، دو خط عمودی ظاهر می‌شود. هر خط را روی لبهٔ چپ و راست تنه و روی خط زرد بگذارید.</div>
+            <button type="button" id="edgeConfirmBtn" style="width:100%;padding:14px;font-weight:800;font-size:15px">✓ تأیید — نمایش دو خط لبه</button>
+          </div>
+          <div class="m" style="margin-top:3px">پس از تنظیم لبه‌ها، قطر محاسبه می‌شود.</div>
         </div>
         <details class="c" id="cameraReviewSub"><summary>🌲 بررسی درخت</summary><div class="sec">
         <div id="cameraAiGalleryPanel" style="border:1px solid var(--bd);border-radius:18px;padding:12px;background:linear-gradient(145deg,rgba(47,107,60,.10),var(--sf))">
@@ -1276,11 +1281,6 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div class="m" style="text-align:center;margin-top:8px">ابتدا فاصله را وارد کنید، سپس از دکمهٔ دوربین بالا عکس بگیرید.</div>
       <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
       <p id="gd1" class="m"></p>
-      <div id="edgeConfirm" class="hid" style="background:rgba(47,107,60,.10);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0;text-align:center">
-        <div style="font-weight:700;color:var(--ac);margin-bottom:6px;line-height:1.8">دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر مشخص کنید</div>
-        <div class="m" style="margin-bottom:10px;line-height:1.8">پس از تأیید، دو خط عمودی ظاهر می‌شود؛ هر خط را روی لبهٔ چپ و راست تنه در همان ارتفاع تنظیم کنید.</div>
-        <button type="button" id="edgeConfirmBtn" style="width:100%;padding:12px;font-weight:800">✓ تأیید و نمایش خطوط لبه</button>
-      </div>
       <div id="photoArea" class="hid">
         <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
         <div id="chips" class="hid"></div>
@@ -5527,11 +5527,23 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  const reviewPreview=$('#cameraAiGalleryPreview');if(reviewPreview)reviewPreview.style.display='none';
  const acceptUnifiedPhoto=(f)=>{
    if(!f)return;
+   try{ if(typeof stp!=='undefined' && stp===1) edgesUnlocked=false; }catch(e){}
    loadMeasurePhoto(f,false);
    if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(f);
    if(preview){preview.classList.remove('hid');}
+   try{
+     const cd=document.getElementById('cameraDetails'); if(cd && !cd.open) cd.open=true;
+     const ms=document.getElementById('cameraMeasureSub'); if(ms && !ms.open) ms.open=true;
+   }catch(e){}
+   const ec=document.getElementById('edgeConfirm');
+   if(ec){
+     const show=(typeof stp==='undefined'||stp===1);
+     ec.classList.toggle('hid', !show);
+     if(show){ try{ setTimeout(function(){ ec.scrollIntoView({behavior:'smooth',block:'center'}); }, 200); }catch(e){} }
+   }
    if(typeof window.__cameraReviewAccept==='function')window.__cameraReviewAccept(f);
-   if(hint)hint.textContent='عکس باز شد؛ حالا می‌توانید اندازه‌گیری یا بررسی درخت را انتخاب کنید.';
+   if(hint)hint.textContent='عکس ثبت شد. دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر با دکمهٔ تأیید مشخص کنید.';
+   try{ updateGuide(); }catch(e){}
  };
  // بعد از ثبت موفق هر درخت، عکس انتخاب‌شده مصرف می‌شود تا برای ثبت درخت بعدی دوباره استفاده نشود.
  document.addEventListener('tree-photo-saved',()=>{
@@ -5566,6 +5578,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  const liveStatus=document.getElementById('liveCamStatus');
  const liveDbhGuide=document.getElementById('liveDbhGuide');
  const liveStage=document.getElementById('liveCamStage');
+ try{ if(liveCam && liveCam.parentElement!==document.body) document.body.appendChild(liveCam); }catch(e){}
+ try{ const dp=document.getElementById('distPrompt'); if(dp && dp.parentElement!==document.body) document.body.appendChild(dp); }catch(e){}
  let liveStream=null, liveBusy=false;
  function liveSetStatus(msg,show){
    if(!liveStatus)return;
@@ -5625,45 +5639,45 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      }
    }
  }
- async function captureLiveCam(){
-   if(liveBusy || !liveVideo || !liveStream) return;
+ async function captureLiveCam(ev){
+   if(ev){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){} }
+   if(liveBusy) return;
+   if(!liveVideo){ liveSetStatus('ویدیو آماده نیست',true); return; }
    liveBusy=true;
-   if(liveShot)liveShot.disabled=true;
-   const h=document.getElementById('liveCamShotHandle'); if(h) h.disabled=true;
+   if(liveShot) liveShot.disabled=true;
+   const hBtn=document.getElementById('liveCamShotHandle'); if(hBtn) hBtn.disabled=true;
    liveSetStatus('در حال ثبت عکس…',true);
    try{
-     const w=liveVideo.videoWidth||1280;
-     const h=liveVideo.videoHeight||720;
+     await new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
+     let w=liveVideo.videoWidth||0, hh=liveVideo.videoHeight||0;
+     if(w<2||hh<2){ w=1280; hh=720; }
      const c=document.createElement('canvas');
-     c.width=w; c.height=h;
-     const ctx=c.getContext('2d');
-     ctx.drawImage(liveVideo,0,0,w,h);
-     const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.92));
+     c.width=w; c.height=hh;
+     c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
+     const blob=await new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('blob')); },'image/jpeg',0.92); });
      const file=new File([blob],'tree-live-'+Date.now()+'.jpg',{type:'image/jpeg'});
      saveDbhY();
      stopLiveCam();
      acceptUnifiedPhoto(file);
-     if(hint)hint.textContent='عکس ثبت شد. خط زرد را در صورت نیاز جابه‌جا کنید و لبه‌های تنه را روی همان ارتفاع علامت بزنید.';
+     if(hint)hint.textContent='عکس ثبت شد. دو لبه را در ارتفاع ۱٫۳۰ متر تأیید و تنظیم کنید.';
    }catch(e){
      liveBusy=false;
-     if(liveShot)liveShot.disabled=false; var hh2=document.getElementById('liveCamShotHandle'); if(hh2) hh2.disabled=false;
-     liveSetStatus('ثبت عکس ناموفق بود؛ دوباره امتحان کنید.',true);
+     if(liveShot) liveShot.disabled=false;
+     if(hBtn) hBtn.disabled=false;
+     liveSetStatus('ثبت عکس ناموفق بود؛ دوباره روی دکمه عکس بزنید.',true);
    }
  }
- if(liveClose)liveClose.addEventListener('click',stopLiveCam);
- if(liveShot)liveShot.addEventListener('click',captureLiveCam);
- // دکمه اصلی عکس = دایره زرد وسط خط
- const liveShotHandle=document.getElementById('liveCamShotHandle');
- if(liveShotHandle){
-   liveShotHandle.addEventListener('click',function(e){
-     e.preventDefault(); e.stopPropagation();
-     captureLiveCam();
-   });
-   liveShotHandle.addEventListener('pointerdown',function(e){
-     // نگذار drag خط شروع شود
-     e.stopPropagation();
-   });
+ function bindShot(el){
+   if(!el||el._shotBound) return;
+   el._shotBound=true;
+   const fire=function(e){ captureLiveCam(e); };
+   el.addEventListener('click', fire, true);
+   el.addEventListener('touchend', function(e){ fire(e); }, {passive:false});
+   el.addEventListener('pointerdown', function(e){ e.stopPropagation(); }, true);
  }
+ if(liveClose)liveClose.addEventListener('click',stopLiveCam);
+ bindShot(liveShot);
+ bindShot(document.getElementById('liveCamShotHandle'));
  document.addEventListener('keydown',function(ev){
    if(ev.key==='Escape' && liveCam && liveCam.classList.contains('show')) stopLiveCam();
  });
@@ -5769,15 +5783,19 @@ $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{compute()});
-const edgeBtn=$('#edgeConfirmBtn');
-if(edgeBtn) edgeBtn.onclick=function(){
+function unlockEdges(){
   edgesUnlocked=true;
   if(MK[stp].tL==null) MK[stp].tL=0.35;
   if(MK[stp].tR==null) MK[stp].tR=0.65;
   act='tL';
-  const ec=$('#edgeConfirm'); if(ec) ec.classList.add('hid');
+  const ec=document.getElementById('edgeConfirm'); if(ec) ec.classList.add('hid');
   chips();render();updateGuide();compute();
-};
+  try{ const pw=document.getElementById('pw'); if(pw) pw.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+}
+document.addEventListener('click', function(e){
+  const t=e.target && e.target.closest && e.target.closest('#edgeConfirmBtn');
+  if(t){ e.preventDefault(); unlockEdges(); }
+});
 $('#cameraDetails').addEventListener('toggle',()=>{if($('#cameraDetails').open){updateModeUI();setStep(stp)}});
 // چیدمان خلوت: اندازه‌گیری در بالا، عکس مشترک در وسط، بررسی درخت در پایین.
 (()=>{
