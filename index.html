@@ -387,6 +387,7 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 /* خط تاج (حالت طول) در دوربین زنده */
 .live-top{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:none}
 .live-top::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#ff4d4d;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+#edgeConfirm{display:none!important}
 .live-lbl{display:none;position:absolute;right:10px;top:2px;padding:1px 9px;border-radius:999px;color:#fff;font:700 12px Vazirmatn,Tahoma,sans-serif;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 #liveCam.hmode .live-lbl{display:block}
 #liveBaseLbl{background:#2196f3}#liveTopLbl{background:#ff4d4d}
@@ -1266,6 +1267,12 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <button type="button" id="cameraUnifiedGallery" class="o" style="padding:13px;font-weight:800">🖼️ گالری</button>
         </div>
         <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">دوربین یا گالری را بزنید، «قطر» یا «طول» را انتخاب کنید و فاصله را وارد کنید.</div>
+        <div id="distBox" style="margin:0 0 10px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--sf)">
+        <label id="distLabel" style="font-weight:800">فاصله دوربین با تنه (متر)</label>
+        <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵" style="margin-top:6px">
+        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(214,140,0,.13);border:1px solid rgba(214,140,0,.55);color:var(--tx);font-size:12.5px;line-height:1.9">⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد. فاصلهٔ واقعی لنز تا سطح تنه را با متر اندازه بگیرید، همان‌جا بایستید و عکس بگیرید؛ چند سانتی‌متر خطا در فاصله، مستقیم در نتیجه اثر می‌گذارد.</div>
+      </div>
+        
 <div id="kindPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
     <h3 style="margin:0 0 12px;color:var(--ac);font-size:16px">چه چیزی اندازه‌گیری شود؟</h3>
@@ -1340,12 +1347,9 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
           <div style="font-size:11px;color:var(--mu);margin-top:10px;line-height:1.8">این مسیر از تحلیل تصویری موجود برنامه استفاده می‌کند. جداسازی پیکسلی خودکار و محاسبه قطعی قطر/ارتفاع، بدون پشتیبانی اختصاصی مدل، در این نسخه ادعا نمی‌شود.</div>
         </div></div></details>
-        <details class="c" id="cameraMeasureSub"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
+        <details class="c" id="cameraMeasureSub" style="display:none"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
         <div id="cm">
-      <div id="distBox">
-        <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
-        <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵">
-        <div class="m" style="margin-top:4px;line-height:1.7">فاصله را با دقت وارد کنید؛ محاسبهٔ قطر به این عدد وابسته است.</div>
+      
       </div>
       <label class="m" style="margin-top:10px;display:none">هدف اندازه‌گیری</label>
       <div class="seg" style="display:none">
@@ -1360,8 +1364,14 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <div id="otherPhotoWrap" class="hid"><button type="button" id="otherPhotoBtn"><img id="otherPhotoImg" alt=""><span id="otherPhotoLbl"></span></button></div>
         <div id="chips" class="hid"></div>
         <div id="rd" class="big" style="margin-top:8px"></div>
+        <details id="calibBox" class="c" style="margin-top:8px"><summary style="font-size:13px">🎯 کالیبراسیون دقت (در صورت خطا)</summary><div class="sec">
+          <div class="m" style="line-height:1.9">زاویهٔ دید دوربین هر گوشی فرق می‌کند. یک تنه با قطر معلوم را با فاصلهٔ درست عکس بگیرید، لبه‌ها را تنظیم کنید، قطر واقعی را وارد و ثبت کنید. از این پس همین نوع عکس (دوربین زنده یا گالری) دقیق‌تر محاسبه می‌شود.</div>
+          <input id="calibTrue" type="text" inputmode="decimal" placeholder="قطر واقعی (سانتی‌متر)" style="margin-top:6px">
+          <div class="r" style="margin-top:6px"><button type="button" id="calibBtn" style="font-size:13px">ثبت کالیبراسیون</button><button type="button" id="calibReset" class="o" style="font-size:13px">بازنشانی</button></div>
+          <div id="calibSt" class="m" style="margin-top:6px"></div>
+        </div></details>
         <div class="m" id="st"></div>
-        <div class="r" style="margin-top:8px">
+        <div class="r" style="margin-top:8px;display:none">
           <button id="clrMarkers" class="o" style="font-size:13px">🔄 تنظیم مجدد</button>
           <button id="ph2" class="o" style="font-size:13px">📷 عکس جدید</button>
         </div>
@@ -5391,6 +5401,9 @@ const MARK_HINT={tL:'لبه چپ تنه را تنظیم کنید',tR:'لبه ر�
 const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84'};
 let stp=1,act=null,MK={1:{},2:{}},IMG={1:null,2:null},NEW=false;
 let edgesUnlocked=false;
+let IMGSRC={1:null,2:null};
+let FSC={live:1,file:1};
+try{ const v=JSON.parse(localStorage.getItem('fScale2')||'{}'); if(v.live>0.3&&v.live<4)FSC.live=v.live; if(v.file>0.3&&v.file<4)FSC.file=v.file; }catch(e){}
 let DIST={1:0,2:0},SAVED_EU=false; /* فاصلهٔ جداگانه برای عکس قطر (۱) و طول (۲) */
 function kindName(n){return n===1?'قطر':'طول'}
 function syncKindUI(){
@@ -5440,7 +5453,7 @@ function setStep(n){
   $('#s1').className=n===1?'on':'';
   $('#s2').className=n===2?'on':'';
   const dl=$('#distLabel');
-  if(dl) dl.textContent=n===1?'فاصله دوربین تا تنه (متر)':'فاصله دوربین تا پای درخت (متر)';
+  if(dl) dl.textContent='فاصله دوربین با تنه (متر)';
   const DEFS=getDef();
   act=(stp!==1 || edgesUnlocked) ? (DEFS.find(x=>MK[stp][x[0]]==null)?.[0]||null) : null;
   if(DIST[n]>0){ const d1=$('#D1'); if(d1) d1.value=String(DIST[n]).replace('.','٫'); }
@@ -5809,7 +5822,7 @@ function compute(){
   if(stp===1 && !edgesUnlocked) return;
   const DEFS=getDef();
   if(!DEFS.every(x=>m[x[0]]!=null))return;
-  const f=26*Math.hypot(W,H)/43.267;
+  const f=26*Math.hypot(W,H)/43.267*(FSC[IMGSRC[stp]||'file']||1);
   if(stp===1){
     const D=(DIST[stp]>0?DIST[stp]:N('#D1'))*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
     const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
@@ -5857,6 +5870,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        act=null;
      }catch(e){}
    }
+   IMGSRC[stp]=window.__imgSrc||'file'; window.__imgSrc=null;
    if(stp===2){
      const sn=window.__liveHSnap; window.__liveHSnap=null;
      MK[2]={top:sn?sn.top:0.15, base:sn?sn.base:0.88};
@@ -5874,6 +5888,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      ec.classList.toggle('hid', !show);
      if(show){ try{ setTimeout(function(){ ec.scrollIntoView({behavior:'smooth',block:'center'}); }, 200); }catch(e){} }
    }
+   try{ if(stp===1 && !edgesUnlocked) unlockEdges(); }catch(e){}
    try{ render(); compute(); }catch(e){}
    if(typeof window.__cameraReviewAccept==='function')window.__cameraReviewAccept(f);
    if(hint)hint.textContent=(stp===2)?'عکس طول ثبت شد. دو خط تاج و پای کنده را روی جای درست بکشید.':'عکس قطر ثبت شد. دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر با دکمهٔ تأیید مشخص کنید.';
@@ -6229,6 +6244,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        else { MK[1]=MK[1]||{}; MK[1].tL=liveEdgeX.L; MK[1].tR=liveEdgeX.R; }
      }catch(e){}
      stopLiveCam();
+     window.__imgSrc='live';
      acceptUnifiedPhoto(file);
    }catch(e){
      liveBusy=false;
@@ -6274,10 +6290,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const cancel=document.getElementById('distPromptCancel');
    if(!box){ if(onOk) onOk(); return; }
    const tt=document.getElementById('distPromptTitle'), tx=document.getElementById('distPromptText');
-   if(tt) tt.textContent = kind===2 ? 'فاصله تا پای درخت' : 'فاصله تا تنهٔ درخت';
-   if(tx) tx.textContent = kind===2
-     ? 'فاصلهٔ خود تا پای درخت را با دقت (به متر) وارد کنید. محاسبهٔ طول به این عدد وابسته است.'
-     : 'فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.';
+   if(tt) tt.textContent = 'فاصله دوربین با تنه';
+   if(tx) tx.textContent = '⚠️ فاصلهٔ واقعی لنز تا سطح تنه را با متر اندازه بگیرید و دقیق وارد کنید؛ دقت قطر و طول کاملاً به این عدد بستگی دارد.';
    if(inp){
      const cur = (DIST[kind]>0) ? DIST[kind] : readDistanceMeters();
      inp.value = cur ? String(cur).replace('.','٫') : '';
@@ -6375,6 +6389,34 @@ $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{const v=N('#D1');DIST[stp]=(v>0&&isFinite(v))?v:0;compute()});
+function calibStatus(){
+  const el=document.getElementById('calibSt'); if(!el)return;
+  el.textContent='ضریب فعلی — دوربین زنده: '+fa(FSC.live,2)+' | گالری/عکس: '+fa(FSC.file,2);
+}
+(function(){
+  const b=document.getElementById('calibBtn'),r=document.getElementById('calibReset');
+  if(b)b.onclick=function(){
+    const el=document.getElementById('calibSt');
+    try{
+      if(stp!==1||!IMG[1]||MK[1].tL==null||MK[1].tR==null){el.textContent='ابتدا عکس قطر را بگیرید و دو لبه را تنظیم کنید.';return}
+      const im=$('#im'),W=im.naturalWidth,H=im.naturalHeight;
+      const D=(DIST[1]>0?DIST[1]:N('#D1'))*100, T=N('#calibTrue');
+      if(!(D>0)||!(T>0)){el.textContent='فاصله و قطر واقعی را وارد کنید.';return}
+      const r=T/2, sn=r/(D+r), target=2*Math.asin(Math.min(0.999,sn));
+      const xl=(MK[1].tL-.5)*W, xr=(MK[1].tR-.5)*W;
+      const ang=f=>Math.abs(Math.atan(xr/f)-Math.atan(xl/f));
+      let lo=0.1*W,hi=5*W; /* ang نزولی نسبت به f */
+      for(let i=0;i<60;i++){const m=(lo+hi)/2; if(ang(m)>target)lo=m; else hi=m;}
+      const f=(lo+hi)/2, f0=26*Math.hypot(W,H)/43.267, k=f/f0, src=IMGSRC[1]||'file';
+      if(!(k>0.3&&k<4)){el.textContent='مقدار نامعتبر شد؛ فاصله و لبه‌ها را بررسی کنید.';return}
+      FSC[src]=k; try{localStorage.setItem('fScale2',JSON.stringify(FSC))}catch(e){}
+      compute(); calibStatus();
+      el.textContent='✓ ثبت شد. '+el.textContent;
+    }catch(e){el.textContent='کالیبراسیون ناموفق بود.'}
+  };
+  if(r)r.onclick=function(){FSC={live:1,file:1};try{localStorage.removeItem('fScale2')}catch(e){}compute();calibStatus()};
+  calibStatus();
+})();
 function unlockEdges(){
   edgesUnlocked=true;
   if(MK[stp].tL==null) MK[stp].tL=0.35;
