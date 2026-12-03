@@ -8705,7 +8705,8 @@ function setS(j,name){
 }
 
 /* ===== قفل امنیتی دستگاه (تأیید مدیر / کد مدیر) ===== */
-const DEV_ID_KEY='hk_dev_id', DEV_TOK_KEY='hk_dev_tok', DEV_OK_PREFIX='hk_dev_ok_';
+// شناسهٔ نسل جدید؛ شناسه‌های قبلی دیگر معتبر شمرده نمی‌شوند.
+const DEV_ID_KEY='hk_dev_id_v3', DEV_TOK_KEY='hk_dev_tok_v3', DEV_OK_PREFIX='hk_dev_ok_v3_';
 function randHex(n){
   try{
     const a=new Uint8Array(n);
@@ -8725,8 +8726,8 @@ function getDeviceCreds(){
   return {device_id:id, device_token:tok, label:label};
 }
 function deviceOkKey(uid){ return DEV_OK_PREFIX+(uid||''); }
-function isLocalDeviceOk(uid){ return LS(deviceOkKey(uid))==='1'; }
-function setLocalDeviceOk(uid,v){ LS(deviceOkKey(uid), v?'1':null); }
+function isLocalDeviceOk(uid){ return false; }
+function setLocalDeviceOk(uid,v){ LS(deviceOkKey(uid), null); }
 
 function showDeviceGate(show){
   window.__hkGateOn=!!show;
@@ -8792,32 +8793,16 @@ function mapDevErr(code, fallback){
 }
 async function checkDeviceStatus(){
   if(!S||!S.uid) return {ok:false, error:'AUTH_REQUIRED'};
-  const d=getDeviceCreds(); let srvErr=null;
-  // 1) RPC وضعیت (در صورت وجود روی سرور)
+  const d=getDeviceCreds();
+  // فقط تأیید صریح سرور معتبر است؛ کش محلی و REST مستقیم هرگز مجوز ورود نیستند.
   try{
     const j=await rpc('hk_device_status',{p_device_id:d.device_id,p_device_token:d.device_token});
-    if(j&&(j.ok===true||j.status==='approved'||j.role)){
-      setLocalDeviceOk(S.uid,true);
-      return {ok:true, via:'status', data:j};
-    }
-    if(j&&j.error){ srvErr=j.error; if(/REVOKED/i.test(srvErr)){ setLocalDeviceOk(S.uid,false); return {ok:false, error:srvErr, data:j}; } }
+    if(j&&j.ok===true) return {ok:true,via:'server',data:j};
+    if(j&&j.status==='approved') return {ok:true,via:'server',data:j};
+    return {ok:false,error:(j&&j.error)||'NOT_APPROVED',data:j};
   }catch(e){
-    // تابع ممکن است هنوز روی سرور نباشد — ادامه با مسیرهای دیگر
+    return {ok:false,error:e.message||'NOT_APPROVED'};
   }
-  // 2) خواندن نشست دستگاه از جدول (اگر RLS اجازه دهد)
-  try{
-    const rows=await api('/rest/v1/hk_device_sessions?select=device_id,revoked_at,label&device_id=eq.'+encodeURIComponent(d.device_id)+'&revoked_at=is.null&limit=1');
-    if(Array.isArray(rows)&&rows.length){
-      setLocalDeviceOk(S.uid,true);
-      return {ok:true, via:'session'};
-    }
-  }catch(e){}
-  // 3) اگر آنلاین هستیم و سرور نشست/وضعیت را تأیید نکرد، کش محلی کافی نیست
-  // (برای حساب مشترک مدیر: فقط تأیید سرور یا کد مدیر معتبر است)
-  if(isLocalDeviceOk(S.uid)){
-    return {ok:true, via:'local_cache'};
-  }
-  return {ok:false, error:srvErr||'NOT_APPROVED'};
 }
 async function requestDeviceApproval(){
   if(!S||!S.uid) throw new Error('AUTH_REQUIRED');
