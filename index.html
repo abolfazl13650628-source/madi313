@@ -8955,8 +8955,8 @@ function openPanel(){
   p.innerHTML='<div class="pIn"><div class="pHd"><h3>⚙️ حساب و همگام‌سازی</h3><button class="o" id="pX">بستن</button></div>'
   +'<div class="c"><h4>وضعیت همگام‌سازی</h4><div id="pSt"></div><button id="pSy" style="width:100%;margin-top:8px">🔄 همگام‌سازی همین حالا</button></div>'
   +'<div class="c"><h4>نام شما روی نقشه</h4><div class="m">درخت‌هایی که ثبت می‌کنید و موقعیت زندهٔ شما با این نام و رنگ دیده می‌شود (نام زندهٔ نقشه از دفعهٔ بعد باز کردن برنامه عوض می‌شود).</div><div class="row" style="border:0;padding:6px 0"><input id="pNm" maxlength="30"><button id="pNs">ذخیره</button></div><div id="pNc"></div></div>'
-  +'<div class="c"><h4>مدیریت دستگاه‌های حساب شما</h4><div id="pAd" class="m">در حال بارگذاری…</div></div>'
-  +'<div class="c"><h4>📋 گزارش فعالیت‌های حساب شما</h4><div id="pLg" class="m">در حال بارگذاری…</div></div></div>';
+  +'<div class="c"><h4>مدیریت دستگاه‌ها (مدیر)</h4><div id="pAd" class="m">در حال بارگذاری…</div></div>'
+  +'<div class="c"><h4>📋 گزارش فعالیت‌ها</h4><div id="pLg" class="m">در حال بارگذاری…</div></div></div>';
   document.body.append(p);
   const $p=s=>p.querySelector(s);
   const st=()=>{$p('#pSt').innerHTML='👤 '+esc(S.name)+'<br>'+esc(msg||'—')+'<br><span class="m">'+fa(SHEETS.length)+' سربرگ · '+(navigator.onLine?'آنلاین':'آفلاین')+'</span>';$p('#pNc').innerHTML='<span class="dot" style="background:'+hkOpColor(opBase())+'"></span> رنگ شما روی نقشه'};
@@ -9047,40 +9047,7 @@ function openPanel(){
       }
     }
   };
-  /* پنل شخصی هر حساب: فقط دستگاه‌ها و گزارش‌های متعلق به همین حساب */
-  const loadPersonal=async()=>{
-    const db=$p('#pAd'),lb=$p('#pLg');
-    if(!db||!lb)return;
-    db.className='m';db.textContent='در حال بارگذاری دستگاه‌های حساب شما…';
-    lb.className='m';lb.textContent='در حال بارگذاری گزارش فعالیت‌های شما…';
-    try{
-      const ds=await rpc('hk2_my_devices',{});
-      const devs=Array.isArray(ds)?ds:[];
-      const current=getDeviceCreds().device_id;
-      db.className='';
-      db.innerHTML=devs.length?devs.map(d=>{
-        const active=d.fp===current;
-        return '<div class="row"><div><b>'+esc(d.label||'دستگاه')+(active?' · این دستگاه':'')+'</b><small>'+esc(d.ua||'')+'</small><small>آخرین فعالیت: '+fdt(d.last_seen)+'</small><small>'+(d.blocked?'مسدود':'مجاز')+'</small></div><div class="bt">'+(!active?'<button data-my-device="toggle" data-fp="'+esc(d.fp)+'" data-blocked="'+(d.blocked?'0':'1')+'">'+(d.blocked?'رفع مسدودی':'مسدودسازی')+'</button><button class="x" data-my-device="delete" data-fp="'+esc(d.fp)+'">حذف</button>':'')+'</div></div>';
-      }).join(''):'<div class="m">هنوز دستگاه دیگری برای این حساب ثبت نشده است.</div>';
-      db.querySelectorAll('[data-my-device]').forEach(b=>b.onclick=async()=>{
-        const action=b.dataset.myDevice,fp=b.dataset.fp;
-        if(action==='delete'&&!confirm('این دستگاه از حساب شما حذف شود؟'))return;
-        b.disabled=true;
-        try{
-          await rpc('hk2_my_device_manage',{p_fp:fp,p_blocked:action==='toggle'?(b.dataset.blocked==='1'):false,p_delete:action==='delete'});
-          await loadPersonal();
-        }catch(e){const m=e.message||'';alert(/DEVICE_RECENTLY_ACTIVE/.test(m)?'این دستگاه اخیراً فعال بوده و برای جلوگیری از قطع دسترسی، فعلاً قابل حذف یا مسدودسازی نیست.':(/DEVICE_NOT_FOUND/.test(m)?'دستگاه پیدا نشد.':(m||'مدیریت دستگاه انجام نشد')));b.disabled=false}
-      });
-    }catch(e){db.className='m';db.textContent=e.message||'دریافت دستگاه‌ها ناموفق بود.'}
-    try{
-      const logs=await rpc('hk2_my_activity',{p_limit:100});
-      const items=Array.isArray(logs)?logs:[];
-      const labels={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه'};
-      lb.className='';
-      lb.innerHTML=items.length?items.map(x=>{const it=x.item||{};return '<div class="row"><div><b>'+esc(labels[it.action]||it.action||'فعالیت')+'</b><small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(x.at||it.at)+'</small><small>'+esc(it.device_label||'دستگاه')+'</small></div></div>'}).join(''):'<div class="m">هنوز گزارشی برای این حساب ثبت نشده است.</div>';
-    }catch(e){lb.className='m';lb.textContent=e.message||'دریافت گزارش‌ها ناموفق بود.'}
-  };
-  loadPersonal();
+  load();
 }
 
 window.hkAiLoggedIn=()=>!!S;
