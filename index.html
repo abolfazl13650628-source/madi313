@@ -8772,6 +8772,7 @@ async function rpc(name, body){
 }
 function mapDevErr(code, fallback){
   const m={
+    NAME_REQUIRED:'نام خود را وارد کنید (حداقل ۲ حرف).',
     USER_BLOCKED:'این حساب توسط سازنده مسدود شده است.',
     DEVICE_BLOCKED:'این دستگاه توسط سازنده مسدود شده است.',
     DEVICE_LIMIT:'تعداد دستگاه‌های مجاز این حساب پر شده؛ از سازنده بخواهید سقف را افزایش دهد.',
@@ -8786,8 +8787,31 @@ function mapDevErr(code, fallback){
   };
   return m[code]||fallback||code||'خطای ناشناخته';
 }
+async function hkDetectMode(){
+  window.__hkMode='old';
+  try{
+    const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)});
+    if(c&&c.legacy===false){ window.__hkMode='hk2'; window.__hkOwner=!!c.owner; }
+  }catch(e){}
+  try{
+    const hk=window.__hkMode==='hk2', ci=document.getElementById('dgCode'), cb=document.getElementById('dgAuthCode');
+    if(ci){ ci.style.display=hk?'none':''; if(ci.previousElementSibling) ci.previousElementSibling.style.display=hk?'none':''; }
+    if(cb) cb.style.display=hk?'none':'';
+  }catch(e){}
+}
 async function checkDeviceStatus(){
   if(!S||!S.uid) return {ok:false, error:'AUTH_REQUIRED'};
+  if(window.__hkMode==='hk2'){
+    try{
+      const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)});
+      window.__hkOwner=!!(c&&c.owner);
+      if(c&&c.ok){ setLocalDeviceOk(S.uid,true); return {ok:true}; }
+      setLocalDeviceOk(S.uid,false); return {ok:false,error:(c&&c.error)||'NOT_APPROVED'};
+    }catch(e){
+      if((!navigator.onLine||/Failed to fetch|NetworkError|Load failed/i.test(e.message||''))&&isLocalDeviceOk(S.uid)) return {ok:true,via:'local_cache'};
+      return {ok:false,error:e.message||'NOT_APPROVED'};
+    }
+  }
   const d=getDeviceCreds(); let srvErr=null;
   // 1) RPC وضعیت (در صورت وجود روی سرور)
   try{
@@ -8818,6 +8842,12 @@ async function checkDeviceStatus(){
 async function requestDeviceApproval(){
   if(!S||!S.uid) throw new Error('AUTH_REQUIRED');
   const d=getDeviceCreds();
+  if(window.__hkMode==='hk2'){
+    const j=await rpc('hk2_device_request',{p_fp:hkFP(),p_label:d.label,p_ua:(navigator.userAgent||'').slice(0,200)});
+    if(j&&j.ok===false) throw new Error(j.error||'REQUEST_FAILED');
+    if(j&&j.status==='approved') setLocalDeviceOk(S.uid,true);
+    return j;
+  }
   try{
     const j=await rpc('hk_device_request',{
       p_device_id:d.device_id,
@@ -8854,9 +8884,10 @@ async function runDeviceGate(){
   dgMsg('در حال بررسی دستگاه…','');
   showDeviceGate(true);
   try{
+    await hkDetectMode();
     const st=await checkDeviceStatus();
     if(st.ok){
-      try{ const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)}); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } }catch(e){}
+      try{ if(window.__hkMode!=='hk2'){ const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)}); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } } }catch(e){}
       dgMsg('دستگاه تأیید شده است.','');
       unlockAppAfterAuth();
       return true;
@@ -9013,7 +9044,7 @@ function openPanel(){
   const lgLoad=async(more)=>{
     const b=$p('#pLg');if(!b)return;
     try{
-      const ex={p_limit:40};
+      const ex={p_limit:40,p_sheet:null};
       if(lgF.device)ex.p_device=lgF.device;
       if(lgF.action)ex.p_action=lgF.action;
       if(more&&lgItems.length)ex.p_before=lgItems[lgItems.length-1].created_at;
@@ -9078,7 +9109,7 @@ function openPanel(){
               if((e1.code||e1.message)==='INVALID_DEVICE_CREDENTIALS'){ LS(DEV_ID_KEY,null); LS(DEV_TOK_KEY,null); await authorizeWithAdminCode(c); }
               else throw e1;
             }
-            window.__hkAC=c; setLocalDeviceOk(S.uid,true);
+            window.__hkAC=null; setLocalDeviceOk(S.uid,true);
           }catch(e2){
             b.disabled=false; const pm=box.querySelector('.pm'); if(pm) pm.textContent=mapDevErr(e2.code||e2.message,e2.message); return;
           }
@@ -9089,7 +9120,7 @@ function openPanel(){
       }
     }
   };
-  load();
+  if(window.__hkMode==='hk2'){ try{ [$p('#pAd'),$p('#pLg')].forEach(x=>x&&x.closest('.c')&&x.closest('.c').remove()); }catch(e){} } else load();
 }
 
 window.hkAiLoggedIn=()=>!!S;
@@ -13148,6 +13179,13 @@ const bad=e=>{const b=$('#ms');if(b){b.textContent='⚠️ '+em(e);b.style.color
 const run=async(f,a,after)=>{try{const r=await R(f,a);ok('✓ انجام شد');if(after)await after(r);return r}catch(e){bad(e)}};
 const un=id=>{const u=U.find(x=>x.id===id);return u?u.username:id};
 const dl=(name,obj)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+function ask(title,opt){opt=opt||{};return new Promise(res=>{const m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML='<div class="cd" style="width:100%;max-width:380px;margin:0"><b>'+E(title)+'</b>'+(opt.ph===null?'':'<input id="dq" placeholder="'+E(opt.ph||'')+'" value="'+E(opt.val||'')+'" style="direction:ltr;text-align:right" autocomplete="off">')+'<div class="ac"><button id="dy">'+(opt.ok||'تأیید')+'</button><button id="dn" class="x">انصراف</button></div></div>';
+  (document.getElementById('hkOw')||document.body).append(m);const i=m.querySelector('#dq');if(i)setTimeout(()=>i.focus(),50);
+  const f=v=>{m.remove();res(v)};m.querySelector('#dy').onclick=()=>f(i?i.value:true);m.querySelector('#dn').onclick=()=>f(null);
+  if(i)i.onkeydown=e=>{if(e.key==='Enter')f(i.value)}})}
+const yes=t=>ask(t,{ph:null,ok:'بله'}).then(v=>v!==null);
 const ping=()=>{clearTimeout(idle);idle=setTimeout(()=>{close();alert('پنل سازنده به‌دلیل بی‌فعالیتی بسته شد.')},600000)};
 function close(){const p=document.getElementById('hkOw');if(p)p.remove();clearTimeout(idle)}
 async function open(){
@@ -13165,7 +13203,7 @@ async function open(){
 async function draw(){
   document.querySelectorAll('#hkOw .tb button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const bd=$('#bd');bd.innerHTML='در حال بارگذاری…';
-  try{U=await R('hk2_list_users')||[];await({u:vu,d:vd,s:vs,l:(b)=>vl(b),b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
+  try{U=await R('hk2_list_users')||[];{const pn=U.reduce((a,u)=>a+(+u.pending||0),0),tbn=document.querySelector('#hkOw .tb button[data-t="d"]');if(tbn)tbn.textContent='📱 دستگاه‌ها'+(pn?' ('+fa(pn)+')':'')}await({u:vu,d:vd,s:vs,l:(b)=>vl(b),b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
 }
 const bindAct=(root,h)=>root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>h(b.dataset.a,b.dataset.i,b.dataset.j));
 async function vu(bd){
@@ -13174,28 +13212,37 @@ async function vu(bd){
   +'<div class="cd"><b>➕ افزودن کاربر</b><input id="nu" placeholder="نام کاربری (فارسی یا انگلیسی)" maxlength="40"><input id="np" type="text" placeholder="رمز عبور (حداقل ۶ نویسه)" style="direction:ltr"><input id="nd" placeholder="نام نمایشی (اختیاری)"><input id="nm" type="number" min="1" value="5" placeholder="سقف دستگاه"><button id="na" style="width:100%">ساخت کاربر</button></div>'
   +'<input id="q" placeholder="🔎 جستجوی کاربر…"><div id="ul"></div>';
   $('#na').onclick=()=>run('hk2_create_user',{p_username:$('#nu').value,p_password:$('#np').value,p_display:$('#nd').value,p_max:+$('#nm').value||5},draw);
-  const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span>':'')
+  const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span> ':'')+(u.pending>0?'<span class="bd r">'+fa(u.pending)+' درخواست دستگاه</span>':'')
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
-    +'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button><button data-a="mx" data-i="'+u.id+'">سقف دستگاه</button>'
+    +(u.legacy||u.owner?'':'<button data-a="au" data-i="'+u.id+'" data-j="'+(u.auto?0:1)+'">تأیید خودکار دستگاه: '+(u.auto?'روشن':'خاموش')+'</button>')+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button><button data-a="mx" data-i="'+u.id+'">سقف دستگاه</button>'
     +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
-      if(a==='pw'){const v=prompt('رمز جدید برای «'+un(i)+'»:');if(v)return run('hk2_set_password',{p_user:i,p_password:v},draw)}
-      if(a==='rn'){const v=prompt('نام کاربری جدید:',un(i));if(v)return run('hk2_set_username',{p_user:i,p_username:v},draw)}
-      if(a==='mx'){const v=prompt('حداکثر تعداد دستگاه:','5');if(v)return run('hk2_set_max',{p_user:i,p_max:+v},draw)}
+      if(a==='pw'){const v=await ask('رمز جدید برای «'+un(i)+'»',{ph:'حداقل ۶ نویسه'});if(v)return run('hk2_set_password',{p_user:i,p_password:v},draw)}
+      if(a==='rn'){const v=await ask('نام کاربری جدید',{val:un(i)});if(v)return run('hk2_set_username',{p_user:i,p_username:v},draw)}
+      if(a==='mx'){const v=await ask('حداکثر تعداد دستگاه',{val:'5'});if(v)return run('hk2_set_max',{p_user:i,p_max:+v},draw)}
       if(a==='lo')return run('hk2_force_logout',{p_user:i});
       if(a==='cv')return enter(i,un(i));
       if(a==='sh'){selU=i;tab='s';return draw()}
-      if(a==='del'&&confirm('«'+un(i)+'» و همهٔ داده‌هایش برای همیشه حذف شود؟\n(پیشنهاد: ابتدا از تب پشتیبان نسخه بگیرید)')&&prompt('برای تأیید نهایی بنویسید: حذف')==='حذف')return run('hk2_delete_user',{p_user:i},draw)});
+      if(a==='au')return run('hk2_set_auto',{p_user:i,p_auto:j==='1'},draw);
+      if(a==='del'){if(await yes('«'+un(i)+'» و همهٔ داده‌هایش برای همیشه حذف شود؟ (پیشنهاد: ابتدا از تب پشتیبان نسخه بگیرید)')&&(await ask('برای تأیید نهایی بنویسید: حذف',{ph:'حذف'}))==='حذف')return run('hk2_delete_user',{p_user:i},draw)}});
   };
   $('#q').oninput=L;L();
 }
 async function vd(bd){
   const ds=await R('hk2_devices_list')||[];
-  bd.innerHTML=ds.map(d=>'<div class="cd"><b>'+E(d.username)+'</b> — '+E(d.label||'دستگاه')+(d.blocked?' <span class="bd r">مسدود</span>':'')+'<small>شناسه: '+E(String(d.fp).slice(0,14))+'… · آخرین فعالیت: '+D(d.last_seen)+' · اولین ورود: '+D(d.first_seen)+'</small><small style="direction:ltr;text-align:left">'+E((d.ua||'').slice(0,90))+'</small><div class="ac"><button data-a="bk" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="'+(d.blocked?'':'x')+'">'+(d.blocked?'رفع مسدودی':'مسدودسازی')+'</button><button data-a="rm" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="x">حذف</button></div></div>').join('')||'<div class="m">دستگاهی ثبت نشده.</div>';
+  const card=d=>'<div class="cd"><b>'+E(d.username)+'</b> — '+E(d.label||'دستگاه')+(d.status==='pending'?' <span class="bd r">در انتظار تأیید</span>':'')+(d.blocked?' <span class="bd r">مسدود</span>':'')+'<small>شناسه: '+E(String(d.fp).slice(0,14))+'… · آخرین فعالیت: '+D(d.last_seen)+' · اولین ثبت: '+D(d.first_seen)+'</small><small style="direction:ltr;text-align:left">'+E((d.ua||'').slice(0,90))+'</small><div class="ac">'
+    +(d.status==='pending'?'<button data-a="ap" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'">✓ تأیید</button><button data-a="rj" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="x">ردّ</button>'
+      :'<button data-a="bk" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="'+(d.blocked?'':'x')+'">'+(d.blocked?'رفع مسدودی':'مسدودسازی')+'</button><button data-a="rm" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="x">حذف</button>')+'</div></div>';
+  const pd=ds.filter(d=>d.status==='pending'),ok_=ds.filter(d=>d.status!=='pending');
+  bd.innerHTML=(pd.length?'<b>🔔 درخواست‌های در انتظار ('+fa(pd.length)+')</b>'+pd.map(card).join(''):'<div class="m">درخواستی در انتظار نیست.</div>')+'<b style="display:block;margin-top:10px">دستگاه‌های ثبت‌شده ('+fa(ok_.length)+')</b>'+(ok_.map(card).join('')||'<div class="m">دستگاهی ثبت نشده.</div>');
   const m=new Map(ds.map(d=>[d.user_id+'|'+d.fp,d]));
-  bindAct(bd,(a,i,j)=>a==='rm'?(confirm('این دستگاه حذف شود؟')&&run('hk2_device_set',{p_user:i,p_fp:j,p_blocked:false,p_delete:true},draw)):run('hk2_device_set',{p_user:i,p_fp:j,p_blocked:!m.get(i+'|'+j).blocked},draw));
+  bindAct(bd,async(a,i,j)=>{
+    if(a==='ap')return run('hk2_device_decide',{p_user:i,p_fp:j,p_approve:true},draw);
+    if(a==='rj')return run('hk2_device_decide',{p_user:i,p_fp:j,p_approve:false},draw);
+    if(a==='rm')return (await yes('این دستگاه حذف شود؟'))&&run('hk2_device_set',{p_user:i,p_fp:j,p_blocked:false,p_delete:true},draw);
+    return run('hk2_device_set',{p_user:i,p_fp:j,p_blocked:!m.get(i+'|'+j).blocked},draw)});
 }
 async function vs(bd){
   if(!selU&&U.length)selU=U[0].id;
@@ -13207,7 +13254,7 @@ async function vs(bd){
   bindAct($('#sl'),async(a,i)=>{
     const g=await R('hk2_sheet_get',{p_user:selU,p_uid:i});
     if(a==='ex')return dl((g.name||'sheet')+'.json',g);
-    if(a==='dl')return confirm('این سربرگ حذف شود؟ (در گوشی کاربر هم حذف می‌شود)')&&run('hk2_sheet_put',{p_user:selU,p_uid:i,p_name:g.name,p_data:null,p_deleted:true},()=>vs(bd));
+    if(a==='dl')return (await yes('این سربرگ حذف شود؟ (در گوشی کاربر هم حذف می‌شود)'))&&run('hk2_sheet_put',{p_user:selU,p_uid:i,p_name:g.name,p_data:null,p_deleted:true},()=>vs(bd));
   });
 }
 const LB={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',view:'مشاهدهٔ بخش',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر',db_sheet_create:'ساخت سربرگ',db_sheet_update:'تغییر داده',db_sheet_delete:'حذف سربرگ',db_sheet_purge:'حذف کامل سربرگ',device_new:'دستگاه جدید',denied:'ورود ردشد',owner_view:'ورود سازنده به کارتابل',owner_block:'مسدودسازی',owner_unblock:'رفع مسدودی',owner_delete_user:'حذف کاربر',owner_password:'تغییر رمز',owner_rename:'تغییر نام کاربری',owner_max:'تغییر سقف دستگاه',owner_logout:'خروج اجباری',owner_device:'اقدام روی دستگاه',owner_sheet_edit:'ویرایش سربرگ',owner_sheet_delete:'حذف سربرگ',owner_create_user:'ساخت کاربر'};
@@ -13306,6 +13353,8 @@ if(V){
     document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#aOut')){e.preventDefault();e.stopImmediatePropagation();alert('ابتدا از کارتابل کاربر خارج شوید.')}},true);
   }
 }
+const pollP=async()=>{try{if(!window.__hkOwner||!window.SB||!SB.user())return;const n=await R('hk2_pending_count');const b=document.getElementById('aOw');if(b)b.textContent='👑 سازنده'+(n>0?' ('+fa(n)+')':'')}catch(e){}};
+setInterval(pollP,45000);setTimeout(pollP,4000);
 window.hkOwnerOpen=open;
 })();
 
