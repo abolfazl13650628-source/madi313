@@ -4467,9 +4467,10 @@ const HKA=window.HKA=(function(){
   const qset=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-400)))}catch(e){}};
   const kick=()=>{clearTimeout(kt);kt=setTimeout(()=>{try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}},6000)};
   function mk(action,detail,sh,extra){
-    const did=localStorage.getItem('hk_dev_id')||'';
+    const dc=(typeof getDeviceCreds==='function')?getDeviceCreds():{device_id:'',label:''};
+    const did=dc.device_id||'';
     return Object.assign({id:rid(),at:new Date().toISOString(),action,detail:String(detail||'').slice(0,500),sheet_uid:(sh&&sh.uid)||null,sheet_name:(sh&&sh.name)||null,
-      device_id:did,device_label:localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))},extra||{});
+      device_id:did,device_label:dc.label||localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))},extra||{});
   }
   /* merge=true: اگر مورد هم‌نوعِ هنوز-ارسال‌نشده برای همین سربرگ در ۹۰ ثانیهٔ اخیر هست، جایگزینش کن (برای ذخیرهٔ خودکار پشت‌سرهم) */
   function log(action,detail,sh,merge,extra){
@@ -8914,6 +8915,24 @@ function bindDeviceGateUI(){
 }
 bindDeviceGateUI();
 window.__hkDevice={run:runDeviceGate, check:checkDeviceStatus, getCreds:getDeviceCreds};
+// اگر مدیر دسترسی این دستگاه را قطع کند، نشست باز هم حداکثر در چند ثانیه قفل می‌شود.
+// خطای موقت شبکه باعث بیرون‌انداختن کاربر نمی‌شود؛ فقط پاسخ صریح سرور ملاک است.
+let __hkRevokeCheckBusy=false;
+async function hkCheckRevocation(){
+  if(__hkRevokeCheckBusy||!S||!S.uid||window.__hkGateOn||document.visibilityState==='hidden')return;
+  __hkRevokeCheckBusy=true;
+  try{
+    const st=await checkDeviceStatus();
+    if(!st.ok && ['NOT_APPROVED','REVOKED','DEVICE_REVOKED','DEVICE_NOT_FOUND','INVALID_DEVICE_CREDENTIALS','PENDING'].includes(String(st.error||''))){
+      dgMsg('',mapDevErr(st.error,'دسترسی این دستگاه توسط مدیر قطع شده است.'));
+      showDeviceGate(true);
+    }
+  }catch(e){}
+  finally{__hkRevokeCheckBusy=false;}
+}
+setInterval(()=>{try{hkCheckRevocation()}catch(e){}},12000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(hkCheckRevocation,500)});
+
 
 async function fresh(){
   if(S&&Date.now()>S.exp){
@@ -8935,7 +8954,7 @@ window.hkLogFlush=async function(){
   const q=HKA.qget();if(!q.length)return;
   __lgBusy=true;
   try{
-    const d=getDeviceCreds(),batch=q.slice(0,100);
+    const d=getDeviceCreds(),batch=q.slice(0,100).map(x=>Object.assign({},x,{device_id:d.device_id,device_label:d.label||x.device_label||'دستگاه'}));
     const j=await rpc('hk2_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
     if(j&&j.ok===true){
       const sent=new Set(batch.map(x=>x.id));
