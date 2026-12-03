@@ -3112,7 +3112,7 @@ function hvAutoSave(body){
     /* ثبت مستقل هیزم: بدون نیاز به ردیف قطر/طول */
     const err=hvCheckRows(k,rows,hz);
     if(err){ setMsg(esc(err),1); return; }
-    hvCommit(k,rows,hz); setMsg('');
+    hvCommit(k,rows,hz); try{HKA.log('harvest',(HV.mode==='h'?'ثبت اطلاعات استحصال':'ثبت اطلاعات تجدید حجم')+'؛ '+(String(k).charAt(0)==='#'?'درخت '+String(k).slice(1):'گونه '+k)+'؛ حجم '+fa(0.6*hz,3)+' مترمکعب',sh,true)}catch(e){} setMsg('');
     hvUpdatePipe(body); hvUpdateMethodButtons(); hvRefreshOpts(); hvRenderSummary();
     try{hvRenderQuickChips(); hvUpdatePostRegUI()}catch(e){}
     return;
@@ -3126,6 +3126,7 @@ function hvAutoSave(body){
   const err=hvCheckRows(k,rows,hz);
   if(err){ setMsg(esc(err),1); return; }
   hvCommit(k,rows,hz);
+  try{HKA.log('harvest',(HV.mode==='h'?'ثبت/ویرایش اطلاعات استحصال':'ثبت/ویرایش اطلاعات تجدید حجم')+'؛ '+(String(k).charAt(0)==='#'?'درخت '+String(k).slice(1):'گونه '+k)+'؛ '+toFa(rows.length)+' ردیف؛ حجم '+fa(rows.reduce((a,r)=>a+(+r.v||0),0)+0.6*hz,3)+' مترمکعب',sh,true)}catch(e){}
   setMsg('');
   hvUpdatePipe(body); hvUpdateMethodButtons(); hvRefreshOpts(); hvRenderSummary(); try{hvRenderQuickChips(); hvUpdatePostRegUI()}catch(e){}
 }
@@ -3146,6 +3147,7 @@ function hvClearKey(key,quiet){
   if(!_hasRows('r')){ T.forEach(t=>{ delete t.v2; delete t.rd; delete t.rh; delete t.d2; delete t.h2; }); }
   if(!_hasRows('h')){ T.forEach(t=>{ delete t.hv; delete t.hd; }); }
   try{ hvSyncEntryPath(); }catch(e){}
+  if(!quiet){try{HKA.log('harvest','حذف اطلاعات '+(HV.mode==='h'?'استحصال':'تجدید حجم')+' برای '+(String(key).charAt(0)==='#'?'درخت '+String(key).slice(1):'گونه '+key),sh)}catch(e){}}
   store();
   try{ draw(); }catch(e){}
   if(!quiet){
@@ -4464,15 +4466,15 @@ const HKA=window.HKA=(function(){
   const qget=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return[]}};
   const qset=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-400)))}catch(e){}};
   const kick=()=>{clearTimeout(kt);kt=setTimeout(()=>{try{window.hkLogFlush&&window.hkLogFlush()}catch(e){}},6000)};
-  function mk(action,detail,sh){
+  function mk(action,detail,sh,extra){
     const did=localStorage.getItem('hk_dev_id')||'';
-    return {id:rid(),at:new Date().toISOString(),action,detail:String(detail||'').slice(0,500),sheet_uid:(sh&&sh.uid)||null,sheet_name:(sh&&sh.name)||null,
-      device_id:did,device_label:localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))};
+    return Object.assign({id:rid(),at:new Date().toISOString(),action,detail:String(detail||'').slice(0,500),sheet_uid:(sh&&sh.uid)||null,sheet_name:(sh&&sh.name)||null,
+      device_id:did,device_label:localStorage.getItem('hk_op_name')||('کاربر '+(did||'0000').slice(0,4))},extra||{});
   }
   /* merge=true: اگر مورد هم‌نوعِ هنوز-ارسال‌نشده برای همین سربرگ در ۹۰ ثانیهٔ اخیر هست، جایگزینش کن (برای ذخیرهٔ خودکار پشت‌سرهم) */
-  function log(action,detail,sh,merge){
+  function log(action,detail,sh,merge,extra){
     try{
-      const q=qget(),e=mk(action,detail,sh);
+      const q=qget(),e=mk(action,detail,sh,extra);
       if(merge){
         for(let i=q.length-1;i>=0&&i>=q.length-6;i--){
           if(q[i].action===action&&q[i].sheet_uid===e.sheet_uid&&Date.now()-Date.parse(q[i].at)<90000){e.id=q[i].id;q[i]=e;qset(q);kick();return}
@@ -4499,6 +4501,8 @@ const HKA=window.HKA=(function(){
     }catch(x){}
   }
   function diff(sh){
+    /* عمداً غیرفعال: تغییرات حاصل از همگام‌سازی/بارگذاری نباید به‌عنوان اقدام کاربر ثبت شوند. */
+    return;
     if(!sh||!sh.uid)return;
     const prev=snap.get(sh.uid),cur=take(sh);
     snap.set(sh.uid,cur);
@@ -5586,7 +5590,7 @@ setTimeout(bindSatUi, 500);
 setTimeout(bindSatUi, 1500);
 
 function setMap(p,z,nm,save){
-  MAPP=deepClone(p||[]);MAPZ=z;MAPNM=nm||'';updateMapInfo();if(save)store();mapCheck();
+  MAPP=deepClone(p||[]);MAPZ=z;MAPNM=nm||'';updateMapInfo();if(save)store();if(save){try{HKA.log('map','ثبت/تغییر نقشهٔ محدوده ('+toFa(MAPP.length)+' نقطه)',getActiveSheet(),true)}catch(e){}}mapCheck();
   try{
     if(MAPP && MAPP.length){
       (async()=>{
@@ -5610,7 +5614,7 @@ function updateMapInfo(){if(MAPP.length){$('#mi').textContent='نقشه: '+MAPNM
 let appendMap=false;
 $('#mb').onclick=()=>{appendMap=false;aud();$('#mf').click()};
 $('#mbAdd').onclick=()=>{appendMap=true;aud();$('#mf').click()};
-$('#mbDel').onclick=()=>{if(!MAPP.length){alert('نقشه‌ای بارگذاری نشده است.');return}if(!confirm('نقشهٔ محدوده حذف شود؟\n(درختان و مسیر پیمایش حذف نمی‌شوند)'))return;MAPP=[];MAPNM='';MAPZ=39;updateMapInfo();store();mapCheck();updateGpsUI()};
+$('#mbDel').onclick=()=>{if(!MAPP.length){alert('نقشه‌ای بارگذاری نشده است.');return}if(!confirm('نقشهٔ محدوده حذف شود؟\n(درختان و مسیر پیمایش حذف نمی‌شوند)'))return;MAPP=[];MAPNM='';MAPZ=39;try{HKA.log('map','حذف نقشهٔ محدوده',getActiveSheet())}catch(e){}updateMapInfo();store();mapCheck();updateGpsUI()};
 $('#mf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const AP=appendMap;appendMap=false;const ext=f.name.split('.').pop().toLowerCase(),S=m=>{$('#mi').textContent=m};
  try{let po=[];
   if(ext=='dwg'){S('DWG مستقیم خوانده نمی‌شود؛ به DXF تبدیل کنید.');return}
@@ -6707,7 +6711,9 @@ window.undoLast=()=>{
     return;
   }
   if(lastSavedId === null) return;
+  const _undoTrees=T.filter(t=>t.id>=lastSavedId);
   T = T.filter(t => t.id < lastSavedId);
+  try{HKA.log('tree_undo','برگرداندن ثبت اخیر؛ '+toFa(_undoTrees.length)+' درخت',getActiveSheet(),false,{trees:_undoTrees.map(t=>({id:t.id,no:t.no,sp:t.sp,d:t.d,h:t.h,n:t.n,ty:t.ty,v:t.v}))})}catch(e){}
   lastSavedId = null;
   clearTimeout(saveTimer);
   store(); draw(); updateModeLock();
@@ -6986,6 +6992,7 @@ function doSave(useCoords, forcedK){
     }
   }
   
+  try{HKA.log('tree_add','ثبت '+toFa(fw?1:count)+' درخت: '+sp+'، قطر '+fa(d,1)+'، ارتفاع '+fa(h,1)+(fw?'، هیزمی':'، صنعتی'),getActiveSheet(),false,{trees:T.filter(x=>x.id>=startId&&x.id<startId+(fw?1:count)).map(x=>({id:x.id,no:x.no,sp:x.sp,d:x.d,h:x.h,n:x.n,ty:x.ty,v:x.v,lat:x.lat,lng:x.lng}))})}catch(e){}
   store(); addRecent(sp); draw();
   // بعد از هر ثبت موفق، عکس انتخاب‌شده از رابط کاربری و صف عکس موقت پاک شود؛ حتی اگر عکس پیوست نشده باشد.
   try{if(typeof window.treePhotoSavePendingForTree==='function')window.treePhotoSavePendingForTree(startId);}catch(e){}
@@ -7191,7 +7198,7 @@ $('#emSave').onclick = () => {
     return;
   }
   const t = T.find(x => x.id === edId); if(!t) return;
-  
+  const _auditBefore=JSON.stringify({sp:t.sp,d:t.d,h:t.h,n:t.n,no:t.no,ty:t.ty,ds:t.ds,k:t.k,ux:t.ux,uy:t.uy,uz:t.uz});
   const sp = $('#emSp').value;
   const d = +toEn($('#emD').value);
   let h = +toEn($('#emH').value);
@@ -7245,6 +7252,8 @@ $('#emSave').onclick = () => {
   t.v = volSp(sp, d, h);
   if(t.d2) t.v2 = volSp(sp, t.d2, t.h2);
   
+  const _auditAfter=JSON.stringify({sp:t.sp,d:t.d,h:t.h,n:t.n,no:t.no,ty:t.ty,ds:t.ds,k:t.k,ux:t.ux,uy:t.uy,uz:t.uz});
+  if(_auditBefore!==_auditAfter){try{HKA.log('tree_edit','ویرایش درخت '+(t.no?'شمارهٔ '+toFa(t.no):t.sp),getActiveSheet(),false,{tree_id:t.id,before:JSON.parse(_auditBefore),after:JSON.parse(_auditAfter)})}catch(e){}}
   store(); draw();
   mapCheck();
   document.getElementById('editModal').classList.add('hid');
@@ -7401,7 +7410,7 @@ window.del=id=>{
     try{ if(typeof showManualError==='function') showManualError('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، حذف ممکن نیست. ابتدا همهٔ موارد تجدید حجم را حذف کنید.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){alert('نشانه‌گذاری قفل است.');}
     return;
   }
-  if(!confirm('این درخت حذف شود؟'))return;T=T.filter(t=>t.id!==id);store();draw();updateModeLock();
+  if(!confirm('این درخت حذف شود؟'))return;const _deleted=T.find(t=>t.id===id);if(!_deleted)return;T=T.filter(t=>t.id!==id);try{HKA.log('tree_del','حذف درخت '+(_deleted.no?'شمارهٔ '+toFa(_deleted.no):(_deleted.sp||'بدون گونه'))+'، قطر '+fa(_deleted.d,1)+'، ارتفاع '+fa(_deleted.h,1),getActiveSheet(),false,{tree:{id:_deleted.id,no:_deleted.no,sp:_deleted.sp,d:_deleted.d,h:_deleted.h,n:_deleted.n,ty:_deleted.ty,v:_deleted.v,lat:_deleted.lat,lng:_deleted.lng}})}catch(e){}store();draw();updateModeLock();
 };
 hvInit();
 
@@ -8012,7 +8021,7 @@ function showImportPreview(data, note, extra) {
         }
       }
     });
-    if (added > 0) { store(); draw(); alert(`تعداد ${toFa(added)} درخت اضافه شد.`); } else { alert('سطر معتبری پیدا نشد.'); }
+    if (added > 0) { try{HKA.log('tree_add','ثبت گروهی '+toFa(added)+' درخت از جدول ورود',getActiveSheet(),false,{trees:T.slice(-Math.min(T.length,added)).map(t=>({id:t.id,no:t.no,sp:t.sp,d:t.d,h:t.h,n:t.n,ty:t.ty,v:t.v}))})}catch(e){} store(); draw(); alert(`تعداد ${toFa(added)} درخت اضافه شد.`); } else { alert('سطر معتبری پیدا نشد.'); }
     ov.remove();
   };
 }
@@ -8191,7 +8200,7 @@ function openQuickEntry(prefill, note) {
         }
       }
     });
-    if (added > 0) { store(); draw(); alert(`تعداد ${toFa(added)} درخت ثبت شد.`); } else { alert('سطر معتبری پیدا نشد.'); }
+    if (added > 0) { try{HKA.log('tree_add','ثبت سریع '+toFa(added)+' درخت',getActiveSheet(),false,{trees:T.slice(-Math.min(T.length,added)).map(t=>({id:t.id,no:t.no,sp:t.sp,d:t.d,h:t.h,n:t.n,ty:t.ty,v:t.v}))})}catch(e){} store(); draw(); alert(`تعداد ${toFa(added)} درخت ثبت شد.`); } else { alert('سطر معتبری پیدا نشد.'); }
     ov.remove();
   };
 }
@@ -8216,7 +8225,7 @@ function quickRowHtml(r) { r = r || {};
 
 document.getElementById('btnQuickEntry').onclick = () => openQuickEntry();
 function saveSnaps(){try{window.HKX&&HKX.beforeSaveSnaps()}catch(e){}try{localStorage.setItem('snaps',JSON.stringify(SNAPS));stWarn(false)}catch(e){stWarn(true)}try{window.HKX&&HKX.soon()}catch(e){}}
-function renderSnaps(){ try{updateHarvestGate()}catch(e){} const el=$('#savedList');if(!el)return;if(!SNAPS.length){el.innerHTML='<div class="m">هنوز موردی ذخیره نشده است.</div>';return}el.innerHTML=SNAPS.slice().reverse().map(s=>`<div class="sitem"><div class="sinfo"><b>${esc(s.name)}</b><small>${toFa((s.trees||[]).length)} درخت</small></div><button class="o" style="padding:4px 10px;font-size:12px" data-load="${s.id}">باز کردن</button><button class="x" data-del="${s.id}">×</button></div>`).join('');el.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadSnap(+b.dataset.load));el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;if(!confirm('حذف شود؟'))return;SNAPS=SNAPS.filter(s=>s.id!==id);saveSnaps();renderSnaps()});}
+function renderSnaps(){ try{updateHarvestGate()}catch(e){} const el=$('#savedList');if(!el)return;if(!SNAPS.length){el.innerHTML='<div class="m">هنوز موردی ذخیره نشده است.</div>';return}el.innerHTML=SNAPS.slice().reverse().map(s=>`<div class="sitem"><div class="sinfo"><b>${esc(s.name)}</b><small>${toFa((s.trees||[]).length)} درخت</small></div><button class="o" style="padding:4px 10px;font-size:12px" data-load="${s.id}">باز کردن</button><button class="x" data-del="${s.id}">×</button></div>`).join('');el.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadSnap(+b.dataset.load));el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;if(!confirm('حذف شود؟'))return;const _snap=SNAPS.find(s=>s.id===id);SNAPS=SNAPS.filter(s=>s.id!==id);try{HKA.log('snap_delete','حذف پروژهٔ ذخیره‌شده «'+(_snap&&_snap.name||id)+'»',getActiveSheet())}catch(e){}saveSnaps();renderSnaps()});}
 $('#saveSnap').onclick=()=>{
   saveActive();
   if(!T.length&&!MAPP.length){alert('سربرگ خالی است.');return}
@@ -8942,7 +8951,7 @@ window.hkLogFlush=async function(){
   __lgBusy=true;
   try{
     const d=getDeviceCreds(),batch=q.slice(0,100);
-    const j=await rpc('hk_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
+    const j=await rpc('hk2_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
     if(j&&j.ok===true){
       const sent=new Set(batch.map(x=>x.id));
       HKA.qset(HKA.qget().filter(x=>!sent.has(x.id)));
@@ -8969,7 +8978,7 @@ const fdt=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'
 async function adm(fn,ex){const d=getDeviceCreds();const j=await rpc(fn,Object.assign({p_device_id:d.device_id,p_device_token:d.device_token},window.__hkAC?{p_code:window.__hkAC}:{},ex||{}));if(j&&j.ok===false)throw Object.assign(new Error(j.error||'ERR'),{code:j.error});return j}
 window.hkLegacyAdmin=adm;window.hkLegacyDeviceId=()=>getDeviceCreds().device_id;
 const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.',CANNOT_FORGET_SELF:'نمی‌توانید همین دستگاه را از فهرست حذف کنید.',IS_ADMIN_DEVICE:'دستگاه مدیر از فهرست حذف نمی‌شود.',NOT_FOUND:'این دستگاه در فهرست نیست.',FORGET_IN_USE:'این دستگاه به سوابق دیگری وصل است و حذف نشد؛ به‌جایش «قطع دسترسی» بزنید.'};
-const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
+const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',tree_undo:'برگرداندن ثبت درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',photo_add:'ثبت عکس درخت',photo_delete:'حذف عکس درخت',snap_delete:'حذف پروژهٔ ذخیره‌شده',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
   const p=document.createElement('div');p.id='hkPanel';
@@ -8996,7 +9005,7 @@ function openPanel(){
     const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
     b.innerHTML='<select id="lgD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها/کاربران</option>'+lgDevs.map(d=>'<option value="'+esc(d.device_id)+'"'+(d.device_id===lgF.device?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
      +'<select id="lgA" style="'+fs+'"><option value="">همهٔ اقدام‌ها</option>'+Object.keys(ACT).map(k=>'<option value="'+k+'"'+(k===lgF.action?' selected':'')+'>'+esc(ACT[k])+'</option>').join('')+'</select>'
-     +(lgItems.length?lgItems.map(it=>'<div class="row"><div><b>'+esc(it.device_label||'دستگاه')+'</b> · '+esc(ACT[it.action]||it.action)+'<small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(it.t||it.created_at)+'</small></div></div>').join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
+     +(lgItems.length?lgItems.map(it=>'<div class="row"><div><b>'+esc(it.username||'کاربر')+' · '+esc(it.device_label||'دستگاه')+'</b> · '+esc(ACT[it.action]||it.action)+'<small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(it.t||it.created_at)+'</small></div></div>').join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
      +(lgMore?'<button id="lgM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')
      +'<button id="lgR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
     $p('#lgD').onchange=e=>{lgF.device=e.target.value;lgLoad(false)};
@@ -9007,16 +9016,15 @@ function openPanel(){
   const lgLoad=async(more)=>{
     const b=$p('#pLg');if(!b)return;
     try{
-      const ex={p_limit:40};
-      if(lgF.device)ex.p_device=lgF.device;
-      if(lgF.action)ex.p_action=lgF.action;
-      if(more&&lgItems.length)ex.p_before=lgItems[lgItems.length-1].created_at;
-      const j=await adm('hk_admin_activity',ex);
-      lgItems=more?lgItems.concat(j.items||[]):(j.items||[]);lgMore=!!j.more;if(j.devices)lgDevs=j.devices;
+      const raw=await rpc('hk2_log_list',{p_limit:1000});
+      const rows=(Array.isArray(raw)?raw:[]).map(r=>{const x=r.item||{};return Object.assign({},x,{t:r.at||x.at,device_id:x.device_id||r.fp||'',device_label:x.device_label||r.username||'کاربر',username:r.username||'کاربر'});});
+      const filtered=rows.filter(x=>(!lgF.device||x.device_id===lgF.device)&&(!lgF.action||x.action===lgF.action));
+      lgDevs=[...new Map(rows.map(x=>[x.device_id,{device_id:x.device_id,label:(x.username&&x.username!=='کاربر'?x.username+' · ':'')+(x.device_label||'دستگاه')}])).values()];
+      lgItems=filtered.slice(0,300);lgMore=false;
       lgDraw();
     }catch(e){
       b.className='m';
-      b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'جدول و توابع گزارش فعالیت روی سرور نصب نیستند (فایل hk_activity_log.sql را در SQL Editor اجرا کنید).':(ADM_ERR[e.code]||e.message||'خطا');
+      b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'جدول یا تابع گزارش نسخهٔ سازنده روی سرور نصب نیست؛ hk2_log و توابع hk2_log_batch / hk2_log_list را بررسی کنید.':(ADM_ERR[e.code]||e.message||'خطا');
     }
   };
   const load=async()=>{
@@ -13034,14 +13042,14 @@ renderModeBar();render();fit();grow();
  async function syncPending(){if(syncBusy||!navigator.onLine)return;syncBusy=true;try{for(const p of await all()){if(!p.cloud){try{await syncOne(p)}catch(e){p.cloudError=e.message;await put(p)}}}}finally{syncBusy=false}}
  async function cloudFetch(sh){cloudCache=[];try{const S=auth();const rows=await rest('tree_photos?select=*&sheet_uid=eq.'+encodeURIComponent(sh.uid)+'&order=created_at.desc');cloudCache=(rows||[]).filter(r=>r.user_id===S.uid);return cloudCache}catch(e){return null}}
  async function annotated(file,t,sh){let img;try{img=await createImageBitmap(file)}catch(e){throw new Error('خواندن عکس امکان‌پذیر نیست؛ فرمت عکس را بررسی کنید')}const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);const h=Math.max(90,Math.round(c.height*.15));x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,c.height-h,c.width,h);x.fillStyle='#fff';x.textAlign='right';x.textBaseline='middle';x.font=`bold ${Math.max(24,Math.round(c.width*.035))}px sans-serif`;x.fillText(label(t)+' · قطر '+(t.d||'—')+' · طول '+(t.h||'—'),c.width-24,c.height-h/2);x.textAlign='left';x.fillText(sh.name||'پروژه',24,c.height-h/2);return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('ساخت نسخه علامت‌گذاری‌شده ناموفق بود')),'image/jpeg',.9))}
- async function addPhoto(treeId,file){if(!file)return;const t=tree(treeId),sh=active();if(!t||!sh)return;try{const blob=await annotated(file,t,sh),p={id:sh.uid+'_'+t.id+'_'+Date.now(),sheetUid:sh.uid,treeId:t.id,treeNo:t.no||t.id,species:t.sp,treeLabel:label(t),original:file,annotated:blob,created:Date.now(),cloud:false};await put(p);let synced=false;try{synced=await syncOne(p)}catch(e){p.cloudError=e.message;await put(p)}await renderGallery();await renderEditPhotos(treeId);toast(synced?'تصویر درخت با موفقیت روی سرور ذخیره شد':'تصویر فعلاً روی این دستگاه ذخیره شد؛ ارسال به سرور انجام نشد',synced); }catch(e){toast('ذخیره عکس انجام نشد: '+(e.message||e),false)}}
+ async function addPhoto(treeId,file){if(!file)return;const t=tree(treeId),sh=active();if(!t||!sh)return;try{const blob=await annotated(file,t,sh),p={id:sh.uid+'_'+t.id+'_'+Date.now(),sheetUid:sh.uid,treeId:t.id,treeNo:t.no||t.id,species:t.sp,treeLabel:label(t),original:file,annotated:blob,created:Date.now(),cloud:false};await put(p);try{HKA.log('photo_add','ثبت عکس برای درخت '+(p.treeNo||p.treeId)+'، '+(p.species||''),sh)}catch(e){}let synced=false;try{synced=await syncOne(p)}catch(e){p.cloudError=e.message;await put(p)}await renderGallery();await renderEditPhotos(treeId);toast(synced?'تصویر درخت با موفقیت روی سرور ذخیره شد':'تصویر فعلاً روی این دستگاه ذخیره شد؛ ارسال به سرور انجام نشد',synced); }catch(e){toast('ذخیره عکس انجام نشد: '+(e.message||e),false)}}
  function toast(txt,ok){let n=document.getElementById('treePhotoToast');if(!n){n=document.createElement('div');n.id='treePhotoToast';n.style.cssText='position:fixed;z-index:100005;left:50%;bottom:calc(env(safe-area-inset-bottom,0px)+22px);transform:translateX(-50%);padding:10px 16px;border-radius:14px;box-shadow:0 5px 25px #0004;font-weight:700;font-size:14px;max-width:90vw;text-align:center;transition:opacity .3s';document.body.append(n)}n.textContent=(ok?'✓ ':'⚠ ')+txt;n.style.background=ok?'#dff5e5':'#fff3d6';n.style.color=ok?'#166534':'#854d0e';n.style.opacity='1';clearTimeout(n._t);n._t=setTimeout(()=>n.style.opacity='0',3200)}
  const gallery=document.getElementById('treePhotoGallery'),modal=document.getElementById('treePhotoGalleryModal'),search=document.getElementById('treePhotoSearch'),speciesFilter=document.getElementById('treePhotoSpeciesFilter'),sort=document.getElementById('treePhotoSort');
  function openGallery(){modal.classList.remove('hid');syncPending();renderGallery();try{window.__appBack&&window.__appBack.push()}catch(e){}}
  function closeGallery(){modal.classList.add('hid');try{window.__appBack&&window.__appBack.backFromUI()}catch(e){}}
  async function renderGallery(){if(!gallery)return;const sh=active();if(!sh){gallery.innerHTML='';return}const locals=(await all()).filter(p=>p.sheetUid===sh.uid);const rows=navigator.onLine?await cloudFetch(sh):null;let ps=locals.slice();if(rows){for(const r of rows){if(!ps.some(p=>p.id===r.id))ps.push({id:r.id,sheetUid:r.sheet_uid,treeId:r.tree_id,treeNo:r.tree_no,species:r.species,treeLabel:r.tree_label,created:Date.parse(r.created_at),cloud:true,marked_path:r.marked_path,original_path:r.original_path})}}
- const species=[...new Set(ps.map(p=>p.species).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));const old=speciesFilter.value;speciesFilter.innerHTML='<option value="">همه گونه‌ها</option>'+species.map(s=>'<option>'+esc(s)+'</option>').join('');if(species.includes(old))speciesFilter.value=old;let q=(search.value||'').trim().toLowerCase();ps=ps.filter(p=>(!q||String(p.treeNo).toLowerCase().includes(q)||String(p.species||'').toLowerCase().includes(q)||String(p.treeLabel||'').toLowerCase().includes(q))&&(!speciesFilter.value||p.species===speciesFilter.value));ps.sort(sort.value==='tree'?(a,b)=>String(a.treeNo).localeCompare(String(b.treeNo),'fa',{numeric:true}):(a,b)=>b.created-a.created);gallery.innerHTML='';if(!ps.length){gallery.innerHTML='<div class="m" style="padding:16px">عکسی با این فیلترها یافت نشد.</div>';return}for(const p of ps){const card=document.createElement('div');card.style.cssText='border:1px solid var(--bd);border-radius:12px;padding:8px;overflow:hidden';const im=document.createElement('img');im.style.cssText='width:100%;height:160px;object-fit:cover;border-radius:8px';try{const blob=p.annotated||p.marked_path&&await download(p.marked_path)||p.original;if(blob)im.src=URL.createObjectURL(blob)}catch(e){im.alt='دریافت عکس ناموفق'}im.onclick=()=>showViewer(p);const title=document.createElement('b');title.textContent='درخت '+p.treeNo;const sub=document.createElement('div');sub.className='m';sub.textContent=(p.species||'گونه نامشخص')+(p.cloud?' · ☁ سرور':' · ذخیره دستگاه');const btn=document.createElement('button');btn.className='x';btn.textContent='حذف عکس';btn.style.cssText='width:100%;margin-top:6px';btn.onclick=async()=>{if(confirm('این عکس از نگارخانه و سرور حذف شود؟')){await deletePhoto(p);await renderGallery();await renderEditPhotos(window._photoTreeId)}};card.append(im,title,sub,btn);gallery.append(card)}}
- async function deletePhoto(p){try{if(p.marked_path){await storageDelete(p.marked_path);if(p.original_path)await storageDelete(p.original_path);await rest('tree_photos?id=eq.'+encodeURIComponent(p.id),'DELETE',null)}else if(p.cloud){const S=auth();await rest('tree_photos?id=eq.'+encodeURIComponent(p.id)+'&user_id=eq.'+S.uid,'DELETE',null);await storageDelete(p.marked_path);if(p.original_path)await storageDelete(p.original_path)}}catch(e){toast('حذف سروری ناموفق بود: '+e.message,false);return}await del(p.id)}
+ const species=[...new Set(ps.map(p=>p.species).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));const old=speciesFilter.value;speciesFilter.innerHTML='<option value="">همه گونه‌ها</option>'+species.map(s=>'<option>'+esc(s)+'</option>').join('');if(species.includes(old))speciesFilter.value=old;let q=(search.value||'').trim().toLowerCase();ps=ps.filter(p=>(!q||String(p.treeNo).toLowerCase().includes(q)||String(p.species||'').toLowerCase().includes(q)||String(p.treeLabel||'').toLowerCase().includes(q))&&(!speciesFilter.value||p.species===speciesFilter.value));ps.sort(sort.value==='tree'?(a,b)=>String(a.treeNo).localeCompare(String(b.treeNo),'fa',{numeric:true}):(a,b)=>b.created-a.created);gallery.innerHTML='';if(!ps.length){gallery.innerHTML='<div class="m" style="padding:16px">عکسی با این فیلترها یافت نشد.</div>';return}for(const p of ps){const card=document.createElement('div');card.style.cssText='border:1px solid var(--bd);border-radius:12px;padding:8px;overflow:hidden';const im=document.createElement('img');im.style.cssText='width:100%;height:160px;object-fit:cover;border-radius:8px';try{const blob=p.annotated||p.marked_path&&await download(p.marked_path)||p.original;if(blob)im.src=URL.createObjectURL(blob)}catch(e){im.alt='دریافت عکس ناموفق'}im.onclick=()=>showViewer(p);const title=document.createElement('b');title.textContent='درخت '+p.treeNo;const sub=document.createElement('div');sub.className='m';sub.textContent=(p.species||'گونه نامشخص')+(p.cloud?' · ☁ سرور':' · ذخیره دستگاه');const btn=document.createElement('button');btn.className='x';btn.textContent='حذف عکس';btn.style.cssText='width:100%;margin-top:6px';btn.onclick=async()=>{if(confirm('این عکس از نگارخانه و سرور حذف شود؟')){const _photoDeleted=await deletePhoto(p);if(_photoDeleted){try{HKA.log('photo_delete','حذف عکس درخت '+(p.treeNo||p.treeId)+'، '+(p.species||''),active())}catch(e){}}await renderGallery();await renderEditPhotos(window._photoTreeId)}};card.append(im,title,sub,btn);gallery.append(card)}}
+ async function deletePhoto(p){try{if(p.marked_path){await storageDelete(p.marked_path);if(p.original_path)await storageDelete(p.original_path);await rest('tree_photos?id=eq.'+encodeURIComponent(p.id),'DELETE',null)}else if(p.cloud){const S=auth();await rest('tree_photos?id=eq.'+encodeURIComponent(p.id)+'&user_id=eq.'+S.uid,'DELETE',null);await storageDelete(p.marked_path);if(p.original_path)await storageDelete(p.original_path)}}catch(e){toast('حذف سروری ناموفق بود: '+e.message,false);return false}await del(p.id);return true}
  async function storageDelete(path){const S=auth();await SB.fresh();const r=await fetch(SB.url+'/storage/v1/object/tree-photos',{method:'DELETE',headers:{apikey:SB.key,Authorization:'Bearer '+SB.token(),'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})});if(!r.ok)throw new Error('حذف فایل از سرور '+r.status)}
  async function resolveBlob(p){if(p.annotated||p.original)return p.annotated||p.original;if(p.marked_path)return await download(p.marked_path);throw new Error('فایل عکس موجود نیست')}
  async function showViewer(p){viewerPhoto=p;const v=document.getElementById('treePhotoViewer');try{const blob=await resolveBlob(p);document.getElementById('treePhotoViewerImage').src=URL.createObjectURL(blob)}catch(e){document.getElementById('treePhotoViewerImage').removeAttribute('src');toast('بارگیری تصویر انجام نشد: '+e.message,false)}document.getElementById('treePhotoViewerMeta').textContent='شماره: '+p.treeNo+'\nگونه: '+(p.species||'—')+'\n'+(p.treeLabel||'')+'\nتاریخ: '+new Date(p.created).toLocaleString('fa-IR');v.classList.remove('hid')}
