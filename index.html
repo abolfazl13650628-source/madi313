@@ -387,7 +387,7 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 /* خط تاج (حالت طول) در دوربین زنده */
 .live-top{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:none}
 .live-top::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#ff4d4d;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
-#edgeConfirm{display:none!important}
+#edgeConfirm,#cameraUnifiedHint{display:none!important}
 .live-lbl{display:none;position:absolute;right:10px;top:2px;padding:1px 9px;border-radius:999px;color:#fff;font:700 12px Vazirmatn,Tahoma,sans-serif;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 #liveCam.hmode .live-lbl{display:block}
 #liveBaseLbl{background:#2196f3}#liveTopLbl{background:#ff4d4d}
@@ -1270,7 +1270,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <div id="distBox" style="margin:0 0 10px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--sf)">
         <label id="distLabel" style="font-weight:800">فاصله دوربین با تنه (متر)</label>
         <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵" style="margin-top:6px">
-        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(214,140,0,.13);border:1px solid rgba(214,140,0,.55);color:var(--tx);font-size:12.5px;line-height:1.9">⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد. فاصلهٔ واقعی لنز تا سطح تنه را با متر اندازه بگیرید، همان‌جا بایستید و عکس بگیرید؛ چند سانتی‌متر خطا در فاصله، مستقیم در نتیجه اثر می‌گذارد.</div>
+        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(214,140,0,.13);border:1px solid rgba(214,140,0,.55);color:var(--tx);font-size:12.5px;line-height:1.9">⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد.</div>
       </div>
         
 <div id="kindPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
@@ -1349,8 +1349,6 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         </div></div></details>
         <details class="c" id="cameraMeasureSub" style="display:none"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
         <div id="cm">
-      
-      </div>
       <label class="m" style="margin-top:10px;display:none">هدف اندازه‌گیری</label>
       <div class="seg" style="display:none">
         <button id="s1" class="on" type="button">قطر درخت</button>
@@ -1365,7 +1363,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <div id="chips" class="hid"></div>
         <div id="rd" class="big" style="margin-top:8px"></div>
         <details id="calibBox" class="c" style="margin-top:8px"><summary style="font-size:13px">🎯 کالیبراسیون دقت (در صورت خطا)</summary><div class="sec">
-          <div class="m" style="line-height:1.9">زاویهٔ دید دوربین هر گوشی فرق می‌کند. یک تنه با قطر معلوم را با فاصلهٔ درست عکس بگیرید، لبه‌ها را تنظیم کنید، قطر واقعی را وارد و ثبت کنید. از این پس همین نوع عکس (دوربین زنده یا گالری) دقیق‌تر محاسبه می‌شود.</div>
+          
           <input id="calibTrue" type="text" inputmode="decimal" placeholder="قطر واقعی (سانتی‌متر)" style="margin-top:6px">
           <div class="r" style="margin-top:6px"><button type="button" id="calibBtn" style="font-size:13px">ثبت کالیبراسیون</button><button type="button" id="calibReset" class="o" style="font-size:13px">بازنشانی</button></div>
           <div id="calibSt" class="m" style="margin-top:6px"></div>
@@ -5401,7 +5399,7 @@ const MARK_HINT={tL:'لبه چپ تنه را تنظیم کنید',tR:'لبه ر�
 const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84'};
 let stp=1,act=null,MK={1:{},2:{}},IMG={1:null,2:null},NEW=false;
 let edgesUnlocked=false;
-let IMGSRC={1:null,2:null};
+let IMGSRC={1:null,2:null},IMGF0={1:0,2:0};
 let FSC={live:1,file:1};
 try{ const v=JSON.parse(localStorage.getItem('fScale2')||'{}'); if(v.live>0.3&&v.live<4)FSC.live=v.live; if(v.file>0.3&&v.file<4)FSC.file=v.file; }catch(e){}
 let DIST={1:0,2:0},SAVED_EU=false; /* فاصلهٔ جداگانه برای عکس قطر (۱) و طول (۲) */
@@ -5822,7 +5820,7 @@ function compute(){
   if(stp===1 && !edgesUnlocked) return;
   const DEFS=getDef();
   if(!DEFS.every(x=>m[x[0]]!=null))return;
-  const f=26*Math.hypot(W,H)/43.267*(FSC[IMGSRC[stp]||'file']||1);
+  const f=(IMGF0[stp]||26*Math.hypot(W,H)/43.267)*(FSC[IMGSRC[stp]||'file']||1);
   if(stp===1){
     const D=(DIST[stp]>0?DIST[stp]:N('#D1'))*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
     const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
@@ -5871,6 +5869,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      }catch(e){}
    }
    IMGSRC[stp]=window.__imgSrc||'file'; window.__imgSrc=null;
+   IMGF0[stp]=window.__imgF0||0; window.__imgF0=null;
+   window.__lockYOnLoad=(stp===1 && IMGSRC[1]==='file');
    if(stp===2){
      const sn=window.__liveHSnap; window.__liveHSnap=null;
      MK[2]={top:sn?sn.top:0.15, base:sn?sn.base:0.88};
@@ -5941,6 +5941,15 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  function liveIsH(){ return (typeof stp!=='undefined' && stp===2); }
  function liveShow(el,on){ if(el) el.style.setProperty('display', on?'block':'none','important'); }
  function syncLiveEdgeHits(){}
+ /* هندسهٔ قاب: بخشی از فریم ویدیو که واقعاً در صفحه دیده می‌شود (object-fit:cover) */
+ function liveGeom(){
+   const vw=liveVideo.videoWidth||0, vh=liveVideo.videoHeight||0;
+   const st=liveStage?liveStage.getBoundingClientRect():null;
+   if(!vw||!vh||!st||st.width<4||st.height<4) return null;
+   const sc=Math.max(st.width/vw, st.height/vh);
+   const cw=st.width/sc, ch=st.height/sc;
+   return {vw,vh,cw,ch,cx:(vw-cw)/2,cy:(vh-ch)/2,f0:26*Math.hypot(vw,vh)/43.267};
+ }
  function getLiveDistanceM(){
    try{
      const d1=document.getElementById('D1');
@@ -6031,16 +6040,28 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    try {
      var el = document.getElementById('D1');
      if (el && el.value) {
-       var raw = String(el.value).replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); }).replace(/,/g,'.');
+       var raw = String(el.value).replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); }).replace(/[٫،,]/g,'.');
        var v = parseFloat(raw);
        if (v > 0.05 && v < 200) D = v;
      }
    } catch (e) {}
-   var vFOV = 58 * Math.PI / 180;
-   var frameH = 2 * D * Math.tan(vFOV / 2);
-   if (!(frameH > 0.3)) frameH = 0.3;
-   var frac = 1.3 / frameH;
-   if (frac > 0.7) frac = 0.7;
+   /* ۱٫۳۰ متر بالاتر از پای تنه، با همان مدل دوربین که قطر را حساب می‌کند: Δy = f·1.3 / D */
+   var fpx = 0, hpx = 0;
+   try {
+     var g = (liveCam && liveCam.classList.contains('show')) ? liveGeom() : null;
+     if (g) { fpx = g.f0 * (FSC.live||1); hpx = g.ch; }
+     else {
+       var im = document.getElementById('im');
+       if (im && im.naturalWidth) {
+         fpx = (IMGF0[1] || 26*Math.hypot(im.naturalWidth, im.naturalHeight)/43.267) * (FSC[IMGSRC[1]||'file']||1);
+         hpx = im.naturalHeight;
+       }
+     }
+   } catch (e) {}
+   var frac;
+   if (fpx > 0 && hpx > 0) frac = fpx * 1.3 / (D * hpx);
+   else { var frameH = 2 * D * Math.tan(29 * Math.PI / 180); if (!(frameH > 0.3)) frameH = 0.3; frac = 1.3 / frameH; }
+   if (frac > 0.8) frac = 0.8;
    var base = (typeof window.liveBaseY === 'number') ? window.liveBaseY : 0.88;
    var y = base - frac;
    if (y < 0.08) y = 0.08;
@@ -6233,8 +6254,16 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      let w=liveVideo.videoWidth||0, hh=liveVideo.videoHeight||0;
      if(w<2||hh<2){ w=1280; hh=720; }
      const c=document.createElement('canvas');
-     c.width=w; c.height=hh;
-     c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
+     const g=liveGeom();
+     window.__imgF0=null;
+     if(g){ /* عکس دقیقاً همان قابی است که کاربر با خط‌ها دیده؛ فاصلهٔ کانونی از فریم کامل می‌ماند */
+       c.width=Math.round(g.cw); c.height=Math.round(g.ch);
+       c.getContext('2d').drawImage(liveVideo,g.cx,g.cy,g.cw,g.ch,0,0,c.width,c.height);
+       window.__imgF0=g.f0;
+     } else {
+       c.width=w; c.height=hh;
+       c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
+     }
      const blob=await new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('blob')); },'image/jpeg',0.92); });
      const file=new File([blob],'tree-'+(liveIsH()?'length':'diameter')+'-'+Date.now()+'.jpg',{type:'image/jpeg'});
      saveDbhY();
@@ -6291,7 +6320,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if(!box){ if(onOk) onOk(); return; }
    const tt=document.getElementById('distPromptTitle'), tx=document.getElementById('distPromptText');
    if(tt) tt.textContent = 'فاصله دوربین با تنه';
-   if(tx) tx.textContent = '⚠️ فاصلهٔ واقعی لنز تا سطح تنه را با متر اندازه بگیرید و دقیق وارد کنید؛ دقت قطر و طول کاملاً به این عدد بستگی دارد.';
+   if(tx) tx.textContent = '⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد.';
    if(inp){
      const cur = (DIST[kind]>0) ? DIST[kind] : readDistanceMeters();
      inp.value = cur ? String(cur).replace('.','٫') : '';
@@ -6350,7 +6379,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      }
      liveSetStatus('',false);
      if(liveShot) liveShot.disabled=false; var hh=document.getElementById('liveCamShotHandle'); if(hh) hh.disabled=false;
-     try{ applyLivePositions(); initLiveEdges(); }catch(e){}
+     try{ if(!liveIsH()) window.lockYellowFromBlue(); applyLivePositions(); initLiveEdges(); }catch(e){}
    }catch(err){
      stopLiveCam();
      const name=(err&&err.name)||'';
@@ -6385,7 +6414,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  $('#fi').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
  $('#fiGallery').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
 })();
-$('#im').onload=()=>{render();compute();updateGuide()};
+$('#im').onload=()=>{ if(window.__lockYOnLoad){ window.__lockYOnLoad=false; try{window.lockYellowFromBlue()}catch(e){} } render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{const v=N('#D1');DIST[stp]=(v>0&&isFinite(v))?v:0;compute()});
@@ -6407,7 +6436,7 @@ function calibStatus(){
       const ang=f=>Math.abs(Math.atan(xr/f)-Math.atan(xl/f));
       let lo=0.1*W,hi=5*W; /* ang نزولی نسبت به f */
       for(let i=0;i<60;i++){const m=(lo+hi)/2; if(ang(m)>target)lo=m; else hi=m;}
-      const f=(lo+hi)/2, f0=26*Math.hypot(W,H)/43.267, k=f/f0, src=IMGSRC[1]||'file';
+      const f=(lo+hi)/2, f0=(IMGF0[1]||26*Math.hypot(W,H)/43.267), k=f/f0, src=IMGSRC[1]||'file';
       if(!(k>0.3&&k<4)){el.textContent='مقدار نامعتبر شد؛ فاصله و لبه‌ها را بررسی کنید.';return}
       FSC[src]=k; try{localStorage.setItem('fScale2',JSON.stringify(FSC))}catch(e){}
       compute(); calibStatus();
