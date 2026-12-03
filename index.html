@@ -1137,10 +1137,7 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div id="splashErr" class="err"></div>
     <button id="splashLogin">ورود</button>
     <div class="m">ثبت‌نام آزاد نیست؛ حساب را سازنده می‌سازد.</div>
-    <div class="divider">یا</div>
-    <button id="splashGuest" style="background:#5c6b5f">ورود مهمان (آفلاین)</button>
-    <div class="m" style="margin-top:10px">با ورود مهمان، داده‌ها فقط روی گوشی ذخیره می‌شوند.</div>
-  </div>
+    </div>
     <div class="ownerMark">© <span class="ownYear"></span> هادی آقاحانی — پروژه در حال تکمیل.<br>همهٔ حقوق محفوظ است؛ کپی‌برداری یا استفادهٔ بدون اجازه پیگرد قانونی دارد.</div>
     <script>document.currentScript.previousElementSibling.querySelector('.ownYear').textContent=new Date().toLocaleDateString('fa-IR',{year:'numeric'})</script>
 </div>
@@ -8712,6 +8709,14 @@ function randHex(n){
     return s.slice(0,n*2);
   }
 }
+function getDeviceCreds(){
+  let id=LS(DEV_ID_KEY), tok=LS(DEV_TOK_KEY);
+  if(!id||id.length<8){ id=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():(rid()+'-'+rid()); LS(DEV_ID_KEY,id); }
+  if(!tok||tok.length<32){ tok=randHex(24); LS(DEV_TOK_KEY,tok); }
+  let label='';
+  try{ label=LS('hk_op_name')||('کاربر '+id.slice(0,4)); }catch(e){ label='دستگاه'; }
+  return {device_id:id, device_token:tok, label:label};
+}
 function hkFP(){
   try{
     const ua=navigator.userAgent||'',p=navigator.platform||'';
@@ -8721,11 +8726,6 @@ function hkFP(){
     let a=0x811c9dc5,b=5381;for(let i=0;i<raw.length;i++){a=Math.imul(a^raw.charCodeAt(i),16777619)>>>0;b=(b*33^raw.charCodeAt(i))>>>0}
     return 'fp'+os+a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
   }catch(e){return 'fpx'+(LS(DEV_ID_KEY)||'unknown0')}
-}
-function getDeviceCreds(){
-  const id=hkFP();
-  let label=''; try{ label=LS('hk_op_name')||(S&&S.name)||('دستگاه '+id.slice(2,6)); }catch(e){ label='دستگاه'; }
-  return {device_id:id, device_token:id, label:label};
 }
 function deviceOkKey(uid){ return DEV_OK_PREFIX+(uid||''); }
 function isLocalDeviceOk(uid){ return LS(deviceOkKey(uid))==='1'; }
@@ -8756,6 +8756,7 @@ function dgMsg(ok, err){
   if(e) e.textContent=err||'';
 }
 function unlockAppAfterAuth(){
+  try{ rpc('hk2_is_owner').then(v=>{ window.__hkOwner=(v===true); try{ui()}catch(e){} }).catch(()=>{}); }catch(e){}
   showDeviceGate(false);
   const splash=document.getElementById('splash');
   const app=document.getElementById('app');
@@ -8853,13 +8854,9 @@ async function runDeviceGate(){
   dgMsg('در حال بررسی دستگاه…','');
   showDeviceGate(true);
   try{
-    let own=false; try{ own=(await rpc('hk2_is_owner'))===true; }catch(e){}
-    window.__hkOwner=own;
-    const d0=getDeviceCreds(), dc=()=>rpc('hk2_device_check',{p_fp:d0.device_id,p_label:d0.label,p_ua:(navigator.userAgent||'').slice(0,200)});
-    if(own){ try{await dc()}catch(e){} dgMsg('ورود سازنده تأیید شد.',''); unlockAppAfterAuth(); return true; }
     const st=await checkDeviceStatus();
     if(st.ok){
-      try{ const c=await dc(); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } }catch(e){}
+      try{ const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)}); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } }catch(e){}
       dgMsg('دستگاه تأیید شده است.','');
       unlockAppAfterAuth();
       return true;
@@ -8951,6 +8948,7 @@ window.hkLogFlush=async function(){
   __lgBusy=true;
   try{
     const d=getDeviceCreds(),batch=q.slice(0,100);
+    try{ window.__hkMir=window.__hkMir||new Set(); const nw=batch.filter(x=>!window.__hkMir.has(x.id)); if(nw.length){ nw.forEach(x=>window.__hkMir.add(x.id)); rpc('hk2_log_batch',{p_device_id:hkFP(),p_device_token:'-',p_items:nw}).catch(()=>nw.forEach(x=>window.__hkMir.delete(x.id))); } }catch(e){}
     const j=await rpc('hk_log_batch',{p_device_id:d.device_id,p_device_token:d.device_token,p_items:batch});
     if(j&&j.ok===true){
       const sent=new Set(batch.map(x=>x.id));
@@ -9148,7 +9146,7 @@ function mergeTrees(l,rt,remoteNewer,remoteMV){
 }
 
 async function sync(q){
-  if(window.__hkGateOn) return false;
+  if(window.__hkGateOn||LS('hk_view')) return false;
   const quiet=(q===true);
   if(!S||busy||!navigator.onLine)return false;
   if(!S.uid){msg='⚠️ شناسه کاربر نامعتبر است؛ دوباره وارد شوید.';ui();return false;}
@@ -9369,7 +9367,7 @@ async function logout(){
 
 /* —— بررسی سبک هر ۴ ثانیه: اگر دستگاه دیگری روی همین حساب چیزی ثبت کرد، فوراً دریافت شود —— */
 async function liveTick(){
-  if(window.__hkGateOn||!S||!S.uid||busy||!navigator.onLine||document.hidden)return;
+  if(window.__hkGateOn||LS('hk_view')||!S||!S.uid||busy||!navigator.onLine||document.hidden)return;
   try{
     await fresh();
     const rs=await api('/rest/v1/sheets?select=uid,ua,deleted,user_id&user_id=eq.'+S.uid);
@@ -9428,11 +9426,12 @@ window.splashGo = async (su) => {
     if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
     setS(j,u);
     er.textContent='';
+    try{HKA.log('login','ورود به حساب «'+u+'»',null)}catch(e){}
     await runDeviceGate();
   }catch(e){er.textContent=fe(e)}
 };
 
-window.splashGuest = () => {
+window.splashGuest = () => { return;
   document.getElementById('splash').style.display='none';
   document.getElementById('app').style.display='block';
   document.body.classList.add('home-mode');
@@ -9444,7 +9443,7 @@ if(S) {
 })();
 
 document.getElementById('splashLogin').onclick = () => window.splashGo(false);
-document.getElementById('splashGuest').onclick = () => window.splashGuest();
+
 </script>
 
 <script>
@@ -13115,6 +13114,7 @@ renderModeBar();render();fit();grow();
 })();
 </script>
 <script>
+document.addEventListener('click',function(e){try{var b=e.target.closest&&e.target.closest('nav button[data-t]');if(b&&window.HKA)HKA.log('view','باز کردن بخش «'+b.textContent.trim()+'»',null)}catch(x){}},true);
 /* ===== پنل سازنده (فقط با حساب سازنده؛ همهٔ دسترسی‌ها در سرور هم چک می‌شود) ===== */
 (function(){
 const R=(f,a)=>SB.api('/rest/v1/rpc/'+f,'POST',a||{});
@@ -13150,7 +13150,7 @@ async function open(){
 async function draw(){
   document.querySelectorAll('#hkOw .tb button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const bd=$('#bd');bd.innerHTML='در حال بارگذاری…';
-  try{U=await R('hk2_list_users')||[];await({u:vu,d:vd,s:vs,l:vl,b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
+  try{U=await R('hk2_list_users')||[];await({u:vu,d:vd,s:vs,l:(b)=>vl(b),b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
 }
 const bindAct=(root,h)=>root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>h(b.dataset.a,b.dataset.i,b.dataset.j));
 async function vu(bd){
@@ -13163,13 +13163,14 @@ async function vu(bd){
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
     +'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button><button data-a="mx" data-i="'+u.id+'">سقف دستگاه</button>'
-    +'<button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
+    +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
       if(a==='pw'){const v=prompt('رمز جدید برای «'+un(i)+'»:');if(v)return run('hk2_set_password',{p_user:i,p_password:v},draw)}
       if(a==='rn'){const v=prompt('نام کاربری جدید:',un(i));if(v)return run('hk2_set_username',{p_user:i,p_username:v},draw)}
       if(a==='mx'){const v=prompt('حداکثر تعداد دستگاه:','5');if(v)return run('hk2_set_max',{p_user:i,p_max:+v},draw)}
       if(a==='lo')return run('hk2_force_logout',{p_user:i});
+      if(a==='cv')return enter(i,un(i));
       if(a==='sh'){selU=i;tab='s';return draw()}
       if(a==='del'&&confirm('«'+un(i)+'» و همهٔ داده‌هایش برای همیشه حذف شود؟\n(پیشنهاد: ابتدا از تب پشتیبان نسخه بگیرید)')&&prompt('برای تأیید نهایی بنویسید: حذف')==='حذف')return run('hk2_delete_user',{p_user:i},draw)});
   };
@@ -13183,22 +13184,32 @@ async function vd(bd){
 }
 async function vs(bd){
   if(!selU&&U.length)selU=U[0].id;
-  bd.innerHTML='<select id="su">'+U.map(u=>'<option value="'+u.id+'"'+(u.id===selU?' selected':'')+'>'+E(u.display||u.username)+' ('+fa(u.sheets)+')</option>').join('')+'</select><div id="sl"></div>';
+  bd.innerHTML='<select id="su">'+U.map(u=>'<option value="'+u.id+'"'+(u.id===selU?' selected':'')+'>'+E(u.display||u.username)+' ('+fa(u.sheets)+')</option>').join('')+'</select><button id="cv" style="width:100%;margin:6px 0">📂 ورود به کارتابل «'+E(un(selU))+'»</button><div id="sl"></div>';
   $('#su').onchange=e=>{selU=e.target.value;vs(bd)};
+  $('#cv').onclick=()=>enter(selU,un(selU));
   const L=await R('hk2_sheets_list',{p_user:selU})||[];
-  $('#sl').innerHTML=L.map(s=>'<div class="cd"><b>'+E(s.name||'—')+'</b>'+(s.deleted?' <span class="bd r">حذف‌شده</span>':'')+'<small>'+fa(s.trees)+' درخت · '+fa(Math.round((s.size||0)/1024))+' کیلوبایت · آخرین تغییر: '+D(s.ua)+'</small><div class="ac"><button data-a="ed" data-i="'+E(s.uid)+'">مشاهده / ویرایش</button><button data-a="ex" data-i="'+E(s.uid)+'">خروجی</button>'+(s.deleted?'':'<button data-a="dl" data-i="'+E(s.uid)+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">سربرگی نیست.</div>';
+  $('#sl').innerHTML=L.map(s=>'<div class="cd"><b>'+E(s.name||'—')+'</b>'+(s.deleted?' <span class="bd r">حذف‌شده</span>':'')+'<small>'+fa(s.trees)+' درخت · '+fa(Math.round((s.size||0)/1024))+' کیلوبایت · آخرین تغییر: '+D(s.ua)+'</small><div class="ac"><button data-a="ex" data-i="'+E(s.uid)+'">دریافت پشتیبان این سربرگ</button>'+(s.deleted?'':'<button data-a="dl" data-i="'+E(s.uid)+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">سربرگی نیست.</div>';
   bindAct($('#sl'),async(a,i)=>{
     const g=await R('hk2_sheet_get',{p_user:selU,p_uid:i});
     if(a==='ex')return dl((g.name||'sheet')+'.json',g);
     if(a==='dl')return confirm('این سربرگ حذف شود؟ (در گوشی کاربر هم حذف می‌شود)')&&run('hk2_sheet_put',{p_user:selU,p_uid:i,p_name:g.name,p_data:null,p_deleted:true},()=>vs(bd));
-    $('#sl').innerHTML='<div class="cd"><b>ویرایش «'+E(g.name)+'»</b><input id="en" value="'+E(g.name)+'"><div class="m">داده (JSON) — درخت‌ها در بخش trees هستند. با ذخیره، در گوشی کاربر هم به‌روز می‌شود.</div><textarea id="ej">'+E(JSON.stringify(g.data,null,1))+'</textarea><div class="ac"><button id="es">ذخیره</button><button id="ec" class="x">انصراف</button></div></div>';
-    $('#ec').onclick=()=>vs(bd);
-    $('#es').onclick=()=>{let d;try{d=JSON.parse($('#ej').value)}catch(e){return bad({message:'JSON نامعتبر: '+e.message})}run('hk2_sheet_put',{p_user:selU,p_uid:i,p_name:$('#en').value,p_data:d,p_deleted:false},()=>vs(bd))};
   });
 }
-async function vl(bd){
-  const L=await R('hk2_log_list',{p_limit:300})||[];
-  bd.innerHTML=L.map(l=>'<div class="cd"><b>'+E(l.username)+'</b> · '+E((l.item&&(l.item.action||l.item.a))||'')+'<small>'+E((l.item&&(l.item.detail||l.item.d))||'')+'</small><small>'+D((l.item&&l.item.t)||l.at)+'</small></div>').join('')||'<div class="m">گزارشی نیست.</div>';
+const LB={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',view:'مشاهدهٔ بخش',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر',db_sheet_create:'ساخت سربرگ',db_sheet_update:'تغییر داده',db_sheet_delete:'حذف سربرگ',db_sheet_purge:'حذف کامل سربرگ',device_new:'دستگاه جدید',denied:'ورود ردشد',owner_view:'ورود سازنده به کارتابل',owner_block:'مسدودسازی',owner_unblock:'رفع مسدودی',owner_delete_user:'حذف کاربر',owner_password:'تغییر رمز',owner_rename:'تغییر نام کاربری',owner_max:'تغییر سقف دستگاه',owner_logout:'خروج اجباری',owner_device:'اقدام روی دستگاه',owner_sheet_edit:'ویرایش سربرگ',owner_sheet_delete:'حذف سربرگ',owner_create_user:'ساخت کاربر'};
+let lgRows=[],lgUser='',lgQ='';
+async function vl(bd,more){
+  if(!more)lgRows=[];
+  const a={p_limit:100,p_user:lgUser||null};if(more&&lgRows.length)a.p_before=lgRows[lgRows.length-1].id;
+  const r=await R('hk2_log_list',a)||[];lgRows=lgRows.concat(r);
+  const q=hkN(lgQ);
+  const rows=lgRows.filter(l=>!q||hkN((l.username||'')+' '+((l.item&&l.item.detail)||'')+' '+((l.item&&l.item.action)||'')+' '+(LB[l.item&&l.item.action]||'')).includes(q));
+  bd.innerHTML='<select id="lu"><option value="">همهٔ کاربران</option>'+U.map(u=>'<option value="'+u.id+'"'+(u.id===lgUser?' selected':'')+'>'+E(u.display||u.username)+'</option>').join('')+'</select><input id="lq" placeholder="🔎 جستجو در گزارش…" value="'+E(lgQ)+'">'
+  +rows.map(l=>{const i=l.item||{},act=i.action||i.a||'',src=i.src==='server'?'سرور':i.src==='owner'?'سازنده':'برنامه';
+    return '<div class="cd"><b>'+E(l.username)+'</b> · '+E(LB[act]||act)+' <span class="bd" style="background:var(--mu)">'+src+'</span>'+(i.by&&i.by!==l.user_id?' <span class="bd r">توسط سازنده</span>':'')+'<small>'+E(i.detail||i.d||'')+'</small><small>'+(i.sheet_name?'📄 '+E(i.sheet_name)+' · ':'')+(i.device_label?'📱 '+E(i.device_label)+' · ':'')+D(i.at||i.t||l.at)+'</small></div>'}).join('')||'<div class="m">گزارشی نیست.</div>'
+  +(r.length>=100?'<button id="lm" style="width:100%">نمایش موارد قدیمی‌تر</button>':'')+'<button id="lr" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
+  $('#lu').onchange=e=>{lgUser=e.target.value;vl(bd)};
+  $('#lq').oninput=e=>{lgQ=e.target.value;clearTimeout(vl._t);vl._t=setTimeout(()=>{vl(bd,false).then(()=>{const x=$('#lq');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}})},0)};
+  const m=$('#lm');if(m)m.onclick=()=>vl(bd,true);$('#lr').onclick=()=>vl(bd);
 }
 async function vb(bd){
   bd.innerHTML='<div class="cd"><b>💾 پشتیبان کامل</b><div class="m">همهٔ کاربران، دستگاه‌ها و تمام سربرگ‌ها در یک فایل JSON. فایل را جای امن نگه دارید.</div><button id="bk" style="width:100%">دریافت پشتیبان کامل</button></div><div class="cd"><b>♻️ بازیابی سربرگ‌ها</b><div class="m">فقط سربرگ‌های کاربرانی که هنوز وجود دارند بازیابی می‌شود.</div><input id="rf" type="file" accept=".json"><button id="rs" style="width:100%">بازیابی</button></div>';
@@ -13212,6 +13223,74 @@ async function vx(bd){
   $('#xs').onclick=async()=>{const n=$('#xn').value.trim(),p=$('#xp').value;if(n)await run('hk2_set_username',{p_user:me,p_username:n});if(p)await run('hk2_set_password',{p_user:me,p_password:p});if(n)ok('✓ ذخیره شد؛ برای ورود بعدی از نام جدید استفاده کنید.')};
 }
 const hkN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
+
+/* ===== ورود سازنده به کارتابل کاربر (همان برنامهٔ خود کاربر؛ تغییرها روی حساب او ذخیره می‌شود) ===== */
+const KEYS=['sheets','activeSheet','snaps','snapKnown','snapDel','snapHash','sbk','sbu','recentSp','mmSettings','aiConvs','aiCur','aiConvDel','aiSeen','aiMig','aiChat','aiChat_specialist','aiChat_general','aiChatSessions','sosCfg','sosDis','sosLast'];
+const VK='hk_view',LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let V=null;try{V=JSON.parse(LSg(VK)||'null')}catch(e){}
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const sdata=s=>({trees:s.trees||[],map:s.map||null,mode:s.mode||null,volClass:s.volClass||null,track:(s.track&&s.track.length)?s.track:null,minutesText:s.minutesText||null,ext:{mv:2,projectSaved:!!s.projectSaved,snapName:s.snapName||null,savedAt:s.savedAt||null,hvg:s.hvg||null,hvw:s.hvw||null,hvEntryPath:s.hvEntryPath||null,hvRevSaved:!!s.hvRevSaved}});
+async function enter(id,name){
+  if(V)return bad({message:'ابتدا از کارتابل فعلی خارج شوید.'});
+  try{
+    const rows=await R('hk2_sheets_full',{p_user:id})||[];
+    try{saveActive()}catch(e){}
+    const arr=rows.map((r,i)=>{const d=r.data||{},e=d.ext||{},o={id:i+1,uid:r.uid,name:r.name||'سربرگ',trees:d.trees||[],ua:r.ua||Date.now()};
+      if(d.map)o.map=d.map;if(d.mode)o.mode=d.mode;if(d.volClass)o.volClass=d.volClass;if(d.track)o.track=d.track;if(d.minutesText)o.minutesText=d.minutesText;
+      if(e.projectSaved)o.projectSaved=true;if(e.snapName)o.snapName=e.snapName;if(e.savedAt)o.savedAt=e.savedAt;if(e.hvg)o.hvg=e.hvg;if(e.hvw)o.hvw=e.hvw;if(e.hvEntryPath)o.hvEntryPath=e.hvEntryPath;if(e.hvRevSaved)o.hvRevSaved=true;return o});
+    if(!arr.length)arr.push({id:1,name:'زمین ۱',trees:[],uid:rid(),ua:Date.now()});
+    const done=[];
+    try{
+      KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v===null)localStorage.removeItem('hkV:'+k);else{localStorage.setItem('hkV:'+k,v);done.push('hkV:'+k)}});
+      KEYS.forEach(k=>localStorage.removeItem(k));
+      localStorage.setItem('sheets',JSON.stringify(arr));
+      localStorage.setItem(VK,JSON.stringify({id,name,own:SB.user().uid}));
+    }catch(e){done.forEach(k=>{try{localStorage.setItem(k.slice(4),localStorage.getItem(k))}catch(x){}});throw new Error('حافظهٔ مرورگر برای ورود به کارتابل کافی نیست.')}
+    window.__hkFreeze=true;try{window.hkLiveStop&&window.hkLiveStop()}catch(e){}
+    location.reload();
+  }catch(e){bad(e)}
+}
+async function leave(){
+  clearTimeout(pt);await pushNow();
+  window.__hkFreeze=true;
+  KEYS.forEach(k=>{localStorage.removeItem(k);const v=localStorage.getItem('hkV:'+k);if(v!==null){localStorage.setItem(k,v);localStorage.removeItem('hkV:'+k)}});
+  localStorage.removeItem(VK);
+  try{await HKDB.put({t:0,json:'',fail:false,u:''})}catch(e){}
+  location.reload();
+}
+let pt=null,pushing=false,again=false;const last=new Map();
+const stat=(t,e)=>{const b=document.getElementById('hkVs');if(b){b.textContent=t;b.style.color=e?'#ffb4a8':'#cfeccf'}};
+async function pushNow(){
+  if(!V)return;if(pushing){again=true;return}
+  pushing=true;
+  try{
+    stat('در حال ذخیره…');const seen=new Set();
+    for(const s of SHEETS){
+      if(!s.uid)s.uid=rid();seen.add(s.uid);
+      const d=sdata(s),k=JSON.stringify([s.name,d]);
+      if(last.get(s.uid)===k)continue;
+      await R('hk2_sheet_put',{p_user:V.id,p_uid:s.uid,p_name:s.name||'',p_data:d,p_deleted:false});last.set(s.uid,k);
+    }
+    for(const u of [...last.keys()])if(!seen.has(u)){await R('hk2_sheet_put',{p_user:V.id,p_uid:u,p_name:'',p_data:null,p_deleted:true});last.delete(u)}
+    stat('✓ روی حساب کاربر ذخیره شد');
+  }catch(e){stat('⚠️ ذخیره نشد: '+em(e),1)}
+  pushing=false;if(again){again=false;pushNow()}
+}
+if(V){
+  if(!SB.user()||SB.user().uid!==V.own){ /* نشست نامعتبر: بازگردانی دادهٔ خود سازنده */
+    KEYS.forEach(k=>{localStorage.removeItem(k);const v=localStorage.getItem('hkV:'+k);if(v!==null){localStorage.setItem(k,v);localStorage.removeItem('hkV:'+k)}});localStorage.removeItem(VK);V=null;
+  }else{
+    try{SHEETS.forEach(s=>{if(!s.uid)s.uid=rid();last.set(s.uid,JSON.stringify([s.name,sdata(s)]))})}catch(e){}
+    const _sa=window.saveActive;
+    window.saveActive=function(){const r=_sa.apply(this,arguments);clearTimeout(pt);pt=setTimeout(pushNow,1500);return r};
+    const bn=document.createElement('div');
+    bn.style.cssText='position:fixed;top:0;left:0;right:0;z-index:100001;background:#7a3b00;color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px';
+    bn.innerHTML='<span>👑 کارتابل «<b>'+E(V.name)+'</b>» — تغییرها روی حساب او ذخیره می‌شود<br><small id="hkVs"></small></span><button id="hkVx" style="background:#fff;color:#7a3b00;border:0;border-radius:8px;padding:6px 10px;font-weight:700">خروج از کارتابل</button>';
+    document.body.append(bn);document.body.style.paddingTop='56px';
+    document.getElementById('hkVx').onclick=leave;
+    document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#aOut')){e.preventDefault();e.stopImmediatePropagation();alert('ابتدا از کارتابل کاربر خارج شوید.')}},true);
+  }
+}
 window.hkOwnerOpen=open;
 })();
 
