@@ -8797,6 +8797,10 @@ async function hkDetectMode(){
     const hk=window.__hkMode==='hk2', ci=document.getElementById('dgCode'), cb=document.getElementById('dgAuthCode');
     if(ci){ ci.style.display=hk?'none':''; if(ci.previousElementSibling) ci.previousElementSibling.style.display=hk?'none':''; }
     if(cb) cb.style.display=hk?'none':'';
+    const ht=document.querySelector('#deviceGate .hint');
+    if(ht){ if(!ht.dataset.o) ht.dataset.o=ht.textContent; ht.textContent=hk?('این دستگاه هنوز برای حساب «'+S.name+'» تأیید نشده است. نام خود را وارد کنید و «درخواست تأیید» را بزنید؛ پس از تأیید سازنده، «بررسی مجدد وضعیت» را بزنید.'):ht.dataset.o; }
+    const ni=document.getElementById('dgName');
+    if(ni&&hk){ if(!ni.dataset.t){ ni.value=S.name; ni.addEventListener('input',()=>{ni.dataset.t='1'}); } }
   }catch(e){}
 }
 async function checkDeviceStatus(){
