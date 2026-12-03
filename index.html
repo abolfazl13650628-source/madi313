@@ -247,6 +247,34 @@ body[data-tab="h"] #sensors{display:none!important}
 }
 #manualErrToast.show{opacity:1}
 
+/* دیالوگ زیبای برنامه (جایگزین alert بومی) */
+#appAlertOverlay{
+  position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.48);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+  opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;
+}
+#appAlertOverlay.show{opacity:1;visibility:visible}
+#appAlertBox{
+  background:var(--sf,#fff);color:var(--tx,#1a1a1a);border-radius:18px;
+  max-width:min(92vw,380px);width:100%;padding:22px 20px 16px;
+  box-shadow:0 16px 48px rgba(0,0,0,.28);text-align:center;
+  transform:scale(.94);transition:transform .18s;
+}
+#appAlertOverlay.show #appAlertBox{transform:scale(1)}
+#appAlertBox .appAlertIcon{font-size:28px;margin-bottom:8px;line-height:1}
+#appAlertBox .appAlertMsg{
+  font-size:15px;font-weight:600;line-height:1.75;white-space:pre-wrap;
+  margin:0 0 16px;color:var(--tx,#1a1a1a);
+}
+#appAlertBox .appAlertBtns{display:flex;gap:10px;justify-content:center}
+#appAlertBox .appAlertBtns button{
+  flex:1;max-width:140px;padding:11px 14px;font-size:15px;font-weight:700;
+  border-radius:12px;border:0;cursor:pointer;
+}
+#appAlertBox .appAlertOk{background:var(--ac,#2f6b3c);color:var(--ac2,#fff)}
+#appAlertBox .appAlertCancel{background:var(--bg,#f0f0f0);color:var(--tx,#333)}
+.hvD.oddWarn{border-color:#d33!important;box-shadow:0 0 0 2px rgba(211,51,51,.25)}
+
 /* Splash (Login) */
 #splash{position:fixed;inset:0;z-index:999;background:linear-gradient(135deg,#1d3b2a,#101a13);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;overflow-y:auto}
 .auth-box{background:var(--sf);width:100%;max-width:360px;border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}
@@ -387,7 +415,6 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 /* خط تاج (حالت طول) در دوربین زنده */
 .live-top{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:none}
 .live-top::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#ff4d4d;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
-#edgeConfirm,#cameraUnifiedHint{display:none!important}
 .live-lbl{display:none;position:absolute;right:10px;top:2px;padding:1px 9px;border-radius:999px;color:#fff;font:700 12px Vazirmatn,Tahoma,sans-serif;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 #liveCam.hmode .live-lbl{display:block}
 #liveBaseLbl{background:#2196f3}#liveTopLbl{background:#ff4d4d}
@@ -964,7 +991,7 @@ body.home-mode #ownerHome{display:block}
 
 
 /* ===== صفحه‌کلید عددی خود برنامه (فقط گوشی/لمسی) ===== */
-.kp{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;z-index:2000;background:var(--sf);color:var(--tx);border-top:2px solid var(--ac);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px #0005;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;visibility:hidden;-webkit-user-select:none;user-select:none}
+.kp{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;z-index:10050;background:var(--sf);color:var(--tx);border-top:2px solid var(--ac);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px #0005;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;visibility:hidden;-webkit-user-select:none;user-select:none}
 .kp.open{transform:none;visibility:visible}
 .kpBar{display:flex;align-items:stretch;gap:8px;margin-bottom:6px}
 #kpPhotoThumb{order:2;flex:0 0 54px;width:54px;height:54px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;align-self:center;background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}
@@ -1267,12 +1294,6 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <button type="button" id="cameraUnifiedGallery" class="o" style="padding:13px;font-weight:800">🖼️ گالری</button>
         </div>
         <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">دوربین یا گالری را بزنید، «قطر» یا «طول» را انتخاب کنید و فاصله را وارد کنید.</div>
-        <div id="distBox" style="margin:0 0 10px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--sf)">
-        <label id="distLabel" style="font-weight:800">فاصله دوربین با تنه (متر)</label>
-        <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵" style="margin-top:6px">
-        <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(214,140,0,.13);border:1px solid rgba(214,140,0,.55);color:var(--tx);font-size:12.5px;line-height:1.9">⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد.</div>
-      </div>
-        
 <div id="kindPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
     <h3 style="margin:0 0 12px;color:var(--ac);font-size:16px">چه چیزی اندازه‌گیری شود؟</h3>
@@ -1347,8 +1368,13 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <div id="cameraAiGalleryResult" class="hid" style="white-space:pre-wrap;line-height:2;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-top:10px"></div>
           <div style="font-size:11px;color:var(--mu);margin-top:10px;line-height:1.8">این مسیر از تحلیل تصویری موجود برنامه استفاده می‌کند. جداسازی پیکسلی خودکار و محاسبه قطعی قطر/ارتفاع، بدون پشتیبانی اختصاصی مدل، در این نسخه ادعا نمی‌شود.</div>
         </div></div></details>
-        <details class="c" id="cameraMeasureSub" style="display:none"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
+        <details class="c" id="cameraMeasureSub"><summary>📏 اندازه‌گیری با فاصله</summary><div class="sec">
         <div id="cm">
+      <div id="distBox">
+        <label id="distLabel">فاصله دوربین تا تنه (متر)</label>
+        <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵">
+        <div class="m" style="margin-top:4px;line-height:1.7">فاصله را با دقت وارد کنید؛ محاسبهٔ قطر به این عدد وابسته است.</div>
+      </div>
       <label class="m" style="margin-top:10px;display:none">هدف اندازه‌گیری</label>
       <div class="seg" style="display:none">
         <button id="s1" class="on" type="button">قطر درخت</button>
@@ -1362,14 +1388,8 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <div id="otherPhotoWrap" class="hid"><button type="button" id="otherPhotoBtn"><img id="otherPhotoImg" alt=""><span id="otherPhotoLbl"></span></button></div>
         <div id="chips" class="hid"></div>
         <div id="rd" class="big" style="margin-top:8px"></div>
-        <details id="calibBox" class="c" style="margin-top:8px"><summary style="font-size:13px">🎯 کالیبراسیون دقت (در صورت خطا)</summary><div class="sec">
-          
-          <input id="calibTrue" type="text" inputmode="decimal" placeholder="قطر واقعی (سانتی‌متر)" style="margin-top:6px">
-          <div class="r" style="margin-top:6px"><button type="button" id="calibBtn" style="font-size:13px">ثبت کالیبراسیون</button><button type="button" id="calibReset" class="o" style="font-size:13px">بازنشانی</button></div>
-          <div id="calibSt" class="m" style="margin-top:6px"></div>
-        </div></details>
         <div class="m" id="st"></div>
-        <div class="r" style="margin-top:8px;display:none">
+        <div class="r" style="margin-top:8px">
           <button id="clrMarkers" class="o" style="font-size:13px">🔄 تنظیم مجدد</button>
           <button id="ph2" class="o" style="font-size:13px">📷 عکس جدید</button>
         </div>
@@ -2005,12 +2025,43 @@ function nextIndustrialNo(excludeIds) {
   T.forEach(t => {
     if (t.ty === 'h') return;
     if (skip.has(t.id)) return;
-    const start = parseInt(t.no, 10) || 0;
+    const start = parseInt(String(typeof toEn==='function'?toEn(t.no):t.no), 10) || 0;
     const count = t.n || 1;
     const end = start + count - 1;
     if (end > maxNo) maxNo = end;
   });
   return maxNo + 1;
+}
+/* شماره‌گذاری پیوسته صنعتی؛ هیزمی همیشه بدون شماره و در انتها */
+function renumberIndustrialNos() {
+  if (!Array.isArray(T) || !T.length) return;
+  const industrial = [];
+  T.forEach(t => {
+    if (+t.d > 0 && isFirewood(t.d)) {
+      t.ty = 'h';
+      t.no = '';
+      return;
+    }
+    if (t.ty === 'h') {
+      t.no = '';
+      return;
+    }
+    t.ty = t.ty || 'i';
+    industrial.push(t);
+  });
+  industrial.sort((a, b) => {
+    const na = parseInt(String(typeof toEn==='function'?toEn(a.no):a.no), 10) || 0;
+    const nb = parseInt(String(typeof toEn==='function'?toEn(b.no):b.no), 10) || 0;
+    if (na > 0 && nb > 0 && na !== nb) return na - nb;
+    if (na > 0 && !(nb > 0)) return -1;
+    if (nb > 0 && !(na > 0)) return 1;
+    return (a.id || 0) - (b.id || 0);
+  });
+  let n = 1;
+  industrial.forEach(t => {
+    t.no = String(n);
+    n += Math.max(1, +(t.n) || 1);
+  });
 }
 function resolveTypeAndNo(d, existingNo) {
   if (isFirewood(d)) return { ty: 'h', no: '' };
@@ -2434,8 +2485,18 @@ function hvHasHvgData(which){
   return false;
 }
 function isMarkingLocked(){
-  /* پس از اولین ذخیرهٔ تجدید حجم، نشانه‌گذاری قفل ویرایش/حذف می‌شود */
-  return hvHasHvgData('r');
+  /* پس از اولین دادهٔ تجدید حجم یا استحصال، نشانه‌گذاری کاملاً قفل می‌شود (افزودن/ویرایش/حذف ممنوع) */
+  return hvHasHvgData('r') || hvHasHvgData('h');
+}
+function syncMarkingLockUI(){
+  const locked = (typeof isMarkingLocked==='function' && isMarkingLocked());
+  ['manualOpenBtn','btnSmartImport','btnQuickEntry'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(!b) return;
+    b.disabled = !!locked;
+    b.style.opacity = locked ? '.45' : '';
+    b.title = locked ? 'نشانه‌گذاری قفل است (پس از تجدید حجم یا استحصال)' : '';
+  });
 }
 function isRenewalEditLocked(){
   /* پس از اولین ذخیرهٔ استحصال، تجدید حجم قفل ویرایش/حذف می‌شود */
@@ -2612,6 +2673,7 @@ function hvRenumberKinds(box){
 function hvRowH(r,i){
   const d = (r && r.d!=null && r.d!=='') ? (typeof toFa==='function'?toFa(r.d):r.d) : '';
   const h = (r && r.h!=null && r.h!=='') ? (typeof toFa==='function'?toFa(r.h):r.h) : '';
+  const w = (r && r.w!=null && r.w!=='') ? (typeof toFa==='function'?toFa(r.w):r.w) : '';
   const nRaw = (r && r.n!=null && r.n!=='') ? r.n : 1;
   const n = (typeof toFa==='function'?toFa(nRaw):nRaw);
   const vv = (r && +r.v>0) ? fa(r.v,3) : '';
@@ -2627,6 +2689,7 @@ function hvRowH(r,i){
       +'<input class="hvNoIn'+(isKb?'':' hid')+'" type="text" inputmode="numeric" dir="rtl" lang="fa" placeholder="ش" value="'+noVal+'" data-no="'+noData+'" title="شماره گردبینه (قابل ویرایش)" style="flex:0 0 40px;max-width:48px;text-align:center;font-weight:700;padding:6px 2px;min-height:40px;border-radius:10px">'
       +'<input class="hvD" type="text" inputmode="numeric" dir="rtl" lang="fa" placeholder="قطر" value="'+d+'">'
       +'<input class="hvH" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="طول" value="'+h+'">'
+      +'<input class="hvW" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="عرض" value="'+w+'" title="عرض (اختیاری)">'
       +plusBtn
       +'<input class="hvC" type="text" inputmode="numeric" dir="rtl" lang="fa" placeholder="تعداد" value="'+n+'">'
       +'<input class="hvV" type="text" readonly dir="rtl" lang="fa" placeholder="حجم کل" value="'+vv+'">'
@@ -2636,6 +2699,7 @@ function hvRowH(r,i){
     +'<span class="hvN">'+toFa((i||0)+1)+'</span>'
     +'<input class="hvD" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="قطر" value="'+d+'">'
     +'<input class="hvH" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="طول" value="'+h+'">'
+    +'<input class="hvW" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="عرض" value="'+w+'" title="عرض (اختیاری)">'
     +plusBtn
     +'<input class="hvC" type="text" inputmode="numeric" dir="rtl" lang="fa" placeholder="تعداد" value="'+n+'">'
     +'<input class="hvV" type="text" readonly dir="rtl" lang="fa" placeholder="حجم" value="'+vv+'">'
@@ -2718,9 +2782,13 @@ function hvErr(msg){
 function hvFormHtml(g, rows){
   const base=g.v||0;
   const hz=hvLoadHz(g.k);
-  const applied=(rows||[]).reduce((a,r)=>a+(r&&r.v?+r.v:0),0)+hz*0.6;
+  const indVol=(rows||[]).reduce((a,r)=>a+(r&&r.v?+r.v:0),0);
+  const applied=indVol+hz*0.6;
   const done=base>0 && applied>=base*0.8 && applied<=base*1.2;
   const tick=done?'<span class="hvDoneBadge" title="در محدودهٔ مجاز">✓</span> ':'';
+  const remM3=base-indVol;
+  const sugSter=remM3/0.6;
+  const sugFa=(sugSter>0?fa(sugSter,1):'۰');
   const _isH=(HV.mode==='h'), _rm=_isH?hvRenMap():null;
   const tableRows=(g.list||[]).map(t=>{
     if(_isH){ const r=_rm.get(t.id)||{v:tv(t),d:t.d,h:t.h};
@@ -2735,11 +2803,11 @@ function hvFormHtml(g, rows){
     +'<div class="tw"><table><tr><th>شماره</th><th>قطر</th><th>طول</th><th>'+(_isH?'حجم تجدید حجم':'حجم اولیه')+'</th></tr>'+tableRows+'</table></div>'
     +'<div class="m" style="margin-top:10px">'+(HV.mode==='h'?'استحصال حداکثر تا ۲۰٪ بالاتر از حجم تجدید حجم (و قطر نشانه‌گذاری) امکان‌پذیر است.':((HV.mode==='b')?'استحصال و تجدید حجم':'تجدید حجم')+' حداکثر تا ۲۰٪ بالاتر از قطر و حجم نشانه‌گذاری امکان‌پذیر است.')+'</div>'
     +(hvUseKindCols()
-      ? '<div class="hvRow hvHd"><span class="hvNo">شماره</span><span>قطر</span><span>طول</span><button type="button" class="hvPlus" tabindex="-1" aria-hidden="true">+</button><span>تعداد</span><span>حجم کل</span><span class="hvX"></span></div>'
-      : '<div class="hvRow hvHd"><span class="hvN">ردیف</span><span>قطر</span><span>طول</span><button type="button" class="hvPlus" tabindex="-1" aria-hidden="true">+</button><span>تعداد</span><span>حجم</span><span class="hvX"></span></div>')
+      ? '<div class="hvRow hvHd"><span class="hvNo">شماره</span><span>قطر</span><span>طول</span><span>عرض</span><button type="button" class="hvPlus" tabindex="-1" aria-hidden="true">+</button><span>تعداد</span><span>حجم کل</span><span class="hvX"></span></div>'
+      : '<div class="hvRow hvHd"><span class="hvN">ردیف</span><span>قطر</span><span>طول</span><span>عرض</span><button type="button" class="hvPlus" tabindex="-1" aria-hidden="true">+</button><span>تعداد</span><span>حجم</span><span class="hvX"></span></div>')
     +'<div class="hvRows">'+(rows&&rows.length?rows:[{}]).map(hvRowH).join('')+'</div>'
     +'<div class="r" style="margin-top:8px"><button type="button" class="o hvAdd">＋ افزودن ردیف</button></div>'
-    +'<div class="hvHz" style="margin-top:10px"><label style="margin-top:0">مقدار هیزم</label><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><input class="hvHzIn" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="پس از درج همهٔ کاتین‌ها، مقدار هیزم را بنویسید" value="'+(hz>0?toFa(hz):'')+'" style="flex:1"><span style="font-weight:700">استر</span></div><div class="m" style="margin-top:4px;font-size:11px">(محاسبه استر: هر استر ۰٫۶ متر مکعب است)</div></div>'
+    +'<div class="hvHz" style="margin-top:10px"><label style="margin-top:0">مقدار هیزم: <b class="hvHzSug" style="color:var(--ac)">'+sugFa+' استر پیشنهادی</b></label><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><input class="hvHzIn" type="text" inputmode="decimal" dir="rtl" lang="fa" placeholder="پس از درج همهٔ کاتین‌ها، مقدار هیزم را بنویسید" value="'+(hz>0?toFa(hz):'')+'" style="flex:1"><span style="font-weight:700">استر</span></div><div class="m" style="margin-top:4px;font-size:11px">(محاسبه استر: هر استر ۰٫۶ متر مکعب است — پیشنهاد = باقی‌مانده حجم ÷ ۰٫۶)</div></div>'
     +'<div class="hvOk2"></div></div>';
 }
 function hvUpdatePipe(box){
@@ -2747,15 +2815,17 @@ function hvUpdatePipe(box){
   const key=box.dataset.hvkey||HV.sp;
   const base=hvBaseVol(key);
   const rows=[...box.querySelectorAll('.hvRow:not(.hvHd)')].map(hvRowVal).filter(Boolean);
-  const applied=rows.reduce((a,r)=>a+r.v,0)+0.6*hvCalcHz(box);
+  const indVol=rows.reduce((a,r)=>a+r.v,0);
+  const applied=indVol+0.6*hvCalcHz(box);
   const meta=box.querySelector('.hvPipeMeta');
   const wrap=box.querySelector('.hvPipeWrap')||box.querySelector('.hvPipe');
-  if(!wrap) return;
-  const html=hvPipeHtml(base, applied);
-  const tmp=document.createElement('div'); tmp.innerHTML=html;
-  if(meta&&tmp.querySelector('.hvPipeMeta')) meta.replaceWith(tmp.querySelector('.hvPipeMeta'));
-  const nw=tmp.querySelector('.hvPipeWrap');
-  if(nw) wrap.replaceWith(nw);
+  if(wrap){
+    const html=hvPipeHtml(base, applied);
+    const tmp=document.createElement('div'); tmp.innerHTML=html;
+    if(meta&&tmp.querySelector('.hvPipeMeta')) meta.replaceWith(tmp.querySelector('.hvPipeMeta'));
+    const nw=tmp.querySelector('.hvPipeWrap');
+    if(nw) wrap.replaceWith(nw);
+  }
   const head=box.querySelector('div[style*="font-weight:700"]');
   if(head){
     const done=base>0 && applied>=base*0.8 && applied<=base*1.2;
@@ -2765,6 +2835,14 @@ function hvUpdatePipe(box){
     } else if(!done && badge){
       badge.remove();
     }
+  }
+  /* به‌روزرسانی مقدار پیشنهادی هیزم (باقی‌مانده حجم ÷ ۰.۶) */
+  const sugEl=box.querySelector('.hvHzSug');
+  if(sugEl){
+    const remM3=base-indVol;
+    const sugSter=remM3/0.6;
+    const sugFa=(sugSter>0?fa(sugSter,1):'۰');
+    sugEl.textContent=sugFa+' استر پیشنهادی';
   }
 }
 function hvRenderQuickChips(){
@@ -2840,6 +2918,7 @@ function hvUpdatePostRegUI(){
     else if(hasData){ rsMsg.style.color='#b45309'; rsMsg.textContent='برای انجام استحصال، «ذخیره برای استحصال» را بزنید.'; }
     else rsMsg.textContent='';
   }
+  try{ syncMarkingLockUI(); }catch(e){}
 }
 function hvRenderSp(){
   const sel=hvQ('hvSpSel'), form=hvQ('hvSpForm');
@@ -2900,6 +2979,8 @@ function hvShowTrForm(tid){
 }
 function hvRowVal(r){
   const d=+toEn(r.querySelector('.hvD').value),h=+toEn(r.querySelector('.hvH').value),n=Math.round(+toEn(r.querySelector('.hvC').value))||1;
+  const wEl=r.querySelector('.hvW');
+  const w=wEl?(+toEn(wEl.value)||0):0;
   if(!(d>0&&h>0)) return null;
   const kind=hvUseKindCols()?hvKindFromD(d):null;
   let no=null;
@@ -2915,7 +2996,7 @@ function hvRowVal(r){
       const p=parseInt(noEl.dataset.no,10); if(Number.isFinite(p)&&p>0) no=p;
     }
   }
-  return {d,h,n,v:vol(d,h,1)*n,kind:kind||undefined,no:no||undefined};
+  return {d,h,w:w>0?w:undefined,n,v:vol(d,h,1)*n,kind:kind||undefined,no:no||undefined};
 }
 
 function hvCalcRows(body){return [...body.querySelectorAll('.hvRow:not(.hvHd)')].map(hvRowVal).filter(Boolean)}
@@ -2924,6 +3005,16 @@ function hvHasSavedKey(k){
   return (HV_KEYS[HV.mode]||[]).some(x=>(sh.hvg&&sh.hvg[x]&&sh.hvg[x][k]&&sh.hvg[x][k].length)||(sh.hvw&&sh.hvw[x]&&+sh.hvw[x][k]>0));
 }
 function hvCheckRows(k,rows,hz){
+  /* قطر کمتر از ۱۰ پذیرفته نیست */
+  const tooSmall = (rows||[]).find(r=>{ const d=+r.d; return Number.isFinite(d) && d>0 && d<10; });
+  if(tooSmall) return 'قطر کمتر از ۱۰ سانتی‌متر پذیرفته نیست. قطر «'+fa(tooSmall.d,1)+'» را اصلاح کنید.';
+  /* قطر باید عدد زوج صحیح باشد */
+  const odd = (rows||[]).find(r=>{
+    const d=+r.d;
+    if(!(d>=10)) return false;
+    return !(Number.isFinite(d) && Math.abs(d-Math.round(d))<1e-9 && (Math.round(d)%2===0));
+  });
+  if(odd) return 'قطر باید عدد زوج باشد (مثلاً ۳۰، ۳۲، ۳۴). قطر «'+fa(odd.d,1)+'» فرد است — لطفاً همان فیلد را اصلاح کنید.';
   const baseD=hvBaseDiam(k);
   if(baseD>0){
     const maxD=baseD*1.2;
@@ -2943,7 +3034,7 @@ function hvCommit(k,rows,hz){
   const saveKeys=(HV.mode==='h')?['h']:(HV.mode==='b'?['r','h']:['r']);
   saveKeys.forEach(x=>{
     if(!sh.hvg[x])sh.hvg[x]={};
-    sh.hvg[x][k]=rows.map(r=>({d:r.d,h:r.h,n:r.n,v:r.v,kind:r.kind||(typeof hvKindFromD==='function'?hvKindFromD(r.d):undefined)||undefined,no:r.no||undefined}));
+    sh.hvg[x][k]=rows.map(r=>({d:r.d,h:r.h,w:(r.w!=null&&+r.w>0)?+r.w:undefined,n:r.n,v:r.v,kind:r.kind||(typeof hvKindFromD==='function'?hvKindFromD(r.d):undefined)||undefined,no:r.no||undefined}));
     if(!sh.hvw[x]) sh.hvw[x]={};
     if(hz>0) sh.hvw[x][k]=hz; else delete sh.hvw[x][k];
   });
@@ -3027,12 +3118,9 @@ function hvAutoSave(body){
     return;
   }
   if(!rows.length){
-    if(!anyInput){
-      if(hvHasSavedKey(k)){
-        hvClearKey(k,true); setMsg('');
-        hvUpdatePipe(body); hvUpdateMethodButtons(); hvRefreshOpts(); hvRenderSummary(); try{hvRenderQuickChips(); hvUpdatePostRegUI()}catch(e){}
-      } else setMsg('');
-    } else setMsg('قطر و طول کاتین‌ها را کامل وارد کنید تا ذخیره شود.',1);
+    /* هرگز دادهٔ قبلی را خودکار پاک نکن؛ فقط به کاربر بگو فیلد را کامل کند */
+    if(anyInput) setMsg('قطر و طول را کامل و صحیح وارد کنید تا ذخیره شود.',1);
+    else setMsg('');
     return;
   }
   const err=hvCheckRows(k,rows,hz);
@@ -3808,12 +3896,13 @@ function buildHvHarvestMinutesHtml(){
 }
 
 /* ===== ورود داده‌ها در تجدید حجم / استحصال ===== */
-/* ===== حباب‌های آبی جستجوی سریع گونه (با اولین حروف ظاهر می‌شوند) ===== */
-function hkSpBubbles(ov, tb, inSel, nextSel){
+/* ===== پیشنهاد گونه در بالای صفحه (نه زیر کیبورد) ===== */
+function hkSpBubbles(ov, tb, inSel, nextSel, topHost){
   const bar=document.createElement('div');
   bar.className='spBubBar hid';
-  const rows=ov.querySelectorAll('.r'); const row=rows[rows.length-1];
-  if(row&&row.parentNode) row.parentNode.insertBefore(bar,row); else ov.firstElementChild.appendChild(bar);
+  bar.style.cssText='margin:0 0 8px 0;max-height:120px;position:relative;z-index:5;background:var(--sf);';
+  const host = topHost || ov.querySelector('#hiSpTop') || ov.firstElementChild;
+  if(host) host.appendChild(bar); else ov.firstElementChild.appendChild(bar);
   let curIn=null;
   const hide=()=>{bar.classList.add('hid');bar.innerHTML=''};
   const show=inp=>{
@@ -3822,7 +3911,7 @@ function hkSpBubbles(ov, tb, inSel, nextSel){
     if(!q){hide();return}
     const a=NAMES.filter(n=>nz(n).startsWith(q)).concat(NAMES.filter(n=>!nz(n).startsWith(q)&&nz(n).includes(q)));
     if(!a.length||(a.length===1&&nz(a[0])===q)){hide();return}
-    bar.innerHTML=a.map(k=>'<button type="button" data-sp="'+esc(k)+'">'+esc(k)+'</button>').join('');
+    bar.innerHTML='<div style="font-size:11px;color:var(--mu);margin-bottom:4px">انتخاب گونه:</div>'+a.slice(0,12).map(k=>'<button type="button" data-sp="'+esc(k)+'">'+esc(k)+'</button>').join('');
     bar.classList.remove('hid');
   };
   bar.addEventListener('pointerdown',e=>e.preventDefault());
@@ -3848,6 +3937,7 @@ function hvImpRowHtml(r){
    +'<td style="padding:4px"><input type="text" class="hi-sp" autocomplete="off" value="'+esc(r.sp||'')+'" style="padding:6px;text-align:center;width:80px"></td>'
    +'<td style="padding:4px"><input type="text" inputmode="decimal" class="hi-d" value="'+f(r.d)+'" style="padding:6px;text-align:center;width:58px"></td>'
    +'<td style="padding:4px"><input type="text" inputmode="decimal" class="hi-h" value="'+f(r.h)+'" style="padding:6px;text-align:center;width:58px"></td>'
+   +'<td style="padding:4px"><input type="text" inputmode="decimal" class="hi-w" value="'+f(r.w)+'" style="padding:6px;text-align:center;width:52px" title="عرض (اختیاری)"></td>'
    +'<td style="padding:4px"><input type="text" inputmode="decimal" class="hi-n" value="'+toFa(r.n||1)+'" style="padding:6px;text-align:center;width:46px"></td>'
    +'<td class="hi-v" style="padding:4px;text-align:center;font-weight:bold;color:var(--ac)">—</td>'
    +'<td style="padding:4px;text-align:center"><button class="x" onclick="this.closest(\'tr\').remove()">×</button></td></tr>';
@@ -3858,79 +3948,202 @@ function hvOpenImport(items,note){
   const norm=(items||[]).map(it=>({
     no:String(toEn(it.no||'')).trim(),
     sp:(typeof matchSp==='function'?matchSp(it.sp||it.spRaw||''):'')||it.sp||it.spRaw||'',
-    d:it.d, h:it.h, n:it.n||1
+    d:it.d, h:it.h, w:it.w, n:it.n||1
   }));
+  const isEvenInt = d => { const n=+d; return Number.isFinite(n) && Math.abs(n-Math.round(n))<1e-9 && (Math.round(n)%2===0); };
   const ov=document.createElement('div');
-  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#0009;display:flex;flex-direction:column;padding:12px;';
-  ov.innerHTML='<div style="background:var(--sf);border-radius:14px;padding:16px;flex:1;display:flex;flex-direction:column;max-height:95vh;">'
+  ov.id='hvImpOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:#0009;display:flex;flex-direction:column;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));';
+  ov.innerHTML='<div style="background:var(--sf);border-radius:14px;padding:14px;flex:1;display:flex;flex-direction:column;max-height:95vh;min-height:0;">'
    +'<h3 style="margin:0 0 6px 0;color:var(--ac)">ورود داده‌ها — '+esc(HV_T[HV.mode])+'</h3>'
-   +'<div class="m" style="margin:0 0 8px 0;font-size:12px">'+(HV.sub==='tr'?'ردیف‌ها با «شماره درخت» به درخت‌ها تطبیق داده می‌شوند (در نبود شماره، با گونه و به‌ترتیب).':'ردیف‌ها بر اساس «گونه» گروه‌بندی و در گونهٔ مربوط درج می‌شوند.')+' فقط مواردی که هنوز مقدار ندارند پر می‌شوند. حداکثر مجاز: ۲۰٪ بالاتر از قطر و حجم نشانه‌گذاری.</div>'
-   +(note?'<div class="m" style="margin:0 0 8px 0;font-size:12px">'+esc(note)+'</div>':'')
-   +'<div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap">'
-   +'<thead style="position:sticky;top:0;background:var(--bg);z-index:2"><tr><th>شماره</th><th>گونه</th><th>قطر</th><th>طول</th><th>تعداد</th><th>حجم</th><th>حذف</th></tr></thead>'
+   +'<div id="hiSpTop"></div>'
+   +'<div class="m" style="margin:0 0 6px 0;font-size:12px">'+(HV.sub==='tr'?'ردیف‌ها با «شماره درخت» تطبیق داده می‌شوند.':'ردیف‌ها بر اساس «گونه» گروه‌بندی می‌شوند.')+' قطر باید زوج باشد. در صورت خطا، چیزی ثبت نمی‌شود تا اصلاح کنید.</div>'
+   +(note?'<div class="m" style="margin:0 0 6px 0;font-size:12px">'+esc(note)+'</div>':'')
+   +'<div id="hiErr" class="hid" style="margin:0 0 8px 0;padding:10px 12px;border-radius:10px;background:#fde8e8;color:#b3261e;font-size:13px;font-weight:600;line-height:1.7;white-space:pre-wrap"></div>'
+   +'<div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;min-height:0;"><table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap">'
+   +'<thead style="position:sticky;top:0;background:var(--bg);z-index:2"><tr><th>شماره</th><th>گونه</th><th>قطر</th><th>طول</th><th>عرض</th><th>تعداد</th><th>حجم</th><th>حذف</th></tr></thead>'
    +'<tbody id="hiBody">'+(norm.length?norm.map(hvImpRowHtml).join(''):hvImpRowHtml())+'</tbody></table></div>'
-   +'<div class="r" style="margin-top:12px"><button id="hiAdd" class="o" style="flex:1">+ سطر جدید</button><button id="hiCancel" class="o" style="flex:1">انصراف</button><button id="hiOk" style="flex:1;background:#2e9d4f">ثبت</button></div></div>';
+   +'<div class="r" style="margin-top:10px;gap:8px"><button id="hiAdd" class="o" style="flex:1">+ سطر جدید</button><button id="hiCancel" class="o" style="flex:1">انصراف</button><button id="hiOk" style="flex:1;background:#2e9d4f">ثبت</button></div></div>';
   document.body.append(ov);
   const tb=ov.querySelector('#hiBody');
+  const errBox=ov.querySelector('#hiErr');
+  const showErr=(msg)=>{
+    if(!msg){ errBox.classList.add('hid'); errBox.textContent=''; return; }
+    errBox.textContent=msg; errBox.classList.remove('hid');
+    try{ errBox.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  };
+  const clearRowErr=()=>{ tb.querySelectorAll('tr').forEach(tr=>tr.style.background=''); };
+  const markRow=(tr,on)=>{ if(tr) tr.style.background=on?'rgba(211,51,51,.12)':''; };
   const upd=()=>tb.querySelectorAll('tr').forEach(tr=>{
     const d=parseNum(tr.querySelector('.hi-d').value), h=parseNum(tr.querySelector('.hi-h').value), n=Math.max(1,Math.round(parseNum(tr.querySelector('.hi-n').value))||1);
     tr.querySelector('.hi-v').textContent=(d>0&&h>0)?fa(vol(d,h,1)*n,3):'—';
   });
-  tb.addEventListener('input',upd); upd();
-  try{ hkSpBubbles(ov,tb,'.hi-sp','.hi-d'); }catch(e){}
-  ov.querySelector('#hiAdd').onclick=()=>{ tb.insertAdjacentHTML('beforeend',hvImpRowHtml()); };
-  ov.querySelector('#hiCancel').onclick=()=>ov.remove();
+  tb.addEventListener('input',()=>{ showErr(''); clearRowErr(); upd(); });
+  upd();
+  try{ hkSpBubbles(ov,tb,'.hi-sp','.hi-d', ov.querySelector('#hiSpTop')); }catch(e){}
+  /* آماده‌سازی فیلدهای عددی برای صفحه‌کلید اختصاصی برنامه */
+  try{
+    tb.querySelectorAll('.hi-d,.hi-h,.hi-w,.hi-n,.hi-no').forEach(el=>{
+      el.setAttribute('inputmode','none');
+      el.setAttribute('autocomplete','off');
+    });
+  }catch(e){}
+  ov.querySelector('#hiAdd').onclick=()=>{
+    tb.insertAdjacentHTML('beforeend',hvImpRowHtml());
+    try{
+      const last=tb.lastElementChild;
+      if(last) last.querySelectorAll('.hi-d,.hi-h,.hi-w,.hi-n,.hi-no').forEach(el=>{ el.setAttribute('inputmode','none'); el.setAttribute('autocomplete','off'); });
+    }catch(e){}
+  };
+  ov.querySelector('#hiCancel').onclick=()=>{ try{ if(window.__closeAppKeypad) window.__closeAppKeypad(true); }catch(e){} ov.remove(); };
   ov.querySelector('#hiOk').onclick=()=>{
-    const items2=[...tb.querySelectorAll('tr')].map(tr=>{
-      const spRaw=tr.querySelector('.hi-sp').value.trim();
-      return {
-        no:String(toEn(tr.querySelector('.hi-no').value)).trim(),
-        sp:(typeof matchSp==='function'?matchSp(spRaw):'')||spRaw,
-        d:parseNum(tr.querySelector('.hi-d').value), h:parseNum(tr.querySelector('.hi-h').value),
-        n:Math.max(1,Math.round(parseNum(tr.querySelector('.hi-n').value))||1)
-      };
-    }).filter(x=>x.d>0&&x.h>0);
-    if(!items2.length){ alert('سطر معتبری (قطر و طول) پیدا نشد.'); return; }
+    clearRowErr();
+    const rows=[...tb.querySelectorAll('tr')];
+    if(!rows.length){ showErr('هیچ سطری وجود ندارد.'); return; }
+    const errors=[];
+    const items2=[];
+    rows.forEach((tr,idx)=>{
+      const spRaw=(tr.querySelector('.hi-sp').value||'').trim();
+      const sp=(typeof matchSp==='function'?matchSp(spRaw):'')||spRaw;
+      const d=parseNum(tr.querySelector('.hi-d').value);
+      const h=parseNum(tr.querySelector('.hi-h').value);
+      const wEl=tr.querySelector('.hi-w');
+      const w=wEl?parseNum(wEl.value):0;
+      const n=Math.max(1,Math.round(parseNum(tr.querySelector('.hi-n').value))||1);
+      const no=String(toEn(tr.querySelector('.hi-no').value)||'').trim();
+      const empty = !(d>0) && !(h>0) && !spRaw;
+      if(empty) return; /* سطر خالی را نادیده بگیر */
+      let rowErr='';
+      if(!(d>0&&h>0)) rowErr='قطر و طول را کامل وارد کنید.';
+      else if(d>0 && d<10) rowErr='قطر کمتر از ۱۰ سانتی‌متر پذیرفته نیست.';
+      else if(d>=10 && !isEvenInt(d)) rowErr='قطر باید عدد زوج باشد (مثلاً ۳۰، ۳۲).';
+      else if(HV.sub==='sp' && !sp) rowErr='گونه را مشخص کنید.';
+      if(rowErr){
+        errors.push('سطر '+(idx+1)+': '+rowErr);
+        markRow(tr,true);
+        return;
+      }
+      items2.push({no,sp,d,h,w,n});
+    });
+    if(errors.length){
+      showErr('لطفاً خطاها را در همین صفحه اصلاح کنید:\n• '+errors.join('\n• '));
+      return;
+    }
+    if(!items2.length){ showErr('سطر معتبری (قطر و طول) پیدا نشد.'); return; }
+    /* اعتبارسنجی کامل قبل از هر ثبت — در صورت خطا هیچ‌چیز اعمال نمی‌شود */
+    const pre = hvValidateImport(items2);
+    if(pre.errors && pre.errors.length){
+      showErr('لطفاً خطاها را اصلاح کنید (هنوز چیزی ثبت نشده):\n• '+pre.errors.join('\n• '));
+      /* هایلایت سطرهای مرتبط در صورت امکان */
+      if(pre.badRows){
+        rows.forEach((tr,idx)=>{ if(pre.badRows.has(idx)) markRow(tr,true); });
+      }
+      return;
+    }
+    try{ if(window.__closeAppKeypad) window.__closeAppKeypad(true); }catch(e){}
     hvApplyImport(items2);
     ov.remove();
   };
+}
+/* اعتبارسنجی کامل ورود سریع — بدون هیچ ثبتی؛ در صورت خطا لیست خطا برمی‌گردد */
+function hvValidateImport(items){
+  const out={errors:[], plans:[], badRows:new Set()};
+  if(!items||!items.length){ out.errors.push('سطر معتبری وجود ندارد.'); return out; }
+  const isEvenInt = d => { const n=+d; return Number.isFinite(n) && Math.abs(n-Math.round(n))<1e-9 && (Math.round(n)%2===0); };
+  const mk = it => {
+    const kind = (typeof hvKindFromD==='function' ? hvKindFromD(it.d) : null) || undefined;
+    const w = (+it.w>0) ? +it.w : undefined;
+    return {d:+it.d, h:+it.h, w, n:Math.max(1, Math.round(+it.n)||1), v:vol(it.d,it.h,1)*(Math.max(1,Math.round(+it.n)||1)), kind, no: it.no||undefined};
+  };
+  const mergeRows = (existing, incoming) => {
+    const merged = (existing||[]).map(r=>({d:+r.d, h:+r.h, w:(+r.w>0)?+r.w:undefined, n:+r.n||1, v:+r.v||vol(r.d,r.h,1)*(+r.n||1), kind:r.kind||hvKindFromD(r.d)||undefined, no:r.no}));
+    incoming.forEach(it=>{
+      const row = mk(it);
+      if(row.kind==='kb'){
+        merged.push({d:row.d, h:row.h, w:row.w, n:1, v:vol(row.d,row.h,1), kind:'kb', no:row.no});
+      } else {
+        const same = merged.find(x => x.kind!=='kb' && Math.abs(x.d-row.d)<1e-9 && Math.abs(x.h-row.h)<1e-9);
+        if(same){ same.n=(+same.n||1)+row.n; same.v=vol(same.d,same.h,1)*same.n; if(row.w&&!same.w) same.w=row.w; }
+        else merged.push(row);
+      }
+    });
+    let kbN = (typeof hvKbBaseOutside==='function' ? hvKbBaseOutside(null) : 0);
+    merged.forEach(r=>{
+      if(r.kind==='kb'){
+        if(!(r.no>0)){ kbN++; r.no=kbN; } else if(r.no>kbN) kbN=r.no;
+        r.n=1; r.v=vol(r.d,r.h,1);
+      }
+    });
+    return merged;
+  };
+  items.forEach((it,idx)=>{
+    if(!(+it.d>0 && +it.h>0)){ out.errors.push('سطر '+(idx+1)+': قطر و طول ناقص است.'); out.badRows.add(idx); }
+    else if(+it.d>0 && +it.d<10){ out.errors.push('سطر '+(idx+1)+': قطر کمتر از ۱۰ پذیرفته نیست.'); out.badRows.add(idx); }
+    else if(+it.d>=10 && !isEvenInt(it.d)){ out.errors.push('سطر '+(idx+1)+': قطر باید زوج باشد.'); out.badRows.add(idx); }
+  });
+  if(out.errors.length) return out;
+  if(HV.sub==='tr'){
+    const used=new Set();
+    items.forEach((it,idx)=>{
+      let t=null;
+      if(it.no){ t=T.find(x=>x.ty!=='h'&&String(toEn(x.no||'')).trim()===String(toEn(it.no)).trim()); }
+      else { t=T.find(x=>!used.has(x.id)&&(!it.sp||x.sp===it.sp)); }
+      if(!t){ out.errors.push('سطر '+(idx+1)+': با هیچ درختی تطبیق نخورد.'); out.badRows.add(idx); return; }
+      const k='#'+t.id;
+      const existing = hvLoadRows(k) || [];
+      const rows = mergeRows(existing, [it]);
+      const err = hvCheckRows(k,rows);
+      if(err){ out.errors.push('سطر '+(idx+1)+' ('+(t.ty==='h'?'هیزمی':'شماره '+toFa(t.no||t.id))+'): '+err); out.badRows.add(idx); return; }
+      out.plans.push({k, rows, had:existing.length>0, label:t.ty==='h'?'هیزمی':('شماره '+toFa(t.no||t.id))});
+      used.add(t.id);
+    });
+  } else {
+    const by=new Map();
+    items.forEach((it,idx)=>{
+      if(!it.sp){ out.errors.push('سطر '+(idx+1)+': گونه مشخص نیست.'); out.badRows.add(idx); return; }
+      if(!by.has(it.sp)) by.set(it.sp,[]);
+      by.get(it.sp).push({it,idx});
+    });
+    by.forEach((list,sp)=>{
+      if(!T.some(t=>(t.sp||'نامشخص')===sp)){
+        list.forEach(x=>{ out.errors.push('سطر '+(x.idx+1)+': گونه «'+sp+'» در این عرصه نیست.'); out.badRows.add(x.idx); });
+        return;
+      }
+      const existing = hvLoadRows(sp) || [];
+      const rows = mergeRows(existing, list.map(x=>x.it));
+      const err = hvCheckRows(sp,rows);
+      if(err){
+        list.forEach(x=>{ out.errors.push('گونه «'+sp+'» (سطر '+(x.idx+1)+'): '+err); out.badRows.add(x.idx); });
+        return;
+      }
+      out.plans.push({k:sp, rows, had:existing.length>0 || hvHasSavedKey(sp), label:sp});
+    });
+  }
+  return out;
 }
 function hvApplyImport(items){
   const sh=getActiveSheet(); if(!sh||!HV.mode||!HV.sub) return;
   if(HV.viewOnly){ hvErr(hvViewOnlyMsg(HV.mode)); return; }
   if(HV.mode==='r' && isRenewalEditLocked()){ hvErr('به‌خاطر وجود دادهٔ استحصال، ویرایش تجدید حجم قفل است.'); return; }
-  const res={ok:0,had:0,bad:[],nomatch:0};
-  const mk=it=>({d:it.d,h:it.h,n:it.n,v:vol(it.d,it.h,1)*it.n});
-  if(HV.sub==='tr'){
-    const used=new Set();
-    items.forEach(it=>{
-      let t=null;
-      if(it.no){ t=T.find(x=>x.ty!=='h'&&String(toEn(x.no||'')).trim()===it.no); }
-      else { t=T.find(x=>!used.has(x.id)&&!hvHasSavedKey('#'+x.id)&&(!it.sp||x.sp===it.sp)); }
-      if(!t){ res.nomatch++; return; }
-      const k='#'+t.id;
-      if(used.has(t.id)||hvHasSavedKey(k)){ res.had++; return; }
-      const rows=[mk(it)];
-      if(hvCheckRows(k,rows)){ res.bad.push(t.ty==='h'?'هیزمی':('شماره '+toFa(t.no||t.id))); return; }
-      hvCommit(k,rows); used.add(t.id); res.ok++;
-    });
-  } else {
-    const by=new Map();
-    items.forEach(it=>{ if(!it.sp){ res.nomatch++; return; } if(!by.has(it.sp)) by.set(it.sp,[]); by.get(it.sp).push(mk(it)); });
-    by.forEach((rows,sp)=>{
-      if(!T.some(t=>(t.sp||'نامشخص')===sp)){ res.nomatch+=rows.length; return; }
-      if(hvHasSavedKey(sp)){ res.had++; return; }
-      if(hvCheckRows(sp,rows)){ res.bad.push(sp); return; }
-      hvCommit(sp,rows); res.ok++;
-    });
+  const pre = hvValidateImport(items);
+  if(pre.errors && pre.errors.length){
+    alert('ثبت انجام نشد. ابتدا خطاها را اصلاح کنید:\n• '+pre.errors.join('\n• '));
+    return;
   }
+  if(!pre.plans || !pre.plans.length){ alert('هیچ موردی برای ثبت نبود.'); return; }
+  let ok=0, merged=0;
+  pre.plans.forEach(p=>{
+    hvCommit(p.k, p.rows);
+    if(p.had) merged++; else ok++;
+  });
   hvUpdateMethodButtons();
   if(HV.sub==='sp') hvRenderSp(); else hvRenderTr();
   hvRenderSummary();
-  const parts=[toFa(res.ok)+' مورد پر شد.'];
-  if(res.had) parts.push(toFa(res.had)+' مورد از قبل مقدار داشت و تغییر نکرد.');
-  if(res.bad.length) parts.push(toFa(res.bad.length)+' مورد به‌علت بیش از ۲۰٪ بالاتر از قطر/حجم نشانه‌گذاری ثبت نشد ('+res.bad.slice(0,6).join('، ')+').');
-  if(res.nomatch) parts.push(toFa(res.nomatch)+' مورد با هیچ درخت/گونهٔ این عرصه تطبیق نخورد.');
+  try{ hvUpdatePostRegUI(); }catch(e){}
+  const parts=[];
+  if(ok) parts.push(toFa(ok)+' مورد جدید پر شد.');
+  if(merged) parts.push(toFa(merged)+' مورد با داده‌های قبلی ادغام/افزوده شد.');
+  if(!parts.length) parts.push('ثبت انجام شد.');
   alert(parts.join('\n'));
 }
 
@@ -4078,6 +4291,30 @@ function hvInit(){
       }
       const row=e.target.closest('.hvRow'); if(!row||row.classList.contains('hvHd')) return;
       const body=e.target.closest('[data-hvkey]');
+      /* هشدار قطر نامعتبر — فقط پیام، بدون پاک کردن مقدار */
+      if(e.target.classList.contains('hvD')){
+        const dRaw = toEn(e.target.value||'');
+        const dNum = +dRaw;
+        const ok2 = body && body.querySelector('.hvOk2');
+        if(dRaw!=='' && Number.isFinite(dNum) && dNum>0){
+          if(dNum<10){
+            e.target.classList.add('oddWarn');
+            if(ok2){ ok2.innerHTML='⚠️ قطر کمتر از ۱۰ سانتی‌متر پذیرفته نیست. همین فیلد را اصلاح کنید.'; ok2.style.color='#d33'; }
+          } else {
+            const isInt = Math.abs(dNum - Math.round(dNum)) < 1e-9;
+            const isEven = isInt && (Math.round(dNum) % 2 === 0);
+            if(!isEven){
+              e.target.classList.add('oddWarn');
+              if(ok2){ ok2.innerHTML='⚠️ قطر باید عدد زوج باشد (مثلاً ۳۰، ۳۲، ۳۴). همین فیلد را اصلاح کنید.'; ok2.style.color='#d33'; }
+            } else {
+              e.target.classList.remove('oddWarn');
+              if(ok2 && /قطر (باید عدد زوج|کمتر از ۱۰)/.test(ok2.textContent||'')) ok2.innerHTML='';
+            }
+          }
+        } else {
+          e.target.classList.remove('oddWarn');
+        }
+      }
       if(body && typeof hvUseKindCols==='function' && hvUseKindCols() && !e.target.classList.contains('hvNoIn')) hvRenumberKinds(body);
       const x=hvRowVal(row);
       const vv=row.querySelector('.hvV'); if(vv) vv.value=x?fa(x.v,3):'';
@@ -4177,6 +4414,7 @@ function updateModeLock() {
   } else {
     container.classList.remove('locked');
   }
+  try{ syncMarkingLockUI(); }catch(e){}
 }
 
 function loadActive(){
@@ -4311,7 +4549,7 @@ function saveActive(){
   try{localStorage.setItem('sheets',JSON.stringify(SHEETS));stWarn(false);mirror(false)}catch(e){stWarn(true);mirror(true)}
 }
 function stWarn(bad){const e=document.getElementById('sw');if(!e)return;e.classList.toggle('hid',!bad);e.textContent='⛔ حافظهٔ مرورگر پر است. یک نسخهٔ اضطراری جداگانه ذخیره شد، ولی همین حالا از تب «سیاهه» پشتیبان (JSON) بگیرید.'}
-const norm=()=>T.forEach(t=>{if(t.sp=='زبان‌گنجشک')t.sp='ون';if(!t.g)t.g=(SP[t.sp]||[0])[1]||0;if(t.d>0){if(isFirewood(t.d)){t.ty='h';t.no='';}else if(!t.ty)t.ty='i';}if(!t.ty)t.ty=isFirewood(t.d)?'h':'i';if(SP[t.sp]){t.v=volSp(t.sp,t.d,t.h);if(t.d2)t.v2=volSp(t.sp,t.d2,t.h2)}if(t.lat&&!t.ux){const u=utm(t.lat,t.lng);t.ux=u.E;t.uy=u.N;t.uz=u.z}});
+const norm=()=>{T.forEach(t=>{if(t.sp=='زبان‌گنجشک')t.sp='ون';if(!t.g)t.g=(SP[t.sp]||[0])[1]||0;if(t.d>0){if(isFirewood(t.d)){t.ty='h';t.no='';}else if(!t.ty)t.ty='i';}if(!t.ty)t.ty=isFirewood(t.d)?'h':'i';if(SP[t.sp]){t.v=volSp(t.sp,t.d,t.h);if(t.d2)t.v2=volSp(t.sp,t.d2,t.h2)}if(t.lat&&!t.ux){const u=utm(t.lat,t.lng);t.ux=u.E;t.uy=u.N;t.uz=u.z}});try{renumberIndustrialNos()}catch(e){}};
 loadActive();norm();
 try{HKA.rebase(true)}catch(e){}
 (async()=>{try{
@@ -5399,9 +5637,6 @@ const MARK_HINT={tL:'لبه چپ تنه را تنظیم کنید',tR:'لبه ر�
 const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84'};
 let stp=1,act=null,MK={1:{},2:{}},IMG={1:null,2:null},NEW=false;
 let edgesUnlocked=false;
-let IMGSRC={1:null,2:null},IMGF0={1:0,2:0};
-let FSC={live:1,file:1};
-try{ const v=JSON.parse(localStorage.getItem('fScale2')||'{}'); if(v.live>0.3&&v.live<4)FSC.live=v.live; if(v.file>0.3&&v.file<4)FSC.file=v.file; }catch(e){}
 let DIST={1:0,2:0},SAVED_EU=false; /* فاصلهٔ جداگانه برای عکس قطر (۱) و طول (۲) */
 function kindName(n){return n===1?'قطر':'طول'}
 function syncKindUI(){
@@ -5451,7 +5686,7 @@ function setStep(n){
   $('#s1').className=n===1?'on':'';
   $('#s2').className=n===2?'on':'';
   const dl=$('#distLabel');
-  if(dl) dl.textContent='فاصله دوربین با تنه (متر)';
+  if(dl) dl.textContent=n===1?'فاصله دوربین تا تنه (متر)':'فاصله دوربین تا پای درخت (متر)';
   const DEFS=getDef();
   act=(stp!==1 || edgesUnlocked) ? (DEFS.find(x=>MK[stp][x[0]]==null)?.[0]||null) : null;
   if(DIST[n]>0){ const d1=$('#D1'); if(d1) d1.value=String(DIST[n]).replace('.','٫'); }
@@ -5820,7 +6055,7 @@ function compute(){
   if(stp===1 && !edgesUnlocked) return;
   const DEFS=getDef();
   if(!DEFS.every(x=>m[x[0]]!=null))return;
-  const f=(IMGF0[stp]||26*Math.hypot(W,H)/43.267)*(FSC[IMGSRC[stp]||'file']||1);
+  const f=26*Math.hypot(W,H)/43.267;
   if(stp===1){
     const D=(DIST[stp]>0?DIST[stp]:N('#D1'))*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
     const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
@@ -5868,9 +6103,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        act=null;
      }catch(e){}
    }
-   IMGSRC[stp]=window.__imgSrc||'file'; window.__imgSrc=null;
-   IMGF0[stp]=window.__imgF0||0; window.__imgF0=null;
-   window.__lockYOnLoad=(stp===1 && IMGSRC[1]==='file');
    if(stp===2){
      const sn=window.__liveHSnap; window.__liveHSnap=null;
      MK[2]={top:sn?sn.top:0.15, base:sn?sn.base:0.88};
@@ -5888,7 +6120,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      ec.classList.toggle('hid', !show);
      if(show){ try{ setTimeout(function(){ ec.scrollIntoView({behavior:'smooth',block:'center'}); }, 200); }catch(e){} }
    }
-   try{ if(stp===1 && !edgesUnlocked) unlockEdges(); }catch(e){}
    try{ render(); compute(); }catch(e){}
    if(typeof window.__cameraReviewAccept==='function')window.__cameraReviewAccept(f);
    if(hint)hint.textContent=(stp===2)?'عکس طول ثبت شد. دو خط تاج و پای کنده را روی جای درست بکشید.':'عکس قطر ثبت شد. دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر با دکمهٔ تأیید مشخص کنید.';
@@ -5941,15 +6172,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  function liveIsH(){ return (typeof stp!=='undefined' && stp===2); }
  function liveShow(el,on){ if(el) el.style.setProperty('display', on?'block':'none','important'); }
  function syncLiveEdgeHits(){}
- /* هندسهٔ قاب: بخشی از فریم ویدیو که واقعاً در صفحه دیده می‌شود (object-fit:cover) */
- function liveGeom(){
-   const vw=liveVideo.videoWidth||0, vh=liveVideo.videoHeight||0;
-   const st=liveStage?liveStage.getBoundingClientRect():null;
-   if(!vw||!vh||!st||st.width<4||st.height<4) return null;
-   const sc=Math.max(st.width/vw, st.height/vh);
-   const cw=st.width/sc, ch=st.height/sc;
-   return {vw,vh,cw,ch,cx:(vw-cw)/2,cy:(vh-ch)/2,f0:26*Math.hypot(vw,vh)/43.267};
- }
  function getLiveDistanceM(){
    try{
      const d1=document.getElementById('D1');
@@ -6040,28 +6262,16 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    try {
      var el = document.getElementById('D1');
      if (el && el.value) {
-       var raw = String(el.value).replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); }).replace(/[٫،,]/g,'.');
+       var raw = String(el.value).replace(/[۰-۹]/g, function(c){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); }).replace(/,/g,'.');
        var v = parseFloat(raw);
        if (v > 0.05 && v < 200) D = v;
      }
    } catch (e) {}
-   /* ۱٫۳۰ متر بالاتر از پای تنه، با همان مدل دوربین که قطر را حساب می‌کند: Δy = f·1.3 / D */
-   var fpx = 0, hpx = 0;
-   try {
-     var g = (liveCam && liveCam.classList.contains('show')) ? liveGeom() : null;
-     if (g) { fpx = g.f0 * (FSC.live||1); hpx = g.ch; }
-     else {
-       var im = document.getElementById('im');
-       if (im && im.naturalWidth) {
-         fpx = (IMGF0[1] || 26*Math.hypot(im.naturalWidth, im.naturalHeight)/43.267) * (FSC[IMGSRC[1]||'file']||1);
-         hpx = im.naturalHeight;
-       }
-     }
-   } catch (e) {}
-   var frac;
-   if (fpx > 0 && hpx > 0) frac = fpx * 1.3 / (D * hpx);
-   else { var frameH = 2 * D * Math.tan(29 * Math.PI / 180); if (!(frameH > 0.3)) frameH = 0.3; frac = 1.3 / frameH; }
-   if (frac > 0.8) frac = 0.8;
+   var vFOV = 58 * Math.PI / 180;
+   var frameH = 2 * D * Math.tan(vFOV / 2);
+   if (!(frameH > 0.3)) frameH = 0.3;
+   var frac = 1.3 / frameH;
+   if (frac > 0.7) frac = 0.7;
    var base = (typeof window.liveBaseY === 'number') ? window.liveBaseY : 0.88;
    var y = base - frac;
    if (y < 0.08) y = 0.08;
@@ -6254,16 +6464,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      let w=liveVideo.videoWidth||0, hh=liveVideo.videoHeight||0;
      if(w<2||hh<2){ w=1280; hh=720; }
      const c=document.createElement('canvas');
-     const g=liveGeom();
-     window.__imgF0=null;
-     if(g){ /* عکس دقیقاً همان قابی است که کاربر با خط‌ها دیده؛ فاصلهٔ کانونی از فریم کامل می‌ماند */
-       c.width=Math.round(g.cw); c.height=Math.round(g.ch);
-       c.getContext('2d').drawImage(liveVideo,g.cx,g.cy,g.cw,g.ch,0,0,c.width,c.height);
-       window.__imgF0=g.f0;
-     } else {
-       c.width=w; c.height=hh;
-       c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
-     }
+     c.width=w; c.height=hh;
+     c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
      const blob=await new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('blob')); },'image/jpeg',0.92); });
      const file=new File([blob],'tree-'+(liveIsH()?'length':'diameter')+'-'+Date.now()+'.jpg',{type:'image/jpeg'});
      saveDbhY();
@@ -6273,7 +6475,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        else { MK[1]=MK[1]||{}; MK[1].tL=liveEdgeX.L; MK[1].tR=liveEdgeX.R; }
      }catch(e){}
      stopLiveCam();
-     window.__imgSrc='live';
      acceptUnifiedPhoto(file);
    }catch(e){
      liveBusy=false;
@@ -6319,8 +6520,10 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const cancel=document.getElementById('distPromptCancel');
    if(!box){ if(onOk) onOk(); return; }
    const tt=document.getElementById('distPromptTitle'), tx=document.getElementById('distPromptText');
-   if(tt) tt.textContent = 'فاصله دوربین با تنه';
-   if(tx) tx.textContent = '⚠️ دقت قطر و طول کاملاً به همین عدد بستگی دارد.';
+   if(tt) tt.textContent = kind===2 ? 'فاصله تا پای درخت' : 'فاصله تا تنهٔ درخت';
+   if(tx) tx.textContent = kind===2
+     ? 'فاصلهٔ خود تا پای درخت را با دقت (به متر) وارد کنید. محاسبهٔ طول به این عدد وابسته است.'
+     : 'فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.';
    if(inp){
      const cur = (DIST[kind]>0) ? DIST[kind] : readDistanceMeters();
      inp.value = cur ? String(cur).replace('.','٫') : '';
@@ -6379,7 +6582,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      }
      liveSetStatus('',false);
      if(liveShot) liveShot.disabled=false; var hh=document.getElementById('liveCamShotHandle'); if(hh) hh.disabled=false;
-     try{ if(!liveIsH()) window.lockYellowFromBlue(); applyLivePositions(); initLiveEdges(); }catch(e){}
+     try{ applyLivePositions(); initLiveEdges(); }catch(e){}
    }catch(err){
      stopLiveCam();
      const name=(err&&err.name)||'';
@@ -6414,38 +6617,10 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  $('#fi').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
  $('#fiGallery').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
 })();
-$('#im').onload=()=>{ if(window.__lockYOnLoad){ window.__lockYOnLoad=false; try{window.lockYellowFromBlue()}catch(e){} } render();compute();updateGuide()};
+$('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
 $('#D1').addEventListener('input',()=>{const v=N('#D1');DIST[stp]=(v>0&&isFinite(v))?v:0;compute()});
-function calibStatus(){
-  const el=document.getElementById('calibSt'); if(!el)return;
-  el.textContent='ضریب فعلی — دوربین زنده: '+fa(FSC.live,2)+' | گالری/عکس: '+fa(FSC.file,2);
-}
-(function(){
-  const b=document.getElementById('calibBtn'),r=document.getElementById('calibReset');
-  if(b)b.onclick=function(){
-    const el=document.getElementById('calibSt');
-    try{
-      if(stp!==1||!IMG[1]||MK[1].tL==null||MK[1].tR==null){el.textContent='ابتدا عکس قطر را بگیرید و دو لبه را تنظیم کنید.';return}
-      const im=$('#im'),W=im.naturalWidth,H=im.naturalHeight;
-      const D=(DIST[1]>0?DIST[1]:N('#D1'))*100, T=N('#calibTrue');
-      if(!(D>0)||!(T>0)){el.textContent='فاصله و قطر واقعی را وارد کنید.';return}
-      const r=T/2, sn=r/(D+r), target=2*Math.asin(Math.min(0.999,sn));
-      const xl=(MK[1].tL-.5)*W, xr=(MK[1].tR-.5)*W;
-      const ang=f=>Math.abs(Math.atan(xr/f)-Math.atan(xl/f));
-      let lo=0.1*W,hi=5*W; /* ang نزولی نسبت به f */
-      for(let i=0;i<60;i++){const m=(lo+hi)/2; if(ang(m)>target)lo=m; else hi=m;}
-      const f=(lo+hi)/2, f0=(IMGF0[1]||26*Math.hypot(W,H)/43.267), k=f/f0, src=IMGSRC[1]||'file';
-      if(!(k>0.3&&k<4)){el.textContent='مقدار نامعتبر شد؛ فاصله و لبه‌ها را بررسی کنید.';return}
-      FSC[src]=k; try{localStorage.setItem('fScale2',JSON.stringify(FSC))}catch(e){}
-      compute(); calibStatus();
-      el.textContent='✓ ثبت شد. '+el.textContent;
-    }catch(e){el.textContent='کالیبراسیون ناموفق بود.'}
-  };
-  if(r)r.onclick=function(){FSC={live:1,file:1};try{localStorage.removeItem('fScale2')}catch(e){}compute();calibStatus()};
-  calibStatus();
-})();
 function unlockEdges(){
   edgesUnlocked=true;
   if(MK[stp].tL==null) MK[stp].tL=0.35;
@@ -6528,7 +6703,7 @@ function clr(){
 let edId=null,lastSavedId=null,saveTimer=null;
 window.undoLast=()=>{
   if(typeof isMarkingLocked==='function' && isMarkingLocked()){
-    try{ if(typeof showManualError==='function') showManualError('به‌خاطر وجود دادهٔ تجدید حجم، برگرداندن نشانه‌گذاری ممکن نیست.'); }catch(e){}
+    try{ if(typeof showManualError==='function') showManualError('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، برگرداندن نشانه‌گذاری ممکن نیست.'); }catch(e){}
     return;
   }
   if(lastSavedId === null) return;
@@ -6572,6 +6747,69 @@ function saveWarnings(d,h,hz,no,exId,cntN){
   }
   return w;
 }
+
+/* دیالوگ زیبا به‌جای alert بومی مرورگر */
+function showAppAlert(msg, opts){
+  opts = opts || {};
+  return new Promise(resolve=>{
+    let ov = document.getElementById('appAlertOverlay');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'appAlertOverlay';
+      ov.innerHTML = '<div id="appAlertBox"><div class="appAlertIcon"></div><div class="appAlertMsg"></div><div class="appAlertBtns"></div></div>';
+      document.body.appendChild(ov);
+    }
+    const box = ov.querySelector('#appAlertBox');
+    const icon = box.querySelector('.appAlertIcon');
+    const msgEl = box.querySelector('.appAlertMsg');
+    const btns = box.querySelector('.appAlertBtns');
+    icon.textContent = opts.icon || (opts.confirm ? '❓' : 'ℹ️');
+    msgEl.textContent = String(msg||'');
+    btns.innerHTML = '';
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'appAlertOk';
+    okBtn.textContent = opts.okText || 'تأیید';
+    btns.appendChild(okBtn);
+    let cancelBtn = null;
+    if(opts.confirm){
+      cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'appAlertCancel';
+      cancelBtn.textContent = opts.cancelText || 'انصراف';
+      btns.appendChild(cancelBtn);
+    }
+    const close = (val)=>{
+      ov.classList.remove('show');
+      setTimeout(()=>{ try{ ov.style.display='none'; }catch(e){} }, 200);
+      resolve(val);
+    };
+    okBtn.onclick = ()=> close(true);
+    if(cancelBtn) cancelBtn.onclick = ()=> close(false);
+    ov.onclick = (e)=>{ if(e.target===ov && !opts.confirm) close(true); };
+    ov.style.display = 'flex';
+    void ov.offsetWidth;
+    ov.classList.add('show');
+    try{ okBtn.focus(); }catch(e){}
+  });
+}
+/* جایگزینی هوشمند alert برای پیام‌های برنامه */
+(function(){
+  const _nativeAlert = window.alert;
+  window.alert = function(msg){
+    try{
+      if(typeof showAppAlert==='function'){ showAppAlert(String(msg||'')); return; }
+    }catch(e){}
+    return _nativeAlert.apply(window, arguments);
+  };
+  const _nativeConfirm = window.confirm;
+  window.confirm = function(msg){
+    try{
+      /* confirm همگام است؛ برای سازگاری، در صورت نیاز native می‌ماند مگر فراخوانی async */
+    }catch(e){}
+    return _nativeConfirm.apply(window, arguments);
+  };
+})();
 
 function showManualError(msg){
   let t = document.getElementById('manualErrToast');
@@ -6633,7 +6871,7 @@ function renderManualRecentList(){
     b.onclick = (e)=>{
       e.stopPropagation();
       if(typeof isMarkingLocked==='function' && isMarkingLocked()){
-        if(typeof showManualError==='function') showManualError('به‌خاطر وجود دادهٔ تجدید حجم، حذف نشانه‌گذاری قفل است.');
+        if(typeof showManualError==='function') showManualError('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، حذف ممکن نیست.');
         return;
       }
       const id=+b.dataset.mdel;
@@ -6647,6 +6885,10 @@ function renderManualRecentList(){
 }
 
 function openManualFull(){
+  if(typeof isMarkingLocked==='function' && isMarkingLocked()){
+    try{ if(typeof showAppAlert==='function') showAppAlert('نشانه‌گذاری قفل است.\nپس از ثبت اولین دادهٔ تجدید حجم یا استحصال، افزودن/ویرایش/حذف درخت نشانه‌گذاری ممکن نیست.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){ alert('نشانه‌گذاری قفل است.'); }
+    return;
+  }
   const p = document.getElementById('manualFull');
   if(!p) return;
   p.classList.remove('hid');
@@ -6682,11 +6924,15 @@ function bindManualFullUi(){
 try{ bindManualFullUi(); }catch(e){}
 
 function doSave(useCoords, forcedK){
+  const _manOpen = !!(document.getElementById('manualFull') && !document.getElementById('manualFull').classList.contains('hid'));
+  const _err = (m)=>{ if(_manOpen && typeof showManualError==='function') showManualError(m); else { try{$('#msg').textContent=m}catch(e){} } };
+  if(typeof isMarkingLocked==='function' && isMarkingLocked()){
+    _err('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، افزودن درخت جدید ممکن نیست.');
+    return;
+  }
   const sp = $('#sp').value;
   const dRaw = $('#d').value, hRaw = $('#h').value;
   const d = N('#d'), h0 = N('#h');
-  const _manOpen = !!(document.getElementById('manualFull') && !document.getElementById('manualFull').classList.contains('hid'));
-  const _err = (m)=>{ if(_manOpen && typeof showManualError==='function') showManualError(m); else { try{$('#msg').textContent=m}catch(e){} } };
   if(!sp){ _err('ابتدا گونه را انتخاب کنید.'); return; }
   const vc = (getActiveSheet() && getActiveSheet().volClass) || 'general';
 
@@ -6824,7 +7070,7 @@ function updateEmHKeyVisual() {
 
 window.ed=id=>{
   if(typeof isMarkingLocked==='function' && isMarkingLocked()){
-    try{ if(typeof showManualError==='function') showManualError('به‌خاطر وجود دادهٔ تجدید حجم، ویرایش نشانه‌گذاری قفل است. ابتدا همهٔ موارد تجدید حجم (و در صورت نیاز استحصال) را حذف کنید.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){alert('نشانه‌گذاری قفل است.');}
+    try{ if(typeof showManualError==='function') showManualError('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، ویرایش ممکن نیست. ابتدا همهٔ داده‌های تجدید حجم و استحصال را حذف کنید.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){alert('نشانه‌گذاری قفل است.');}
     return;
   }
   const t=T.find(x=>x.id==id);if(!t)return;
@@ -6941,7 +7187,7 @@ $('#emTy').addEventListener('change', () => {
 
 $('#emSave').onclick = () => {
   if(typeof isMarkingLocked==='function' && isMarkingLocked()){
-    alert('به‌خاطر وجود دادهٔ تجدید حجم، ویرایش نشانه‌گذاری قفل است.');
+    alert('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، ویرایش ممکن نیست.');
     return;
   }
   const t = T.find(x => x.id === edId); if(!t) return;
@@ -7106,13 +7352,19 @@ function updatePlantedBox(){
 function draw(){
   bnr();updateNoCoord();updateNumCheck();updateTotSummary();updateTaxBox();updatePlantedBox();
   const showTax = (getActiveSheet().mode||'garden')==='garden';
+  try{ renumberIndustrialNos(); }catch(e){}
   const list=invTrees();
   
   list.sort((a,b) => {
-    const noA = (a.ty==='h' || a.no==='' || a.no==null) ? 999999 : (parseInt(a.no)||999999);
-    const noB = (b.ty==='h' || b.no==='' || b.no==null) ? 999999 : (parseInt(b.no)||999999);
-    if(noA === noB) return a.id - b.id;
-    return noA - noB;
+    /* هیزمی همیشه انتها؛ صنعتی با شماره پیوسته */
+    const aHz = a.ty==='h' || isFirewood(a.d);
+    const bHz = b.ty==='h' || isFirewood(b.d);
+    if (aHz !== bHz) return aHz ? 1 : -1;
+    if (aHz && bHz) return (a.id||0)-(b.id||0);
+    const noA = parseInt(String(typeof toEn==='function'?toEn(a.no):a.no),10)||0;
+    const noB = parseInt(String(typeof toEn==='function'?toEn(b.no):b.no),10)||0;
+    if (noA !== noB) return noA - noB;
+    return (a.id||0)-(b.id||0);
   });
 
   const isForestMode = (getActiveSheet().mode||'garden') === 'forest';
@@ -7146,7 +7398,7 @@ function draw(){
 }
 window.del=id=>{
   if(typeof isMarkingLocked==='function' && isMarkingLocked()){
-    try{ if(typeof showManualError==='function') showManualError('به‌خاطر وجود دادهٔ تجدید حجم، حذف نشانه‌گذاری قفل است. ابتدا همهٔ موارد تجدید حجم را حذف کنید.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){alert('نشانه‌گذاری قفل است.');}
+    try{ if(typeof showManualError==='function') showManualError('نشانه‌گذاری قفل است — پس از ثبت تجدید حجم یا استحصال، حذف ممکن نیست. ابتدا همهٔ موارد تجدید حجم را حذف کنید.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){alert('نشانه‌گذاری قفل است.');}
     return;
   }
   if(!confirm('این درخت حذف شود؟'))return;T=T.filter(t=>t.id!==id);store();draw();updateModeLock();
@@ -7432,10 +7684,20 @@ const parseNum = s => {
   return parseFloat(t);
 };
 
-document.getElementById('btnSmartImport').onclick = () => document.getElementById('smartImportFile').click();
+document.getElementById('btnSmartImport').onclick = () => {
+  if(typeof isMarkingLocked==='function' && isMarkingLocked()){
+    try{ if(typeof showAppAlert==='function') showAppAlert('نشانه‌گذاری قفل است.\nپس از ثبت اولین دادهٔ تجدید حجم یا استحصال، ورود فایل برای نشانه‌گذاری ممکن نیست.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){ alert('نشانه‌گذاری قفل است.'); }
+    return;
+  }
+  document.getElementById('smartImportFile').click();
+};
 document.getElementById('smartImportFile').onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return; e.target.value = '';
   const __hv = !!window.__hvImp; window.__hvImp = false;
+  if(!__hv && typeof isMarkingLocked==='function' && isMarkingLocked()){
+    try{ if(typeof showAppAlert==='function') showAppAlert('نشانه‌گذاری قفل است.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){ alert('نشانه‌گذاری قفل است.'); }
+    return;
+  }
   const btn = document.getElementById(__hv ? 'hvImportBtn' : 'btnSmartImport'); const originalText = btn.innerHTML;
   const fname = (file.name || '').toLowerCase();
   const fext = fname.split('.').pop();
@@ -7562,16 +7824,22 @@ document.getElementById('smartImportFile').onchange = async (e) => {
 const plausDH=(d,h)=>d>=RULES.minD&&d<=RULES.maxD&&h>0&&h<=RULES.maxH;
 const looksDate=l=>/\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}/.test(l);
 function showImportPreview(data, note, extra) {
+  if(typeof isMarkingLocked==='function' && isMarkingLocked()){
+    try{ if(typeof showAppAlert==='function') showAppAlert('نشانه‌گذاری قفل است.\nپس از ثبت اولین دادهٔ تجدید حجم یا استحصال، ورود از فایل برای نشانه‌گذاری ممکن نیست.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){ alert('نشانه‌گذاری قفل است.'); }
+    return;
+  }
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0009;display:flex;flex-direction:column;padding:12px;';
   ov.innerHTML = `
-    <div style="background:var(--sf);border-radius:14px;padding:16px;flex:1;display:flex;flex-direction:column;max-height:95vh;">
-      <h3 style="margin:0 0 10px 0;color:var(--ac)">بازبینی فایل</h3>
+    <div style="background:var(--sf);border-radius:14px;padding:16px;flex:1;display:flex;flex-direction:column;max-height:95vh;min-height:0;">
+      <h3 style="margin:0 0 10px 0;color:var(--ac)">بازبینی فایل — نشانه‌گذاری</h3>
+      <div id="impSpTop"></div>
       ${note ? `<div class="m" style="margin:0 0 8px 0;font-size:12px;">${esc(note)}</div>` : ''}
       ${extra && extra.length ? `<div style="background:#ffe0b2;border:1px solid #fb8c00;border-radius:8px;padding:8px;margin:0 0 8px 0;font-size:12px;max-height:110px;overflow:auto;"><b>⚠️ زیر جدول اصلی ${toFa(extra.length)} ردیف دیگر پیدا شد و وارد نشد:</b><br>${extra.slice(0,12).map(r => esc(r.filter(c => String(c).trim() !== '').join(' | '))).join('<br>')}${extra.length>12?'<br>…':''}</div>` : ''}
+      <div id="impErr" class="hid" style="margin:0 0 8px 0;padding:10px 12px;border-radius:10px;background:#fde8e8;color:#b3261e;font-size:13px;font-weight:600;line-height:1.7;white-space:pre-wrap"></div>
       <div id="impSum" class="m" style="margin:0 0 8px 0;font-size:12px;"></div>
-      <p class="m" style="margin:0 0 10px 0;color:#d33;font-size:12px;">⚠️ تشخیص متن ممکن است اشتباه باشد؛ همه اعداد را با برگه اصلی تطبیق دهید و سپس ثبت کنید.</p>
-      <div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;">
+      <p class="m" style="margin:0 0 10px 0;color:#d33;font-size:12px;">در صورت وجود خطا چیزی ثبت نمی‌شود تا همان‌جا اصلاح کنید. تشخیص متن ممکن است اشتباه باشد.</p>
+      <div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;min-height:0;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;">
           <thead style="position:sticky;top:0;background:var(--bg);z-index:2;">
             <tr><th>شماره</th><th>گونه (Sp)</th><th>قطر (D)</th><th>ارتفاع (H)</th><th>تعداد</th><th>حجم</th><th>توضیحات</th><th>حذف</th></tr>
@@ -7579,11 +7847,11 @@ function showImportPreview(data, note, extra) {
           <tbody id="impTbBody">
             ${data.map((item, i) => `
               <tr style="border-bottom:1px solid var(--bd);">
-                <td style="padding:4px;"><input type="text" class="imp-no" value="${esc(item.no || '')}" style="padding:4px;text-align:center;width:50px;"></td>
+                <td style="padding:4px;"><input type="text" class="imp-no" inputmode="none" value="${esc(item.no || '')}" style="padding:4px;text-align:center;width:50px;"></td>
                 <td style="padding:4px;"><input type="text" class="imp-sp" value="${esc(item.sp || '')}" style="padding:4px;text-align:center;width:70px;"></td>
-                <td style="padding:4px;"><input type="text" inputmode="decimal" class="imp-d" value="${item.d || ''}" style="padding:4px;text-align:center;width:60px;"></td>
-                <td style="padding:4px;"><input type="text" inputmode="decimal" class="imp-h" value="${item.h ? toFa(item.h) : ''}" style="padding:4px;text-align:center;width:60px;"></td>
-                <td style="padding:4px;"><input type="text" inputmode="decimal" class="imp-n" value="${item.n || 1}" style="padding:4px;text-align:center;width:45px;"></td>
+                <td style="padding:4px;"><input type="text" inputmode="none" class="imp-d" value="${item.d || ''}" style="padding:4px;text-align:center;width:60px;"></td>
+                <td style="padding:4px;"><input type="text" inputmode="none" class="imp-h" value="${item.h ? toFa(item.h) : ''}" style="padding:4px;text-align:center;width:60px;"></td>
+                <td style="padding:4px;"><input type="text" inputmode="none" class="imp-n" value="${item.n || 1}" style="padding:4px;text-align:center;width:45px;"></td>
                 <td class="imp-v" style="padding:4px;text-align:center;font-weight:bold;color:var(--ac);">—</td>
                 <td style="padding:4px;"><input type="text" class="imp-ds" value="${esc(item.ds || '')}" style="padding:4px;text-align:center;width:100px;"></td>
                 <td style="padding:4px;text-align:center;"><button class="x" onclick="this.closest('tr').remove()">×</button></td>
@@ -7597,6 +7865,14 @@ function showImportPreview(data, note, extra) {
   `;
   document.body.append(ov);
   const tbody = ov.querySelector('#impTbBody');
+  const errBox = ov.querySelector('#impErr');
+  const showImpErr = (msg) => {
+    if (!msg) { errBox.classList.add('hid'); errBox.textContent = ''; return; }
+    errBox.textContent = msg; errBox.classList.remove('hid');
+    try { errBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  };
+  try { hkSpBubbles(ov, tbody, '.imp-sp', '.imp-d', ov.querySelector('#impSpTop')); } catch (e) {}
+  tbody.addEventListener('input', () => showImpErr(''));
 
   const updateImpRow = (tr) => {
     const sp = tr.querySelector('.imp-sp').value.trim();
@@ -7675,19 +7951,31 @@ function showImportPreview(data, note, extra) {
   ov.querySelector('#impConfirm').onclick = () => {
     const vc = (getActiveSheet() && getActiveSheet().volClass) || 'general';
     const trs = [...ov.querySelectorAll('#impTbBody tr')];
-    const blk = trs.filter(t => t.dataset.blk === '1'), inc = trs.filter(t => t.dataset.inc === '1' && t.dataset.blk !== '1');
-    if (blk.length) {
-      const lines = blk.slice(0,5).map((x,i)=> toFa(i+1)+') ردیف '+toFa(x.rowIndex)+': '+(x.dataset.msg||'نامعتبر')).join('\n');
-      const more = blk.length > 5 ? '\n... و ' + toFa(blk.length-5) + ' ردیف دیگر' : '';
-      const fix = confirm('⚠️ ' + toFa(blk.length) + ' ردیف قطر خالی یا نامعتبر دارد:\n\n' + lines + more + '\n\n«تأیید» = اصلاح می‌کنم (ثبت متوقف می‌شود)\n«لغو» = این ردیف‌ها را نادیده بگیر و بقیه را ثبت کن');
-      if (fix) {
-        blk[0].scrollIntoView({block:'center'});
-        blk[0].style.outline = '3px solid #d33';
-        setTimeout(() => { blk[0].style.outline = ''; }, 3000);
-        return;
+    /* فقط سطرهای پر؛ خطا = توقف کامل و اصلاح در همین صفحه */
+    const errors = [];
+    trs.forEach((tr, i) => {
+      const spRaw = (tr.querySelector('.imp-sp')?.value || '').trim();
+      const dRaw = tr.querySelector('.imp-d')?.value;
+      const hRaw = tr.querySelector('.imp-h')?.value;
+      const noRaw = (tr.querySelector('.imp-no')?.value || '').trim();
+      const empty = !String(dRaw||'').trim() && !String(hRaw||'').trim() && !spRaw && !noRaw;
+      if (empty) return;
+      const chk = checkTree({ sp: matchSp(spRaw) || spRaw, d: dRaw, h: hRaw }, vc);
+      if (chk.block || tr.dataset.blk === '1') {
+        errors.push('سطر ' + toFa(i + 1) + ': ' + ((chk.msg && chk.msg.length) ? chk.msg.join('، ') : (tr.dataset.msg || 'نامعتبر')));
+        tr.style.background = 'rgba(211,51,51,.12)';
+      } else if (chk.inc || tr.dataset.inc === '1') {
+        errors.push('سطر ' + toFa(i + 1) + ': گونه یا طول ناقص است — تکمیل کنید.');
+        tr.style.background = 'rgba(251,140,0,.15)';
+      } else {
+        tr.style.background = '';
       }
+    });
+    if (errors.length) {
+      showImpErr('ثبت انجام نشد. لطفاً در همین صفحه اصلاح کنید:\n• ' + errors.join('\n• '));
+      try { const bad = trs.find(t => t.style.background); if (bad) bad.scrollIntoView({ block: 'center' }); } catch (e) {}
+      return;
     }
-    if (inc.length && !confirm(toFa(inc.length) + ' ردیف گونه یا طول خالی دارد (زرد). بدون آن‌ها ثبت شوند؟')) return;
 
     let added = 0;
     let currentMaxNo = T.filter(t=>t.ty!='h').reduce((max, t) => Math.max(max, parseInt(t.no) || 0), 0);
@@ -7730,13 +8018,20 @@ function showImportPreview(data, note, extra) {
 }
 
 function openQuickEntry(prefill, note) {
+  if(typeof isMarkingLocked==='function' && isMarkingLocked()){
+    try{ if(typeof showAppAlert==='function') showAppAlert('نشانه‌گذاری قفل است.\nپس از ثبت اولین دادهٔ تجدید حجم یا استحصال، ورود سریع نشانه‌گذاری ممکن نیست.'); else alert('نشانه‌گذاری قفل است.'); }catch(e){ alert('نشانه‌گذاری قفل است.'); }
+    return;
+  }
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0009;display:flex;flex-direction:column;padding:12px;';
   ov.innerHTML = `
-    <div style="background:var(--sf);border-radius:14px;padding:16px;flex:1;display:flex;flex-direction:column;max-height:95vh;">
-      <h3 style="margin:0 0 10px 0;color:var(--ac)">${prefill ? 'بازبینی جدول خوانده‌شده' : 'ورود سریع (دستی)'}</h3>
+    <div style="background:var(--sf);border-radius:14px;padding:16px;flex:1;display:flex;flex-direction:column;max-height:95vh;min-height:0;">
+      <h3 style="margin:0 0 10px 0;color:var(--ac)">${prefill ? 'بازبینی جدول خوانده‌شده' : 'ورود سریع نشانه‌گذاری'}</h3>
+      <div id="qSpTop"></div>
       ${note ? `<div class="m" style="margin:0 0 8px 0;font-size:12px;">${esc(note)}</div>` : ''}
-      <div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;">
+      <div id="qErr" class="hid" style="margin:0 0 8px 0;padding:10px 12px;border-radius:10px;background:#fde8e8;color:#b3261e;font-size:13px;font-weight:600;line-height:1.7;white-space:pre-wrap"></div>
+      <p class="m" style="margin:0 0 8px 0;font-size:12px;">منطق نشانه‌گذاری اعمال می‌شود. در صورت خطا چیزی ثبت نمی‌شود تا در همین صفحه اصلاح کنید.</p>
+      <div style="flex:1;overflow:auto;border:1px solid var(--bd);border-radius:8px;min-height:0;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;">
           <thead style="position:sticky;top:0;background:var(--bg);z-index:2;">
             <tr><th>شماره</th><th>گونه (Sp)</th><th>قطر (D)</th><th>طول (H)</th><th>تعداد</th><th>نوع</th><th>حجم</th><th>حذف</th></tr>
@@ -7749,6 +8044,17 @@ function openQuickEntry(prefill, note) {
   `;
   document.body.append(ov);
   const tbody = ov.querySelector('#quickTbBody');
+  const qErr = ov.querySelector('#qErr');
+  const showQErr = (msg) => {
+    if (!msg) { qErr.classList.add('hid'); qErr.textContent = ''; return; }
+    qErr.textContent = msg; qErr.classList.remove('hid');
+    try { qErr.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  };
+  try { hkSpBubbles(ov, tbody, '.q-sp', '.q-d', ov.querySelector('#qSpTop')); } catch (e) {}
+  try {
+    tbody.querySelectorAll('.q-d,.q-h,.q-count,.q-no').forEach(el => { el.setAttribute('inputmode', 'none'); el.setAttribute('autocomplete', 'off'); });
+  } catch (e) {}
+  tbody.addEventListener('input', () => showQErr(''));
   
   const updV = () => tbody.querySelectorAll('tr').forEach(tr => {
     const sp = tr.querySelector('.q-sp').value.trim();
@@ -7815,14 +8121,20 @@ function openQuickEntry(prefill, note) {
   tbody.addEventListener('change', () => { updV(); refreshNos(); });
   updV();
   refreshNos();
-  ov.querySelector('#qAddRow').onclick = () => { tbody.insertAdjacentHTML('beforeend', quickRowHtml()); };
-  ov.querySelector('#qCancel').onclick = () => ov.remove();
+  ov.querySelector('#qAddRow').onclick = () => {
+    tbody.insertAdjacentHTML('beforeend', quickRowHtml());
+    try {
+      const last = tbody.lastElementChild;
+      if (last) last.querySelectorAll('.q-d,.q-h,.q-count,.q-no').forEach(el => { el.setAttribute('inputmode', 'none'); el.setAttribute('autocomplete', 'off'); });
+    } catch (e) {}
+  };
+  ov.querySelector('#qCancel').onclick = () => { try { if (window.__closeAppKeypad) window.__closeAppKeypad(true); } catch (e) {} ov.remove(); };
   
   ov.querySelector('#qConfirm').onclick = () => {
     const vc = (getActiveSheet() && getActiveSheet().volClass) || 'general';
     const trs = [...tbody.querySelectorAll('tr')];
     
-    /* بررسی اعتبار: فقط ردیف‌هایی که قطر یا گونه یا شماره دارند */
+    /* خطا = توقف کامل؛ هیچ ثبتی تا اصلاح در همین صفحه */
     const invalid = [];
     trs.forEach((tr, i) => {
       const spRaw = tr.querySelector('.q-sp').value.trim();
@@ -7831,19 +8143,19 @@ function openQuickEntry(prefill, note) {
       const noRaw = tr.querySelector('.q-no') ? tr.querySelector('.q-no').value.trim() : '';
       if (!String(dRaw||'').trim() && !String(hRaw||'').trim() && !spRaw && !noRaw) return;
       const chk = checkTree({ sp: matchSp(spRaw) || spRaw, d: dRaw, h: hRaw }, vc);
-      if (chk.block) invalid.push({ tr, i, chk });
+      if (chk.block || chk.inc) {
+        invalid.push({ tr, i, chk });
+        tr.style.background = 'rgba(211,51,51,.12)';
+      } else {
+        tr.style.background = '';
+      }
     });
     
     if (invalid.length) {
-      const lines = invalid.slice(0,5).map((x,i)=> toFa(i+1)+') ردیف '+toFa(x.i+1)+': '+x.chk.msg.join('، ')).join('\n');
-      const more = invalid.length > 5 ? '\n... و ' + toFa(invalid.length-5) + ' ردیف دیگر' : '';
-      const fix = confirm('⚠️ ' + toFa(invalid.length) + ' ردیف اشکال دارد:\n\n' + lines + more + '\n\n«تأیید» = اصلاح می‌کنم (ثبت متوقف می‌شود)\n«لغو» = با همین مقادیر ثبت شود');
-      if (fix) {
-        invalid[0].tr.scrollIntoView({block:'center'});
-        invalid[0].tr.style.outline = '3px solid #d33';
-        setTimeout(() => { invalid[0].tr.style.outline = ''; }, 3000);
-        return;
-      }
+      const lines = invalid.map((x) => 'سطر ' + toFa(x.i + 1) + ': ' + (x.chk.msg && x.chk.msg.length ? x.chk.msg.join('، ') : 'ناقص یا نامعتبر'));
+      showQErr('ثبت انجام نشد. لطفاً در همین صفحه اصلاح کنید:\n• ' + lines.join('\n• '));
+      try { invalid[0].tr.scrollIntoView({ block: 'center' }); } catch (e) {}
+      return;
     }
     
     let added = 0;
@@ -8001,10 +8313,14 @@ const safe=f=>()=>{try{const r=f();if(r&&r.catch)r.catch(e=>say('خطا: '+msg(e
 function buildInventorySheet(title, allTrees, modeOverride){
   const list = (allTrees||invTrees()).slice();
   list.sort((a,b) => {
-    const noA = (a.ty==='h' || a.no==='' || a.no==null) ? 999999 : (parseInt(a.no)||999999);
-    const noB = (b.ty==='h' || b.no==='' || b.no==null) ? 999999 : (parseInt(b.no)||999999);
-    if(noA === noB) return a.id - b.id;
-    return noA - noB;
+    const aHz = a.ty==='h' || isFirewood(a.d);
+    const bHz = b.ty==='h' || isFirewood(b.d);
+    if (aHz !== bHz) return aHz ? 1 : -1;
+    if (aHz && bHz) return (a.id||0)-(b.id||0);
+    const noA = parseInt(String(typeof toEn==='function'?toEn(a.no):a.no),10)||0;
+    const noB = parseInt(String(typeof toEn==='function'?toEn(b.no):b.no),10)||0;
+    if (noA !== noB) return noA - noB;
+    return (a.id||0)-(b.id||0);
   });
 
   const isGarden = (modeOverride||getActiveSheet().mode||'garden') === 'garden';
@@ -12177,7 +12493,7 @@ renderModeBar();render();fit();grow();
 <div id="kpPhotoMenu" class="hid" style="position:fixed;inset:0;z-index:4000;background:#0007;align-items:flex-end;justify-content:center;padding:16px" role="dialog" aria-modal="true" aria-label="انتخاب عکس"><div style="width:min(100%,520px);background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:0 10px 35px #0005"><div style="font-weight:800;text-align:center;margin-bottom:10px">ثبت عکس درخت</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="kpPhotoTake" style="padding:13px">📷 گرفتن عکس</button><button type="button" id="kpPhotoChoose" class="o" style="padding:13px">🖼️ انتخاب از گالری</button></div><button type="button" id="kpPhotoCancel" class="o" style="width:100%;margin-top:8px">انصراف</button></div></div>
 <script>
 (function(){
-  var SEL='#d,#h,#gi,#nn,#emD,#emH,#emGi,#emNn,.hvD,.hvH,.hvC,.hvHzIn';
+  var SEL='#d,#h,#gi,#nn,#emD,#emH,#emGi,#emNn,.hvD,.hvH,.hvW,.hvC,.hvHzIn,.hi-d,.hi-h,.hi-w,.hi-n,.hi-no,.imp-d,.imp-h,.imp-n,.imp-no,.q-d,.q-h,.q-count,.q-no';
   var SKIP='#gi,#emGi';
   var FA='۰۱۲۳۴۵۶۷۸۹';
   var kp=document.getElementById('kp'); if(!kp) return;
