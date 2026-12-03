@@ -1136,7 +1136,10 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     </div>
     <div id="splashErr" class="err"></div>
     <button id="splashLogin">ورود</button>
-    <div class="m" style="margin-top:6px">حساب کاربری فقط توسط سازندهٔ برنامه ساخته می‌شود؛ ثبت‌نام آزاد وجود ندارد.</div>
+    <div class="m">ثبت‌نام آزاد نیست؛ حساب را سازنده می‌سازد.</div>
+    <div class="divider">یا</div>
+    <button id="splashGuest" style="background:#5c6b5f">ورود مهمان (آفلاین)</button>
+    <div class="m" style="margin-top:10px">با ورود مهمان، داده‌ها فقط روی گوشی ذخیره می‌شوند.</div>
   </div>
     <div class="ownerMark">© <span class="ownYear"></span> هادی آقاحانی — پروژه در حال تکمیل.<br>همهٔ حقوق محفوظ است؛ کپی‌برداری یا استفادهٔ بدون اجازه پیگرد قانونی دارد.</div>
     <script>document.currentScript.previousElementSibling.querySelector('.ownYear').textContent=new Date().toLocaleDateString('fa-IR',{year:'numeric'})</script>
@@ -8720,12 +8723,9 @@ function hkFP(){
   }catch(e){return 'fpx'+(LS(DEV_ID_KEY)||'unknown0')}
 }
 function getDeviceCreds(){
-  let id=LS(DEV_ID_KEY), tok=LS(DEV_TOK_KEY);
-  if(!id||id.length<8){ id=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():(rid()+'-'+rid()); LS(DEV_ID_KEY,id); }
-  if(!tok||tok.length<32){ tok=randHex(24); LS(DEV_TOK_KEY,tok); }
-  let label='';
-  try{ label=LS('hk_op_name')||('کاربر '+id.slice(0,4)); }catch(e){ label='دستگاه'; }
-  return {device_id:id, device_token:tok, label:label};
+  const id=hkFP();
+  let label=''; try{ label=LS('hk_op_name')||(S&&S.name)||('دستگاه '+id.slice(2,6)); }catch(e){ label='دستگاه'; }
+  return {device_id:id, device_token:id, label:label};
 }
 function deviceOkKey(uid){ return DEV_OK_PREFIX+(uid||''); }
 function isLocalDeviceOk(uid){ return LS(deviceOkKey(uid))==='1'; }
@@ -8786,20 +8786,29 @@ function mapDevErr(code, fallback){
   return m[code]||fallback||code||'خطای ناشناخته';
 }
 async function checkDeviceStatus(){
-  if(!S||!S.uid){ window.__hkOwner=false; return {ok:false, error:'AUTH_REQUIRED'}; }
+  if(!S||!S.uid) return {ok:false, error:'AUTH_REQUIRED'};
   const d=getDeviceCreds(); let srvErr=null;
-  // 1) RPC وضعیت
+  // 1) RPC وضعیت (در صورت وجود روی سرور)
   try{
     const j=await rpc('hk_device_status',{p_device_id:d.device_id,p_device_token:d.device_token});
     if(j&&(j.ok===true||j.status==='approved'||j.role)){
-      window.__hkOwner=!!j.owner;
       setLocalDeviceOk(S.uid,true);
-      try{ui()}catch(e){}
       return {ok:true, via:'status', data:j};
     }
-    if(j&&j.error){ srvErr=j.error; if(/REVOKED/i.test(srvErr)){ window.__hkOwner=false; setLocalDeviceOk(S.uid,false); return {ok:false, error:srvErr, data:j}; } }
+    if(j&&j.error){ srvErr=j.error; if(/REVOKED/i.test(srvErr)){ setLocalDeviceOk(S.uid,false); return {ok:false, error:srvErr, data:j}; } }
+  }catch(e){
+    // تابع ممکن است هنوز روی سرور نباشد — ادامه با مسیرهای دیگر
+  }
+  // 2) خواندن نشست دستگاه از جدول (اگر RLS اجازه دهد)
+  try{
+    const rows=await api('/rest/v1/hk_device_sessions?select=device_id,revoked_at,label&device_id=eq.'+encodeURIComponent(d.device_id)+'&revoked_at=is.null&limit=1');
+    if(Array.isArray(rows)&&rows.length){
+      setLocalDeviceOk(S.uid,true);
+      return {ok:true, via:'session'};
+    }
   }catch(e){}
-  // 2) کش محلی فقط برای ادامهٔ کار آفلاین — پرچم سازنده را از سرور می‌گیریم نه از کش
+  // 3) اگر آنلاین هستیم و سرور نشست/وضعیت را تأیید نکرد، کش محلی کافی نیست
+  // (برای حساب مشترک مدیر: فقط تأیید سرور یا کد مدیر معتبر است)
   if(isLocalDeviceOk(S.uid)){
     return {ok:true, via:'local_cache'};
   }
@@ -8844,8 +8853,13 @@ async function runDeviceGate(){
   dgMsg('در حال بررسی دستگاه…','');
   showDeviceGate(true);
   try{
+    let own=false; try{ own=(await rpc('hk2_is_owner'))===true; }catch(e){}
+    window.__hkOwner=own;
+    const d0=getDeviceCreds(), dc=()=>rpc('hk2_device_check',{p_fp:d0.device_id,p_label:d0.label,p_ua:(navigator.userAgent||'').slice(0,200)});
+    if(own){ try{await dc()}catch(e){} dgMsg('ورود سازنده تأیید شد.',''); unlockAppAfterAuth(); return true; }
     const st=await checkDeviceStatus();
     if(st.ok){
+      try{ const c=await dc(); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } }catch(e){}
       dgMsg('دستگاه تأیید شده است.','');
       unlockAppAfterAuth();
       return true;
@@ -8902,7 +8916,7 @@ function bindDeviceGateUI(){
   };
   if(refBtn) refBtn.onclick=()=>runDeviceGate();
   if(outBtn) outBtn.onclick=()=>{
-    S=null; LS('sbs',null); window.__hkOwner=false;
+    S=null; LS('sbs',null);
     showDeviceGate(false);
     const splash=document.getElementById('splash');
     const app=document.getElementById('app');
@@ -8963,7 +8977,7 @@ const fa=n=>typeof toFa==='function'?toFa(n):n;
 const fdt=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—';
 async function adm(fn,ex){const d=getDeviceCreds();const j=await rpc(fn,Object.assign({p_device_id:d.device_id,p_device_token:d.device_token},window.__hkAC?{p_code:window.__hkAC}:{},ex||{}));if(j&&j.ok===false)throw Object.assign(new Error(j.error||'ERR'),{code:j.error});return j}
 const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.',CANNOT_FORGET_SELF:'نمی‌توانید همین دستگاه را از فهرست حذف کنید.',IS_ADMIN_DEVICE:'دستگاه مدیر از فهرست حذف نمی‌شود.',NOT_FOUND:'این دستگاه در فهرست نیست.',FORGET_IN_USE:'این دستگاه به سوابق دیگری وصل است و حذف نشد؛ به‌جایش «قطع دسترسی» بزنید.'};
-const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر',photo:'عکس درخت',sync:'همگام‌سازی',ai:'دستیار هوشمند',voice:'ورود با صدا',mode:'تغییر حالت باغی/جنگلی',gps:'مختصات',settings:'تنظیمات',print:'چاپ/خروجی',file:'پرونده',manual:'ورود دستی',quick:'ورود سریع',camera:'دوربین',other:'سایر'};
+const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
   const p=document.createElement('div');p.id='hkPanel';
@@ -8988,10 +9002,9 @@ function openPanel(){
     const b=$p('#pLg');if(!b)return;
     b.className='';
     const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
-    const actKeys=[...new Set([...Object.keys(ACT),...lgItems.map(it=>it.action).filter(Boolean)])];
     b.innerHTML='<select id="lgD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها/کاربران</option>'+lgDevs.map(d=>'<option value="'+esc(d.device_id)+'"'+(d.device_id===lgF.device?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
-     +'<select id="lgA" style="'+fs+'"><option value="">همهٔ اقدام‌ها</option>'+actKeys.map(k=>'<option value="'+k+'"'+(k===lgF.action?' selected':'')+'>'+esc(ACT[k]||k)+'</option>').join('')+'</select>'
-     +(lgItems.length?lgItems.map(it=>{const act=ACT[it.action]||it.action||'رویداد';const det=it.detail||(it.meta&&(it.meta.detail||it.meta.d))||'';const shn=it.sheet_name||(it.meta&&it.meta.sheet_name)||'';return '<div class="row"><div><b>'+esc(it.device_label||it.device_id||'دستگاه')+'</b> · '+esc(act)+'<small>'+esc(det||'—')+'</small><small>'+(shn?'📄 '+esc(shn)+' · ':'')+fdt(it.t||it.created_at||(it.meta&&it.meta.t))+'</small></div></div>'}).join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
+     +'<select id="lgA" style="'+fs+'"><option value="">همهٔ اقدام‌ها</option>'+Object.keys(ACT).map(k=>'<option value="'+k+'"'+(k===lgF.action?' selected':'')+'>'+esc(ACT[k])+'</option>').join('')+'</select>'
+     +(lgItems.length?lgItems.map(it=>'<div class="row"><div><b>'+esc(it.device_label||'دستگاه')+'</b> · '+esc(ACT[it.action]||it.action)+'<small>'+esc(it.detail||'')+'</small><small>'+(it.sheet_name?'📄 '+esc(it.sheet_name)+' · ':'')+fdt(it.t||it.created_at)+'</small></div></div>').join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است. (ثبت از همین حالا شروع شده؛ سوابق قبل از نصب موجود نیست.)</div>')
      +(lgMore?'<button id="lgM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')
      +'<button id="lgR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
     $p('#lgD').onchange=e=>{lgF.device=e.target.value;lgLoad(false)};
@@ -9002,7 +9015,7 @@ function openPanel(){
   const lgLoad=async(more)=>{
     const b=$p('#pLg');if(!b)return;
     try{
-      const ex={p_limit:100};
+      const ex={p_limit:40};
       if(lgF.device)ex.p_device=lgF.device;
       if(lgF.action)ex.p_action=lgF.action;
       if(more&&lgItems.length)ex.p_before=lgItems[lgItems.length-1].created_at;
@@ -9338,7 +9351,7 @@ async function logout(){
   try{HKA.log('logout','خروج از حساب',null);await window.hkLogFlush()}catch(e){}
   try{saveActive()}catch(e){}
   window.__hkFreeze=true; // پس از جابه‌جایی داده‌ها، رویدادهای پایان صفحه نباید دادهٔ این حساب را دوباره بنویسند
-  S=null;LS('sbs',null);LS('sosActive',null); window.__hkOwner=false;
+  S=null;LS('sbs',null);LS('sosActive',null);
   try{sessionStorage.removeItem('hkSw')}catch(e){}
   // داده‌های این حساب (سربرگ‌ها، پرونده‌ها، گفتگوها) کنار گذاشته می‌شود و فقط با ورود همین حساب برمی‌گردد
   if(window.__hkSwapTo&&window.__hkSwapTo('')){
@@ -9419,8 +9432,7 @@ window.splashGo = async (su) => {
   }catch(e){er.textContent=fe(e)}
 };
 
-window.splashGuest = () => { return;
-  /* ورود مهمان غیرفعال شد */
+window.splashGuest = () => {
   document.getElementById('splash').style.display='none';
   document.getElementById('app').style.display='block';
   document.body.classList.add('home-mode');
@@ -9432,7 +9444,7 @@ if(S) {
 })();
 
 document.getElementById('splashLogin').onclick = () => window.splashGo(false);
-
+document.getElementById('splashGuest').onclick = () => window.splashGuest();
 </script>
 
 <script>
@@ -13125,14 +13137,6 @@ const ping=()=>{clearTimeout(idle);idle=setTimeout(()=>{close();alert('پنل س
 function close(){const p=document.getElementById('hkOw');if(p)p.remove();clearTimeout(idle)}
 async function open(){
   if(document.getElementById('hkOw'))return;
-  // فقط سازنده — حتی اگر دکمه به هر دلیل دیده شد
-  if(!window.__hkOwner){
-    try{
-      const j=await R('hk2_is_owner');
-      window.__hkOwner=(j===true||j===1||j==='true'||!!(j&&(j.is_owner===true||j.ok===true)));
-    }catch(e){ window.__hkOwner=false; }
-  }
-  if(!window.__hkOwner){ alert('دسترسی پنل سازنده فقط برای حساب سازنده است.'); return; }
   const p=document.createElement('div');p.id='hkOw';
   p.innerHTML='<div class="w"><div class="hd"><h2>👑 پنل سازنده</h2><button id="cl" class="x">بستن</button></div><div class="tb"></div><div id="ms" class="m" style="min-height:20px"></div><div id="bd">…</div></div>';
   document.body.append(p);ping();p.addEventListener('click',ping);p.addEventListener('keydown',ping);
