@@ -9001,15 +9001,32 @@ function openPanel(){
   const lgLoad=async(more)=>{
     const b=$p('#pLg');if(!b)return;
     try{
-      const raw=await rpc('hk2_log_list',{p_limit:1000});
-      const rows=(Array.isArray(raw)?raw:[]).map(r=>{const x=r.item||{};return Object.assign({},x,{t:r.at||x.at,device_id:x.device_id||r.fp||'',device_label:x.device_label||r.username||'کاربر',username:r.username||'کاربر'});});
+      // گزارش مدیر از RPC قدیمیِ محافظت‌شده با کد مدیر خوانده می‌شود؛
+      // hk2_log_list مخصوص سازنده است و برای مدیر عادی خطای NOT_OWNER می‌دهد.
+      if(!window.hkLegacyAdmin) throw new Error('ADMIN_CODE_REQUIRED');
+      const j=await window.hkLegacyAdmin('hk_admin_activity',{p_limit:1000});
+      const src=Array.isArray(j.items)?j.items:[];
+      const rows=src.map(x=>({
+        username:x.username||x.user_name||x.account_name||'کاربر',
+        device_id:x.device_id||x.fp||'',
+        device_label:x.device_label||x.label||'دستگاه',
+        action:x.action||x.event||'activity',
+        detail:x.detail||x.description||'',
+        sheet_name:x.sheet_name||'',
+        t:x.t||x.created_at||x.at
+      }));
       const filtered=rows.filter(x=>(!lgF.device||x.device_id===lgF.device)&&(!lgF.action||x.action===lgF.action));
       lgDevs=[...new Map(rows.map(x=>[x.device_id,{device_id:x.device_id,label:(x.username&&x.username!=='کاربر'?x.username+' · ':'')+(x.device_label||'دستگاه')}])).values()];
-      lgItems=filtered.slice(0,300);lgMore=false;
+      lgItems=filtered.slice(0,300);lgMore=filtered.length>300;
       lgDraw();
     }catch(e){
       b.className='m';
-      b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'جدول یا تابع گزارش نسخهٔ سازنده روی سرور نصب نیست؛ hk2_log و توابع hk2_log_batch / hk2_log_list را بررسی کنید.':(ADM_ERR[e.code]||e.message||'خطا');
+      const code=(e&&e.code)||e.message||'';
+      if(/NOT_ADMIN|WRONG_ADMIN_CODE|ADMIN_CODE_LOCKED|ADMIN_NOT_CONFIGURED|ADMIN_CODE_REQUIRED/.test(code)){
+        b.innerHTML='برای مشاهدهٔ گزارش‌ها ابتدا کد مدیر را در بخش «مدیریت دستگاه‌ها» وارد کنید.';
+      }else{
+        b.textContent=/Could not find|404|PGRST/i.test(e.message||'')?'تابع گزارش قدیمی hk_admin_activity روی سرور نصب نیست.':(ADM_ERR[code]||e.message||'خطا');
+      }
     }
   };
   const load=async()=>{
