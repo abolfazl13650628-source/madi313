@@ -384,6 +384,25 @@ th{background:rgba(47,107,60,.1);font-weight:700}tr:nth-child(even) td{backgroun
 /* خط آبی پای کنده */
 .live-base{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:block!important}
 .live-base::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+/* خط تاج (حالت طول) در دوربین زنده */
+.live-top{position:absolute;left:0;right:0;height:52px;margin-top:-26px;pointer-events:auto!important;z-index:45!important;touch-action:none;cursor:ns-resize;display:none}
+.live-top::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#ff4d4d;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.live-lbl{display:none;position:absolute;right:10px;top:2px;padding:1px 9px;border-radius:999px;color:#fff;font:700 12px Vazirmatn,Tahoma,sans-serif;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#liveCam.hmode .live-lbl{display:block}
+#liveBaseLbl{background:#2196f3}#liveTopLbl{background:#ff4d4d}
+#liveCam.hmode #liveBaseAutoBtn{display:none!important}
+/* خطوط افقی قابل‌کشیدن روی عکس ثابت (حالت طول) */
+.h-line{position:absolute;left:0;right:0;height:48px;margin-top:-24px;z-index:9;touch-action:none;cursor:ns-resize;pointer-events:auto}
+.h-line::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:3px solid var(--hc,#ff4d4d);box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translateY(-50%);pointer-events:none}
+.h-line .h-lbl{position:absolute;right:6px;top:1px;background:var(--hc,#ff4d4d);color:#fff;font:700 11px Vazirmatn,Tahoma,sans-serif;padding:1px 8px;border-radius:999px;pointer-events:none}
+/* عکس دوم: بندانگشتی عکس دیگر زیر تصویر اصلی */
+#kindBadge{display:inline-block;margin:8px 0 0;padding:3px 12px;border-radius:999px;background:rgba(47,107,60,.12);color:var(--ac);font-weight:800;font-size:12px}
+#otherPhotoWrap{display:flex;align-items:center;gap:10px;margin-top:8px}
+#otherPhotoBtn{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 12px;border:2px solid var(--ac);border-radius:12px;background:var(--sf);color:var(--tx);cursor:pointer}
+#otherPhotoImg{width:58px;height:58px;object-fit:cover;border-radius:8px;display:block}
+#otherPhotoLbl{font-size:12px;font-weight:700;line-height:1.6;text-align:right}
+#kindPrompt .kindBtn{width:100%;padding:16px;font-size:16px;font-weight:800;margin-bottom:8px}
+
 /* همان استایل برای عکس ثابت */
 .base-line{position:absolute;left:0;right:0;height:48px;margin-top:-24px;pointer-events:auto;z-index:9;touch-action:none;cursor:ns-resize}
 .base-line::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:3px solid #2196f3;box-shadow:0 0 0 1px rgba(0,0,0,.45);transform:translateY(-50%);pointer-events:none}
@@ -1246,20 +1265,28 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
           <button type="button" id="cameraUnifiedCamera" style="padding:13px;font-weight:800">📷 دوربین</button>
           <button type="button" id="cameraUnifiedGallery" class="o" style="padding:13px;font-weight:800">🖼️ گالری</button>
         </div>
-        <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">ابتدا فاصله تا درخت را وارد کنید؛ سپس دوربین با خط زرد ۱٫۳۰ متر باز می‌شود. بعد از عکس، دو لبهٔ تنه را تنظیم کنید.</div>
+        <div class="m" id="cameraUnifiedHint" style="text-align:center;margin:-3px 0 10px">دوربین یا گالری را بزنید، «قطر» یا «طول» را انتخاب کنید و فاصله را وارد کنید.</div>
+<div id="kindPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
+    <h3 style="margin:0 0 12px;color:var(--ac);font-size:16px">چه چیزی اندازه‌گیری شود؟</h3>
+    <button type="button" id="kindPickDia" class="kindBtn">📏 قطر</button>
+    <button type="button" id="kindPickLen" class="kindBtn">📐 طول</button>
+    <button type="button" id="kindPickCancel" class="o" style="width:100%;padding:10px">انصراف</button>
+  </div>
+</div>
 <div id="distPrompt" class="hid" style="position:fixed;inset:0;z-index:3600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px">
   <div style="background:var(--sf);color:var(--tx);border-radius:16px;padding:18px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center">
-    <h3 style="margin:0 0 8px;color:var(--ac);font-size:16px">فاصله تا درخت</h3>
-    <p style="margin:0 0 12px;font-size:13px;line-height:1.9;color:var(--mu)">لطفاً فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.</p>
+    <h3 id="distPromptTitle" style="margin:0 0 8px;color:var(--ac);font-size:16px">فاصله تا درخت</h3>
+    <p id="distPromptText" style="margin:0 0 12px;font-size:13px;line-height:1.9;color:var(--mu)">لطفاً فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.</p>
     <input id="distPromptInput" type="text" inputmode="decimal" placeholder="مثلاً ۱٫۵" style="width:100%;min-height:48px;font-size:18px;font-weight:700;text-align:center;margin-bottom:12px">
     <div id="distPromptErr" style="color:#b3261e;font-size:12.5px;min-height:18px;margin-bottom:8px"></div>
-    <button type="button" id="distPromptOk" style="width:100%;padding:12px;font-weight:800;margin-bottom:8px">ادامه و باز کردن دوربین</button>
+    <button type="button" id="distPromptOk" style="width:100%;padding:12px;font-weight:800;margin-bottom:8px">تأیید</button>
     <button type="button" id="distPromptCancel" class="o" style="width:100%;padding:10px">انصراف</button>
   </div>
 </div>
 <div id="liveCam" aria-hidden="true">
   <div id="liveCamHead">
-    <b>📷 دوربین</b>
+    <b id="liveCamTitle">📷 دوربین</b>
     <button type="button" id="liveCamClose">بستن</button>
   </div>
   <div id="liveCamStage">
@@ -1270,7 +1297,9 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div class="dbh-guide" id="liveDbhGuide" style="top:50%">
         <button type="button" class="dbh-handle" id="liveCamShotHandle" aria-label="گرفتن عکس">📷</button>
       </div>
+      <div class="live-top" id="liveTopGuide" style="top:15%"><span class="live-lbl" id="liveTopLbl">تاج</span></div>
       <div class="live-base" id="liveBaseGuide" style="top:88%">
+        <span class="live-lbl" id="liveBaseLbl">پای کنده</span>
         <button type="button" class="live-base-btn" id="liveBaseAutoBtn">تنظیم خودکار ۱٫۳</button>
       </div>
     </div>
@@ -1318,16 +1347,17 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
         <input id="D1" type="text" inputmode="decimal" value="" placeholder="مثلاً ۱٫۵">
         <div class="m" style="margin-top:4px;line-height:1.7">فاصله را با دقت وارد کنید؛ محاسبهٔ قطر به این عدد وابسته است.</div>
       </div>
-      <label class="m" style="margin-top:10px">هدف اندازه‌گیری</label>
-      <div class="seg">
+      <label class="m" style="margin-top:10px;display:none">هدف اندازه‌گیری</label>
+      <div class="seg" style="display:none">
         <button id="s1" class="on" type="button">قطر درخت</button>
         <button id="s2" type="button">ارتفاع درخت</button>
       </div>
-      <div class="m" style="text-align:center;margin-top:8px">ابتدا فاصله را وارد کنید، سپس از دکمهٔ دوربین بالا عکس بگیرید.</div>
-      <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
+            <input type="file" id="fi" accept="image/*" capture="environment" class="hid"><input type="file" id="fiGallery" accept="image/*" class="hid">
       <p id="gd1" class="m"></p>
       <div id="photoArea" class="hid">
+        <div id="kindBadge" class="hid"></div>
         <div id="pw"><img id="im" alt=""><div id="ov"></div></div>
+        <div id="otherPhotoWrap" class="hid"><button type="button" id="otherPhotoBtn"><img id="otherPhotoImg" alt=""><span id="otherPhotoLbl"></span></button></div>
         <div id="chips" class="hid"></div>
         <div id="rd" class="big" style="margin-top:8px"></div>
         <div class="m" id="st"></div>
@@ -5361,6 +5391,24 @@ const MARK_HINT={tL:'لبه چپ تنه را تنظیم کنید',tR:'لبه ر�
 const MARK_COL={tL:'#ffd400',tR:'#ffd400',top:'#ff4d4d',base:'#3ddc84'};
 let stp=1,act=null,MK={1:{},2:{}},IMG={1:null,2:null},NEW=false;
 let edgesUnlocked=false;
+let DIST={1:0,2:0},SAVED_EU=false; /* فاصلهٔ جداگانه برای عکس قطر (۱) و طول (۲) */
+function kindName(n){return n===1?'قطر':'طول'}
+function syncKindUI(){
+  const other=stp===1?2:1;
+  const w=document.getElementById('otherPhotoWrap'),i=document.getElementById('otherPhotoImg'),l=document.getElementById('otherPhotoLbl'),b=document.getElementById('kindBadge');
+  if(b){ b.textContent=stp===1?'📏 عکس قطر':'📐 عکس طول'; b.classList.toggle('hid',!IMG[stp]); }
+  if(w){
+    if(IMG[other]&&IMG[stp]){ w.classList.remove('hid'); if(i)i.src=IMG[other]; if(l)l.textContent='عکس '+kindName(other)+'\nلمس برای تعویض'; if(l)l.style.whiteSpace='pre-line'; }
+    else w.classList.add('hid');
+  }
+}
+function switchKind(n){
+  if(stp===1) SAVED_EU=edgesUnlocked;
+  stp=n;
+  edgesUnlocked=(n===1)?SAVED_EU:true;
+  setStep(n);
+}
+document.addEventListener('click',e=>{ if(e.target&&e.target.closest&&e.target.closest('#otherPhotoBtn')){ e.preventDefault(); switchKind(stp===1?2:1); } });
 
 function getDef(){
   if(stp===1)return[['tL','لبه چپ تنه','v'],['tR','لبه راست تنه','v']];
@@ -5395,6 +5443,7 @@ function setStep(n){
   if(dl) dl.textContent=n===1?'فاصله دوربین تا تنه (متر)':'فاصله دوربین تا پای درخت (متر)';
   const DEFS=getDef();
   act=(stp!==1 || edgesUnlocked) ? (DEFS.find(x=>MK[stp][x[0]]==null)?.[0]||null) : null;
+  if(DIST[n]>0){ const d1=$('#D1'); if(d1) d1.value=String(DIST[n]).replace('.','٫'); }
   const u=IMG[n];
   const pw=$('#pw');
   if(u){pw.classList.remove('hid');$('#photoArea').classList.remove('hid');if($('#im').getAttribute('src')!==u)$('#im').src=u;}
@@ -5402,6 +5451,7 @@ function setStep(n){
   const ec=$('#edgeConfirm');
   if(ec){ ec.classList.toggle('hid', !(u && stp===1 && !edgesUnlocked)); }
   chips();render();compute();updateGuide();
+  try{syncKindUI()}catch(e){}
 }
 $('#s1').onclick=()=>{if(stp!==1){stp=1;MK={1:{},2:{}};edgesUnlocked=false;setStep(1)}};
 $('#s2').onclick=()=>{if(stp!==2){stp=2;MK={1:{},2:{}};edgesUnlocked=true;setStep(2)}};
@@ -5530,6 +5580,7 @@ function render(){
     })(b);
     o.append(b);
   }
+  if(stp===2){ renderHeightLines(o,m); return; }
   if(stp===1 && !edgesUnlocked) return;
   getDef().forEach(([k,t,ty])=>{
     if(m[k]==null)return;
@@ -5554,6 +5605,53 @@ function render(){
       o.append(e);
     }
   });
+}
+/* حالت طول: فقط دو خط افقی قابل‌کشیدن — تاج و پای کنده */
+function renderHeightLines(o,m){
+  if(!IMG[2]) return;
+  if(m.top==null) m.top=0.15;
+  if(m.base==null) m.base=0.88;
+  [['top','تاج','#ff4d4d'],['base','پای کنده','#2196f3']].forEach(([k,t,col])=>{
+    const e=document.createElement('div');
+    e.className='h-line'; e.dataset.key=k;
+    e.style.top=(m[k]*100)+'%';
+    e.style.setProperty('--hc',col);
+    e.innerHTML='<span class="h-lbl">'+t+'</span>';
+    o.append(e);
+    bindHLineDrag(e,k,o);
+  });
+}
+function bindHLineDrag(el,key,container){
+  if(!el||el._hBound) return; el._hBound=true;
+  let dragging=false;
+  const setY=function(clientY){
+    const r=container.getBoundingClientRect();
+    let y=(clientY-r.top)/Math.max(1,r.height);
+    y=Math.max(0.01,Math.min(0.99,y));
+    const m=MK[2];
+    if(key==='top'){ if(m.base!=null) y=Math.min(y,m.base-0.03); }
+    else { if(m.top!=null) y=Math.max(y,m.top+0.03); }
+    m[key]=y; el.style.top=(y*100)+'%';
+    compute();
+  };
+  el.addEventListener('pointerdown',function(e){
+    dragging=true; act=key;
+    try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    setY(e.clientY); showMag(e.clientX,e.clientY);
+    e.preventDefault(); e.stopPropagation();
+  });
+  el.addEventListener('pointermove',function(e){
+    if(!dragging) return;
+    setY(e.clientY); showMag(e.clientX,e.clientY);
+    e.preventDefault(); e.stopPropagation();
+  });
+  el.addEventListener('pointerup',function(e){
+    if(!dragging) return;
+    dragging=false; hideMag();
+    try{ el.releasePointerCapture(e.pointerId); }catch(x){}
+    compute(); e.preventDefault(); e.stopPropagation();
+  });
+  el.addEventListener('pointercancel',function(){ dragging=false; hideMag(); });
 }
 function bindEdgeLineDrag(el, key, container){
   if(!el||el._edgeBound) return; el._edgeBound=true;
@@ -5664,8 +5762,8 @@ $('#ov').addEventListener('pointerdown',e=>{
   if(stp===1 && !edgesUnlocked) return;
   // خط لبه و خط افقی و خط آبی: هندلر اختصاصی خودشان
   if(e.target && e.target.closest && (e.target.closest('.edge-line') || e.target.closest('.dbh-guide') || e.target.closest('.base-line'))) return;
-  // در حالت قطر: لمس جای خالی صفحه خطوط عمودی را جابه‌جا نکند
-  if(stp===1) return;
+  // در حالت قطر و طول: فقط خود خطوط کشیده می‌شوند
+  if(stp===1||stp===2) return;
   const ov=$('#ov'); const r=ov.getBoundingClientRect();
   const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
   const y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
@@ -5713,14 +5811,14 @@ function compute(){
   if(!DEFS.every(x=>m[x[0]]!=null))return;
   const f=26*Math.hypot(W,H)/43.267;
   if(stp===1){
-    const D=N('#D1')*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
+    const D=(DIST[stp]>0?DIST[stp]:N('#D1'))*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
     const sn=Math.sin(Math.abs(Math.atan((m.tR-.5)*W/f)-Math.atan((m.tL-.5)*W/f))/2);
     const dia=2*D*sn/(1-sn);
     if(!(dia>0&&isFinite(dia))){if(S)S.textContent='نشانگرها نامعتبرند.';return}
     if(R)R.textContent='قطر: '+fa(dia,1)+' سانتی‌متر (ثبت: '+toFa(snapD(dia))+')';
     $('#d').value=toFa(snapD(dia));calc();
   }else{
-    const D=N('#D1')*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
+    const D=(DIST[stp]>0?DIST[stp]:N('#D1'))*100;if(!(D>0)){if(S)S.textContent='فاصله را وارد کنید.';return}
     const r=Math.max(0,N('#d')/2),th=y=>Math.atan((.5-y)*H/f);
     const hM=((D+r)*Math.tan(th(m.top))-D*Math.tan(th(m.base)))/100;
     if(!(hM>0&&isFinite(hM))){if(S)S.textContent='نشانگرها نامعتبرند.';return}
@@ -5746,7 +5844,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  const reviewPreview=$('#cameraAiGalleryPreview');if(reviewPreview)reviewPreview.style.display='none';
  const acceptUnifiedPhoto=(f)=>{
    if(!f)return;
-   const hadLiveEdges = !!(MK[1] && MK[1].tL!=null && MK[1].tR!=null);
+   const hadLiveEdges = (stp===1) && !!(MK[1] && MK[1].tL!=null && MK[1].tR!=null);
    try{ if(typeof stp!=='undefined' && stp===1 && !hadLiveEdges) edgesUnlocked=false; }catch(e){}
    loadMeasurePhoto(f,false);
    // loadMeasurePhoto clears MK - restore live edges
@@ -5759,7 +5857,12 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
        act=null;
      }catch(e){}
    }
-   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(f);
+   if(stp===2){
+     const sn=window.__liveHSnap; window.__liveHSnap=null;
+     MK[2]={top:sn?sn.top:0.15, base:sn?sn.base:0.88};
+     edgesUnlocked=true; act=null;
+   }
+   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(f,stp);
    if(preview){preview.classList.remove('hid');}
    try{
      const cd=document.getElementById('cameraDetails'); if(cd && !cd.open) cd.open=true;
@@ -5773,11 +5876,13 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    }
    try{ render(); compute(); }catch(e){}
    if(typeof window.__cameraReviewAccept==='function')window.__cameraReviewAccept(f);
-   if(hint)hint.textContent='عکس ثبت شد. دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر با دکمهٔ تأیید مشخص کنید.';
+   if(hint)hint.textContent=(stp===2)?'عکس طول ثبت شد. دو خط تاج و پای کنده را روی جای درست بکشید.':'عکس قطر ثبت شد. دو لبهٔ درخت را در ارتفاع ۱٫۳۰ متر با دکمهٔ تأیید مشخص کنید.';
    try{ updateGuide(); }catch(e){}
+   try{ syncKindUI(); }catch(e){}
  };
  // بعد از ثبت موفق هر درخت، عکس انتخاب‌شده مصرف می‌شود تا برای ثبت درخت بعدی دوباره استفاده نشود.
  document.addEventListener('tree-photo-saved',()=>{
+   try{ [1,2].forEach(k=>{ try{if(IMG[k])URL.revokeObjectURL(IMG[k]);}catch(e){} IMG[k]=null; MK[k]={}; DIST[k]=0; }); edgesUnlocked=false; SAVED_EU=false; stp=1; syncKindUI(); }catch(e){}
    if(preview)preview.classList.add('hid');
    if(previewImg)previewImg.removeAttribute('src');
    if(photoArea){photoArea.classList.add('hid');const mainImg=$('#im');if(mainImg)mainImg.removeAttribute('src');}
@@ -5795,7 +5900,8 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    if(preview)preview.classList.add('hid');
    if(previewImg)previewImg.removeAttribute('src');
    const fi=$('#fi'),fg=$('#fiGallery');if(fi)fi.value='';if(fg)fg.value='';
-   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(null);
+   if(typeof window.setPendingTreePhoto==='function')window.setPendingTreePhoto(null,stp);
+   try{ const other=stp===1?2:1; if(IMG[other]){ switchKind(other); if(preview)preview.classList.remove('hid'); } else { syncKindUI(); } }catch(e){}
    document.dispatchEvent(new Event('tree-photo-cleared'));
    if(hint)hint.textContent='عکس حذف شد؛ برای انتخاب عکس تازه دوربین یا گالری را بزنید.';
  };
@@ -5816,6 +5922,9 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  window.liveBaseY = (typeof window.liveBaseY==='number') ? window.liveBaseY : 0.88;
  let liveBaseY = window.liveBaseY;
  let liveDrag = null;
+ let liveH = {top:0.15, base:0.88}; /* خطوط حالت طول: تاج و پای کنده */
+ function liveIsH(){ return (typeof stp!=='undefined' && stp===2); }
+ function liveShow(el,on){ if(el) el.style.setProperty('display', on?'block':'none','important'); }
  function syncLiveEdgeHits(){}
  function getLiveDistanceM(){
    try{
@@ -5844,10 +5953,15 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const r=document.getElementById('liveEdgeR');
    const g=document.getElementById('liveDbhGuide');
    const b=document.getElementById('liveBaseGuide');
-   if(l){ l.style.left=(liveEdgeX.L*100)+'%'; l.style.display='block'; }
-   if(r){ r.style.left=(liveEdgeX.R*100)+'%'; r.style.display='block'; }
-   if(g){ g.style.top=(dbhY*100)+'%'; g.style.display='block'; }
-   if(b){ b.style.top=(liveBaseY*100)+'%'; b.style.display='block'; window.liveBaseY=liveBaseY; }
+   const t=document.getElementById('liveTopGuide');
+   const h=liveIsH();
+   try{ if(liveCam) liveCam.classList.toggle('hmode',h); }catch(e){}
+   try{ const ttl=document.getElementById('liveCamTitle'); if(ttl) ttl.textContent=h?'📐 عکس طول — خط تاج و پای کنده':'📏 عکس قطر'; }catch(e){}
+   if(l){ l.style.left=(liveEdgeX.L*100)+'%'; liveShow(l,!h); }
+   if(r){ r.style.left=(liveEdgeX.R*100)+'%'; liveShow(r,!h); }
+   if(g){ g.style.top=(dbhY*100)+'%'; liveShow(g,!h); }
+   if(b){ b.style.top=((h?liveH.base:liveBaseY)*100)+'%'; liveShow(b,true); if(!h) window.liveBaseY=liveBaseY; }
+   if(t){ t.style.top=(liveH.top*100)+'%'; liveShow(t,h); }
  }
  function liveClientXY(e){
    if(e.touches && e.touches[0]) return {x:e.touches[0].clientX, y:e.touches[0].clientY};
@@ -5869,13 +5983,13 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
  function livePick(cx, cy){
    // دکمه عکس؟
    const shot=document.getElementById('liveCamShotHandle');
-   if(shot){
+   if(shot && !liveIsH()){
      const s=shot.getBoundingClientRect();
      if(cx>=s.left&&cx<=s.right&&cy>=s.top&&cy<=s.bottom) return 'shot';
    }
    // دکمه تنظیم خودکار؟
    const btn=document.getElementById('liveBaseAutoBtn');
-   if(btn){
+   if(btn && !liveIsH()){
      const s=btn.getBoundingClientRect();
      if(cx>=s.left&&cx<=s.right&&cy>=s.top&&cy<=s.bottom) return 'auto';
    }
@@ -5884,10 +5998,15 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    // خطوط عمودی: حدود ±3.5٪ عرض (تقریباً روی همان خط)
    // خط زرد/آبی افقی: حدود ±4٪ ارتفاع
    const candidates=[];
-   candidates.push({k:'L', d:Math.abs(p.x-liveEdgeX.L), ok:Math.abs(p.x-liveEdgeX.L)<0.035});
-   candidates.push({k:'R', d:Math.abs(p.x-liveEdgeX.R), ok:Math.abs(p.x-liveEdgeX.R)<0.035});
-   candidates.push({k:'Y', d:Math.abs(p.y-dbhY), ok:Math.abs(p.y-dbhY)<0.04});
-   candidates.push({k:'B', d:Math.abs(p.y-liveBaseY), ok:Math.abs(p.y-liveBaseY)<0.045});
+   if(liveIsH()){
+     candidates.push({k:'T', d:Math.abs(p.y-liveH.top), ok:Math.abs(p.y-liveH.top)<0.05});
+     candidates.push({k:'B', d:Math.abs(p.y-liveH.base), ok:Math.abs(p.y-liveH.base)<0.05});
+   } else {
+     candidates.push({k:'L', d:Math.abs(p.x-liveEdgeX.L), ok:Math.abs(p.x-liveEdgeX.L)<0.035});
+     candidates.push({k:'R', d:Math.abs(p.x-liveEdgeX.R), ok:Math.abs(p.x-liveEdgeX.R)<0.035});
+     candidates.push({k:'Y', d:Math.abs(p.y-dbhY), ok:Math.abs(p.y-dbhY)<0.04});
+     candidates.push({k:'B', d:Math.abs(p.y-liveBaseY), ok:Math.abs(p.y-liveBaseY)<0.045});
+   }
    let best=null;
    candidates.forEach(function(c){ if(c.ok && (!best||c.d<best.d)) best=c; });
    return best?best.k:null;
@@ -5932,6 +6051,10 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      // جابه‌جایی دستی خط زرد (قفل آبی را باز می‌کند تا کاربر آزاد باشد)
      dbhY=Math.max(0.08, Math.min(0.92, p.y));
      saveDbhY();
+   } else if(liveDrag==='T'){
+     liveH.top=Math.max(0.03, Math.min(liveH.base-0.06, p.y));
+   } else if(liveDrag==='B' && liveIsH()){
+     liveH.base=Math.max(liveH.top+0.06, Math.min(0.97, p.y));
    } else if(liveDrag==='B'){
      liveBaseY=Math.max(0.50, Math.min(0.96, p.y));
      window.liveBaseY=liveBaseY;
@@ -5999,7 +6122,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    }
    [l,r].forEach(function(el){
      if(!el) return;
-     el.style.display='block';
+     liveShow(el,!liveIsH());
      el.style.pointerEvents='auto';
      el.style.background='transparent';
      el.style.boxShadow='none';
@@ -6013,7 +6136,6 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      b.style.marginTop='-26px';
      b.style.zIndex='45';
      b.style.pointerEvents='auto';
-     b.style.display='block';
    }
    applyLivePositions();
    bindLiveStageDrag();
@@ -6099,17 +6221,15 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      c.width=w; c.height=hh;
      c.getContext('2d').drawImage(liveVideo,0,0,w,hh);
      const blob=await new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('blob')); },'image/jpeg',0.92); });
-     const file=new File([blob],'tree-live-'+Date.now()+'.jpg',{type:'image/jpeg'});
+     const file=new File([blob],'tree-'+(liveIsH()?'length':'diameter')+'-'+Date.now()+'.jpg',{type:'image/jpeg'});
      saveDbhY();
      // انتقال موقعیت لبه‌های تنظیم‌شده در دوربین زنده
      try{
-       MK[1]=MK[1]||{};
-       MK[1].tL=liveEdgeX.L;
-       MK[1].tR=liveEdgeX.R;
+       if(liveIsH()){ window.__liveHSnap={top:liveH.top, base:liveH.base}; }
+       else { MK[1]=MK[1]||{}; MK[1].tL=liveEdgeX.L; MK[1].tR=liveEdgeX.R; }
      }catch(e){}
      stopLiveCam();
      acceptUnifiedPhoto(file);
-     if(hint)hint.textContent='عکس ثبت شد. دو لبه را در ارتفاع ۱٫۳۰ متر تأیید و تنظیم کنید.';
    }catch(e){
      liveBusy=false;
      if(liveShot) liveShot.disabled=false;
@@ -6146,16 +6266,21 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    const box=document.getElementById('distPrompt');
    if(box){ box.classList.add('hid'); box.style.display='none'; }
  }
- function showDistPrompt(onOk){
+ function showDistPrompt(onOk,kind){
    const box=document.getElementById('distPrompt');
    const inp=document.getElementById('distPromptInput');
    const err=document.getElementById('distPromptErr');
    const ok=document.getElementById('distPromptOk');
    const cancel=document.getElementById('distPromptCancel');
    if(!box){ if(onOk) onOk(); return; }
+   const tt=document.getElementById('distPromptTitle'), tx=document.getElementById('distPromptText');
+   if(tt) tt.textContent = kind===2 ? 'فاصله تا پای درخت' : 'فاصله تا تنهٔ درخت';
+   if(tx) tx.textContent = kind===2
+     ? 'فاصلهٔ خود تا پای درخت را با دقت (به متر) وارد کنید. محاسبهٔ طول به این عدد وابسته است.'
+     : 'فاصلهٔ خود تا تنهٔ درخت را با دقت (به متر) وارد کنید. محاسبهٔ قطر به این عدد وابسته است.';
    if(inp){
-     const cur=readDistanceMeters();
-     inp.value = cur ? String(cur) : (($('#D1')&&$('#D1').value)||'');
+     const cur = (DIST[kind]>0) ? DIST[kind] : readDistanceMeters();
+     inp.value = cur ? String(cur).replace('.','٫') : '';
    }
    if(err) err.textContent='';
    box.classList.remove('hid');
@@ -6166,7 +6291,7 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
      if(!(v>0 && isFinite(v))){ if(err) err.textContent='یک عدد معتبر به متر وارد کنید (مثلاً ۱٫۵)'; return; }
      if($('#D1')) $('#D1').value=String(v).replace('.','٫');
      hideDistPrompt();
-     if(onOk) onOk();
+     if(onOk) onOk(v);
    };
    if(cancel) cancel.onclick=function(){ hideDistPrompt(); };
  }
@@ -6224,17 +6349,32 @@ const loadMeasurePhoto=(f,saveToDevice=false)=>{if(!f)return;try{const th=docume
    }
  };
 
- camera.onclick=function(){ showDistPrompt(function(){ openLiveCam(); }); };
- gallery.onclick=function(){
-   showDistPrompt(function(){ $('#fiGallery').click(); });
- };
+ function showKindPrompt(onPick){
+   const box=document.getElementById('kindPrompt');
+   if(!box){ onPick(1); return; }
+   try{ if(box.parentElement!==document.body) document.body.appendChild(box); }catch(e){}
+   const close=function(){ box.classList.add('hid'); box.style.display='none'; };
+   box.classList.remove('hid'); box.style.display='flex';
+   document.getElementById('kindPickDia').onclick=function(){ close(); onPick(1); };
+   document.getElementById('kindPickLen').onclick=function(){ close(); onPick(2); };
+   document.getElementById('kindPickCancel').onclick=close;
+ }
+ function startKind(k,afterOk){
+   showDistPrompt(function(v){
+     DIST[k]=v;
+     switchKind(k);
+     afterOk();
+   },k);
+ }
+ camera.onclick=function(){ showKindPrompt(function(k){ startKind(k,function(){ openLiveCam(); }); }); };
+ gallery.onclick=function(){ showKindPrompt(function(k){ startKind(k,function(){ $('#fiGallery').click(); }); }); };
  $('#fi').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
  $('#fiGallery').onchange=e=>{acceptUnifiedPhoto(e.target.files&&e.target.files[0]);e.target.value='';};
 })();
 $('#im').onload=()=>{render();compute();updateGuide()};
 
 $('#clrMarkers').onclick=()=>{MK[stp]={};edgesUnlocked=false;act=null;const ec=$('#edgeConfirm');if(ec&&IMG[stp]&&stp===1)ec.classList.remove('hid');chips();render();updateGuide();compute()};
-$('#D1').addEventListener('input',()=>{compute()});
+$('#D1').addEventListener('input',()=>{const v=N('#D1');DIST[stp]=(v>0&&isFinite(v))?v:0;compute()});
 function unlockEdges(){
   edgesUnlocked=true;
   if(MK[stp].tL==null) MK[stp].tL=0.35;
@@ -12507,9 +12647,34 @@ renderModeBar();render();fit();grow();
  function onEditPick(f){if(window._photoTreeId&&f)addPhoto(window._photoTreeId,f)}cameraInput.onchange=()=>{onEditPick(cameraInput.files&&cameraInput.files[0]);cameraInput.value=''};galleryInput.onchange=()=>{onEditPick(galleryInput.files&&galleryInput.files[0]);galleryInput.value=''};document.getElementById('editTreePhotoCamera')?.addEventListener('click',()=>{if(window._photoTreeId)cameraInput.click()});document.getElementById('editTreePhotoGalleryPick')?.addEventListener('click',()=>{if(window._photoTreeId)galleryInput.click()});
  const oldEd=window.ed;window.ed=function(id){window._photoTreeId=id;if(typeof oldEd==='function')oldEd(id);renderEditPhotos(id)};document.getElementById('treePhotoGalleryOpen')?.addEventListener('click',openGallery);document.getElementById('treePhotoGalleryBack')?.addEventListener('click',closeGallery);search?.addEventListener('input',renderGallery);speciesFilter?.addEventListener('change',renderGallery);sort?.addEventListener('change',renderGallery);document.getElementById('treePhotoViewerBack')?.addEventListener('click',()=>document.getElementById('treePhotoViewer').classList.add('hid'));document.getElementById('treePhotoViewerShare')?.addEventListener('click',async()=>{if(!viewerPhoto)return;try{const blob=await resolveBlob(viewerPhoto);const file=new File([blob],'tree-'+viewerPhoto.treeNo+'.jpg',{type:blob.type||'image/jpeg'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'عکس درخت '+viewerPhoto.treeNo});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tree-'+viewerPhoto.treeNo+'.jpg';a.click()}}catch(e){toast('اشتراک‌گذاری عکس ناموفق: '+e.message,false)}});
  document.addEventListener('change',e=>{if((e.target&&(e.target.id==='fi'||e.target.id==='fiGallery'))&&e.target.files&&e.target.files[0])pendingFile=e.target.files[0]},true);
- window.setPendingTreePhoto=f=>{pendingFile=f||null;};
- document.addEventListener('tree-photo-saved',()=>{pendingFile=null;});
- window.treePhotoSavePendingForTree=treeId=>{if(!pendingFile)return null;const f=pendingFile;pendingFile=null;return addPhoto(treeId,f);};
+ /* دو عکس (قطر و طول) → یک فایل: عکس‌ها کنار هم در یک تصویر ادغام و با برچسب ذخیره می‌شوند */
+ let pendingSlots={1:null,2:null};
+ window.setPendingTreePhoto=(f,slot)=>{
+  if(slot===1||slot===2){pendingSlots[slot]=f||null;pendingFile=null;}
+  else{pendingSlots={1:null,2:null};pendingFile=f||null;}
+ };
+ document.addEventListener('tree-photo-saved',()=>{pendingFile=null;pendingSlots={1:null,2:null};});
+ async function composeTwo(fDia,fLen){
+  const [a,b]=await Promise.all([createImageBitmap(fDia),createImageBitmap(fLen)]);
+  const H=Math.min(1400,Math.max(a.height,b.height));
+  const wa=Math.round(a.width*H/a.height),wb=Math.round(b.width*H/b.height),gap=12;
+  const c=document.createElement('canvas');c.width=wa+wb+gap;c.height=H;
+  const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);
+  /* راست‌به‌چپ: قطر سمت راست، طول سمت چپ */
+  x.drawImage(b,0,0,wb,H);x.drawImage(a,wb+gap,0,wa,H);
+  const fs=Math.max(22,Math.round(H*.03));x.font='bold '+fs+'px sans-serif';x.textBaseline='middle';x.textAlign='center';
+  [['عکس طول',wb/2],['عکس قطر',wb+gap+wa/2]].forEach(([t,cx])=>{const w=x.measureText(t).width+34,h=fs*1.9;x.fillStyle='rgba(0,0,0,.65)';x.beginPath();x.roundRect?x.roundRect(cx-w/2,14,w,h,h/2):x.rect(cx-w/2,14,w,h);x.fill();x.fillStyle='#fff';x.fillText(t,cx,14+h/2)});
+  const blob=await new Promise((r,j)=>c.toBlob(v=>v?r(v):j(new Error('ادغام عکس‌ها ناموفق بود')),'image/jpeg',.9));
+  return new File([blob],'tree-both-'+Date.now()+'.jpg',{type:'image/jpeg'});
+ }
+ window.treePhotoSavePendingForTree=treeId=>{
+  const a=pendingSlots[1],b=pendingSlots[2];
+  if(a||b){
+   pendingSlots={1:null,2:null};pendingFile=null;
+   return (async()=>{let f=a||b;if(a&&b){try{f=await composeTwo(a,b)}catch(e){f=a;toast('ادغام دو عکس ممکن نشد؛ فقط عکس قطر ذخیره شد',false)}}return addPhoto(treeId,f)})();
+  }
+  if(!pendingFile)return null;const f=pendingFile;pendingFile=null;return addPhoto(treeId,f);
+ };
  window.treePhotoGalleryRefresh=renderGallery;window.treePhotoAddManual=addPhoto;window.addEventListener('online',syncPending);window.treePhotoSyncPending=syncPending;
 })();
 </script>
