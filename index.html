@@ -8757,6 +8757,7 @@ function dgMsg(ok, err){
 }
 function unlockAppAfterAuth(){
   try{ rpc('hk2_is_owner').then(v=>{ window.__hkOwner=(v===true); try{ui()}catch(e){} }).catch(()=>{}); }catch(e){}
+  try{ hkMyWatch(); }catch(e){}
   showDeviceGate(false);
   const splash=document.getElementById('splash');
   const app=document.getElementById('app');
@@ -9016,6 +9017,7 @@ function hkMyPanel($p){
   const ad=$p('#pAd'),lg=$p('#pLg'); if(!ad||!lg) return;
   ad.className='';lg.className='';
   const me=hkFP();
+  const uaS=u=>{u=u||'';const os=/android/i.test(u)?'اندروید':/iphone|ipad/i.test(u)?'iOS':/windows/i.test(u)?'ویندوز':/mac/i.test(u)?'مک':/linux/i.test(u)?'لینوکس':'';const br=/firefox/i.test(u)?'Firefox':/edg/i.test(u)?'Edge':/chrome|crios/i.test(u)?'Chrome':/safari/i.test(u)?'Safari':'';return [os,br].filter(Boolean).join(' · ')||'دستگاه نامشخص'};
   const ER={DEVICE_LIMIT:'به سقف تعداد دستگاه رسیده‌اید؛ از سازنده بخواهید سقف را افزایش دهد.',CANNOT_TARGET_SELF:'روی همین دستگاه ممکن نیست.',WRONG_PASSWORD:'رمز فعلی اشتباه است.',PASSWORD_SHORT:'رمز جدید حداقل ۶ نویسه باشد.',NAME_REQUIRED:'نام حداقل ۲ حرف باشد.'};
   const em=e=>{const m=(e&&e.message)||'';for(const k in ER)if(m.includes(k))return ER[k];return /Could not find|404|PGRST/i.test(m)?'فایل hk_security_v2.sql روی سرور اجرا نشده است.':(m||'خطا')};
   const sm=(t,e)=>{const x=ad.querySelector('#mMs');if(x){x.textContent=t;x.className='pm'+(e?' er':'')}};
@@ -9026,7 +9028,7 @@ function hkMyPanel($p){
     try{
       const j=await rpc('hk2_my_devices'),ds=(j&&j.list)||[],mx=(j&&j.max)||5;devs=ds;
       const pend=ds.filter(d=>d.status==='pending'),ok=ds.filter(d=>d.status!=='pending');
-      const rowP=d=>'<div class="row"><div>'+esc(d.label||'دستگاه')+'<small>درخواست: '+fdt(d.last_seen)+'</small></div><div class="bt"><button data-a="ok" data-d="'+esc(d.fp)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(d.fp)+'">رد</button></div></div>';
+      const rowP=d=>'<div class="row"><div>'+esc(d.label||'دستگاه')+'<small>'+esc(uaS(d.ua))+' · درخواست: '+fdt(d.last_seen)+'</small></div><div class="bt"><button data-a="ok" data-d="'+esc(d.fp)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(d.fp)+'">رد</button></div></div>';
       const rowO=d=>{const cur=d.fp===me;return '<div class="row"><div>'+esc(d.label||'دستگاه')+(cur?' (این دستگاه)':'')+(d.blocked?' · مسدود':'')+'<small>آخرین فعالیت: '+fdt(d.last_seen)+'</small></div><div class="bt"><button class="o" data-a="rn" data-d="'+esc(d.fp)+'" data-l="'+esc(d.label||'')+'">تغییر نام</button>'+(cur?'':'<button class="x" data-a="bk" data-b="'+(d.blocked?0:1)+'" data-d="'+esc(d.fp)+'">'+(d.blocked?'رفع مسدودی':'قطع دسترسی')+'</button><button class="x" data-a="rm" data-d="'+esc(d.fp)+'">حذف از لیست</button>')+'</div></div>'};
       ad.innerHTML='<b>درخواست‌های در انتظار ('+fa(pend.length)+')</b>'+(pend.map(rowP).join('')||'<div class="m">درخواستی نیست.</div>')
         +'<b style="display:block;margin-top:12px">دستگاه‌های من ('+fa(ok.length)+' از '+fa(mx)+' مجاز)</b>'+ok.map(rowO).join('')
@@ -9063,6 +9065,24 @@ function hkMyPanel($p){
     }catch(e){lg.className='m';lg.textContent=em(e)}
   }
   loadDev().then(()=>loadLog(false));
+}
+let __wT=null;
+function hkMyWatch(){
+  clearInterval(__wT);
+  if(window.__hkMode!=='hk2') return;
+  const tick=async()=>{
+    let b=document.getElementById('hkPendBar');
+    try{
+      if(!S||!S.uid){ if(b)b.remove(); return; }
+      if(window.__hkGateOn) return;
+      const j=await rpc('hk2_my_devices'); const n=((j&&j.list)||[]).filter(d=>d.status==='pending').length;
+      if(!n){ if(b)b.remove(); return; }
+      if(!b){ b=document.createElement('div'); b.id='hkPendBar'; b.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9998;background:#7a3b00;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3)'; document.body.append(b); }
+      b.innerHTML='<span>🔔 '+fa(n)+' درخواست تأیید دستگاه برای حساب شما</span><button style="background:#fff;color:#7a3b00;border:0;border-radius:8px;padding:6px 12px;font-weight:700">بررسی</button>';
+      b.querySelector('button').onclick=()=>{ try{openPanel()}catch(e){} };
+    }catch(e){}
+  };
+  tick(); __wT=setInterval(tick,30000);
 }
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
@@ -13289,7 +13309,7 @@ async function vu(bd){
 }
 async function vd(bd){
   const ds=await R('hk2_devices_list')||[];
-  const card=d=>'<div class="cd"><b>'+E(d.username)+'</b> — '+E(d.label||'دستگاه')+(d.status==='pending'?' <span class="bd r">در انتظار تأیید</span>':'')+(d.blocked?' <span class="bd r">مسدود</span>':'')+'<small>شناسه: '+E(String(d.fp).slice(0,14))+'… · آخرین فعالیت: '+D(d.last_seen)+' · اولین ثبت: '+D(d.first_seen)+'</small><small style="direction:ltr;text-align:left">'+E((d.ua||'').slice(0,90))+'</small><div class="ac">'
+  const card=d=>'<div class="cd"><b>'+E(d.username)+'</b> — '+E(d.label||'دستگاه')+(d.status==='pending'?' <span class="bd r">درخواست ورود به حساب «'+E(d.username)+'»</span>':'')+(d.blocked?' <span class="bd r">مسدود</span>':'')+'<small>شناسه: '+E(String(d.fp).slice(0,14))+'… · آخرین فعالیت: '+D(d.last_seen)+' · اولین ثبت: '+D(d.first_seen)+'</small><small style="direction:ltr;text-align:left">'+E((d.ua||'').slice(0,90))+'</small><div class="ac">'
     +(d.status==='pending'?'<button data-a="ap" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'">✓ تأیید</button><button data-a="rj" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="x">ردّ</button>'
       :'<button data-a="bk" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="'+(d.blocked?'':'x')+'">'+(d.blocked?'رفع مسدودی':'مسدودسازی')+'</button><button data-a="rm" data-i="'+d.user_id+'" data-j="'+E(d.fp)+'" class="x">حذف</button>')+'</div></div>';
   const pd=ds.filter(d=>d.status==='pending'),ok_=ds.filter(d=>d.status!=='pending');
