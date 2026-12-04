@@ -8718,14 +8718,15 @@ function getDeviceCreds(){
   return {device_id:id, device_token:tok, label:label};
 }
 function hkFP(){
+  let s=LS('hk_sid');
+  if(!s||s.length<12){ s='s'+randHex(12); LS('hk_sid',s); }
+  return s;
+}
+function hkResetDevice(){
   try{
-    const ua=navigator.userAgent||'',p=navigator.platform||'';
-    const os=/android/i.test(ua)?'and':(/iphone|ipad|ipod/i.test(ua)||(p==='MacIntel'&&navigator.maxTouchPoints>1))?'ios':/windows/i.test(ua)?'win':/mac/i.test(ua)?'mac':/linux|cros/i.test(ua)?'lin':'x';
-    const w=screen.width,h=screen.height;
-    const raw=[os,Math.max(w,h),Math.min(w,h),navigator.hardwareConcurrency||0,navigator.maxTouchPoints>0?1:0,(Intl.DateTimeFormat().resolvedOptions().timeZone||'')].join('|');
-    let a=0x811c9dc5,b=5381;for(let i=0;i<raw.length;i++){a=Math.imul(a^raw.charCodeAt(i),16777619)>>>0;b=(b*33^raw.charCodeAt(i))>>>0}
-    return 'fp'+os+a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
-  }catch(e){return 'fpx'+(LS(DEV_ID_KEY)||'unknown0')}
+    LS('hk_sid',null); LS(DEV_ID_KEY,null); LS(DEV_TOK_KEY,null); window.__hkMir=null;
+    Object.keys(localStorage).forEach(k=>{ if(k.indexOf(DEV_OK_PREFIX)===0) localStorage.removeItem(k); });
+  }catch(e){}
 }
 function deviceOkKey(uid){ return DEV_OK_PREFIX+(uid||''); }
 function isLocalDeviceOk(uid){ return LS(deviceOkKey(uid))==='1'; }
@@ -8953,6 +8954,7 @@ function bindDeviceGateUI(){
   if(refBtn) refBtn.onclick=()=>runDeviceGate();
   if(outBtn) outBtn.onclick=async()=>{
     try{ if(window.__hkMode==='hk2') await rpc('hk2_device_logout',{p_fp:hkFP()}); }catch(e){}
+    hkResetDevice();
     S=null; LS('sbs',null);
     showDeviceGate(false);
     const splash=document.getElementById('splash');
@@ -9046,9 +9048,9 @@ function hkMyPanel($p){
       }else{
         const pend=ds.filter(d=>d.status==='pending'),ok=ds.filter(d=>d.status!=='pending');
         const rowP=d=>'<div class="row"><div>'+esc(d.label||'دستگاه')+'<small>'+esc(uaS(d.ua))+' · درخواست: '+fdt(d.last_seen)+'</small></div><div class="bt"><button data-a="ok" data-d="'+esc(d.fp)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(d.fp)+'">رد</button></div></div>';
-        const rowO=d=>{const cur=d.fp===me;return '<div class="row"><div>'+esc(d.label||'دستگاه')+(cur?' (این دستگاه)':'')+(d.role==='admin'&&d.status==='approved'?' · مدیر':'')+(d.status==='out'?' · خارج‌شده':'')+(d.blocked?' · مسدود':'')+'<small>'+esc(uaS(d.ua))+' · آخرین فعالیت: '+fdt(d.last_seen)+'</small></div><div class="bt"><button class="o" data-a="rn" data-d="'+esc(d.fp)+'" data-l="'+esc(d.label||'')+'">تغییر نام</button>'+(cur?'':'<button class="x" data-a="bk" data-b="'+(d.blocked?0:1)+'" data-d="'+esc(d.fp)+'">'+(d.blocked?'رفع مسدودی':'قطع دسترسی')+'</button><button class="x" data-a="rm" data-d="'+esc(d.fp)+'">حذف از لیست</button>')+'</div></div>'};
-        ad.innerHTML='<b>درخواست‌های در انتظار ('+fa(pend.length)+')</b>'+(pend.map(rowP).join('')||'<div class="m">درخواستی نیست.</div>')
-          +'<b style="display:block;margin-top:12px">دستگاه‌های من ('+fa(ok.filter(d=>d.status==='approved').length)+' از '+fa(mx)+' مجاز)</b>'+ok.map(rowO).join('')
+        const rowO=d=>{const cur=d.fp===me;return '<div class="row"><div>'+esc(d.label||'دستگاه')+(cur?' (همین ورود)':'')+(d.role==='admin'&&d.status==='approved'?' · مدیر':'')+(d.status==='out'?' · خارج‌شده':'')+(d.blocked?' · مسدود':'')+'<small>'+esc(uaS(d.ua))+' · آخرین فعالیت: '+fdt(d.last_seen)+'</small></div><div class="bt"><button class="o" data-a="rn" data-d="'+esc(d.fp)+'" data-l="'+esc(d.label||'')+'">تغییر نام</button>'+(cur?'':'<button class="x" data-a="bk" data-b="'+(d.blocked?0:1)+'" data-d="'+esc(d.fp)+'">'+(d.blocked?'رفع مسدودی':'قطع دسترسی')+'</button><button class="x" data-a="rm" data-d="'+esc(d.fp)+'">حذف از لیست</button>')+'</div></div>'};
+        ad.innerHTML='<b>درخواست‌های ورود در انتظار ('+fa(pend.length)+')</b>'+(pend.map(rowP).join('')||'<div class="m">درخواستی نیست.</div>')
+          +'<b style="display:block;margin-top:12px">ورودهای فعال حساب ('+fa(ok.filter(d=>d.status==='approved').length)+')</b>'+ok.map(rowO).join('')
           +'<b style="display:block;margin-top:12px">کد مدیر</b>'+inp('cO','کد مدیر فعلی','off')+inp('cN2','کد مدیر جدید (حداقل ۶ نویسه)','new-password')
           +'<div class="bt" style="margin-top:6px"><button id="cCs" style="flex:1">تغییر کد مدیر</button><button id="cCx" class="x" style="flex:1">غیرفعال‌کردن کد مدیر</button></div>'
           +'<b style="display:block;margin-top:12px">تغییر رمز عبور</b>'+inp('mP0','رمز فعلی','current-password')+inp('mP1','رمز جدید (حداقل ۶ نویسه)','new-password')+'<button id="mPs" style="width:100%;margin-top:6px">ذخیرهٔ رمز جدید</button><div class="pm" id="mMs"></div>';
@@ -9480,7 +9482,7 @@ function login(){
     if(p.length<6){er.textContent='رمز کوتاه است.';return}
     er.textContent='…';
     try{
-      const {j}=await hkSignIn(u,p);
+      const {j}=await hkSignIn(u,p); hkResetDevice();
       if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
       setS(j,u);o.remove();msg='';ui();await runDeviceGate();try{HKA.log('login','ورود به حساب «'+u+'»',null)}catch(e){}
     }catch(e){er.textContent=fe(e)}
@@ -9496,6 +9498,7 @@ async function logout(){
   if(!confirm(ok?'خروج؟':'تغییرات همگام‌نشده فقط روی همین دستگاه می‌مانند و با ورود دوباره برمی‌گردند. خروج؟'))return;
   try{HKA.log('logout','خروج از حساب',null);await window.hkLogFlush()}catch(e){}
   try{ if(window.__hkMode==='hk2') await rpc('hk2_device_logout',{p_fp:hkFP()}); }catch(e){}
+  hkResetDevice();
   try{saveActive()}catch(e){}
   window.__hkFreeze=true; // پس از جابه‌جایی داده‌ها، رویدادهای پایان صفحه نباید دادهٔ این حساب را دوباره بنویسند
   S=null;LS('sbs',null);LS('sosActive',null);
@@ -9571,7 +9574,7 @@ window.splashGo = async (su) => {
   if(p.length<6){er.textContent='رمز کوتاه است.';return}
   er.textContent='…';
   try{
-    const {j}=await hkSignIn(u,p);
+    const {j}=await hkSignIn(u,p); hkResetDevice();
     if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
     setS(j,u);
     er.textContent='';
@@ -13297,7 +13300,7 @@ async function open(){
   p.innerHTML='<div class="w"><div class="hd"><h2>👑 پنل سازنده</h2><button id="cl" class="x">بستن</button></div><div class="tb"></div><div id="ms" class="m" style="min-height:20px"></div><div id="bd">…</div></div>';
   document.body.append(p);ping();p.addEventListener('click',ping);p.addEventListener('keydown',ping);
   $('#cl').onclick=close;
-  const T=[['u','👥 کاربران'],['d','📱 دستگاه‌ها'],['s','🌲 عرصه‌ها و داده‌ها'],['l','📋 گزارش'],['b','💾 پشتیبان'],['x','🔐 امنیت']];
+  const T=[['u','👥 کاربران'],['d','📱 ورودها'],['s','🌲 عرصه‌ها و داده‌ها'],['l','📋 گزارش'],['b','💾 پشتیبان'],['x','🔐 امنیت']];
   const tb=$('.tb');
   tb.innerHTML=T.map(t=>'<button data-t="'+t[0]+'">'+t[1]+'</button>').join('');
   tb.onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;draw()}};
@@ -13306,7 +13309,7 @@ async function open(){
 async function draw(){
   document.querySelectorAll('#hkOw .tb button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const bd=$('#bd');bd.innerHTML='در حال بارگذاری…';
-  try{U=await R('hk2_list_users')||[];{const pn=U.reduce((a,u)=>a+(+u.pending||0),0),tbn=document.querySelector('#hkOw .tb button[data-t="d"]');if(tbn)tbn.textContent='📱 دستگاه‌ها'+(pn?' ('+fa(pn)+')':'')}await({u:vu,d:vd,s:vs,l:(b)=>vl(b),b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
+  try{U=await R('hk2_list_users')||[];{const pn=U.reduce((a,u)=>a+(+u.pending||0),0),tbn=document.querySelector('#hkOw .tb button[data-t="d"]');if(tbn)tbn.textContent='📱 ورودها'+(pn?' ('+fa(pn)+')':'')}await({u:vu,d:vd,s:vs,l:(b)=>vl(b),b:vb,x:vx})[tab](bd)}catch(e){bd.innerHTML='';bad(e);if(/hk2_|PGRST|404/i.test(e.message||''))bd.innerHTML='<div class="cd">فایل <b>hk_security_v2.sql</b> هنوز روی Supabase اجرا نشده است.</div>'}
 }
 const bindAct=(root,h)=>root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>h(b.dataset.a,b.dataset.i,b.dataset.j));
 async function vu(bd){
@@ -13318,7 +13321,7 @@ async function vu(bd){
   const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span> ':'')+(u.has_code?'<span class="bd">کد مدیر فعال</span> ':'')+(u.pending>0?'<span class="bd r">'+fa(u.pending)+' درخواست دستگاه</span>':'')
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
-     +(u.legacy?'':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+(u.legacy||u.owner?'':'<button data-a="au" data-i="'+u.id+'" data-j="'+(u.auto?0:1)+'">تأیید خودکار دستگاه: '+(u.auto?'روشن':'خاموش')+'</button>')+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button><button data-a="mx" data-i="'+u.id+'">سقف دستگاه</button>'
+     +(u.legacy?'':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+(u.legacy||u.owner?'':'<button data-a="au" data-i="'+u.id+'" data-j="'+(u.auto?0:1)+'">تأیید خودکار دستگاه: '+(u.auto?'روشن':'خاموش')+'</button>')+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
     +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
