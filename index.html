@@ -13337,7 +13337,7 @@ async function vu(bd){
   const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span> ':'')+(u.has_code?'<span class="bd">کد مدیر فعال</span> ':'')+(u.pending>0?'<span class="bd r">'+fa(u.pending)+' درخواست دستگاه</span>':'')
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
-     +(u.legacy?'':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
+     +(u.legacy?'<button data-a="up" data-i="'+u.id+'">⬆️ ارتقا به حساب جدید (برای کد مدیر)</button>':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
     +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
@@ -13347,6 +13347,7 @@ async function vu(bd){
       if(a==='lo')return run('hk2_force_logout',{p_user:i});
       if(a==='cv')return enter(i,un(i));
       if(a==='sh'){selU=i;tab='s';return draw()}
+      if(a==='up'){if(await yes('«'+un(i)+'» به مدل جدید منتقل شود؟ نام کاربری، رمز و همهٔ سربرگ‌ها همان می‌ماند؛ فقط کد مدیر قدیمی کنار گذاشته می‌شود و می‌توانید کد جدید تعیین کنید.'))return run('hk2_set_username',{p_user:i,p_username:un(i)},draw);return}
       if(a==='cd'){const v=await ask('کد مدیر جدید برای «'+un(i)+'»',{ph:'حداقل ۶ نویسه'});if(v)return run('hk2_set_admin_code',{p_user:i,p_code:v},draw);return}
       if(a==='cx'){if(await yes('کد مدیر «'+un(i)+'» حذف شود؟ (هر کس با نام و رمز او وارد می‌شود)'))return run('hk2_set_admin_code',{p_user:i,p_code:null},draw);return}
       if(a==='au')return run('hk2_set_auto',{p_user:i,p_auto:j==='1'},draw);
