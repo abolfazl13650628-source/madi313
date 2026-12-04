@@ -1148,13 +1148,6 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div class="hint">برای ورود به حساب اصلی، این دستگاه باید توسط مدیر تأیید شود یا کد مدیر وارد شود. تا قبل از تأیید، برنامه قفل می‌ماند.</div>
     <div id="dgStatus" class="okLine"></div>
     <div id="dgErr" class="err"></div>
-    <div id="dgGuestBox" style="display:none;text-align:right;background:rgba(122,59,0,.10);border:1px solid #b9791f;border-radius:10px;padding:10px;margin-bottom:10px">
-      <b style="font-size:13px">👤 ورود به‌عنوان مهمان</b>
-      <div style="font-size:12px;color:var(--mu);line-height:1.8;margin:6px 0">شما با حساب شخص دیگری وارد شده‌اید. نام واقعی خود را بنویسید؛ پس از تأیید مالک حساب، با همین نام وارد می‌شوید. همهٔ فعالیت‌های شما با این نام برای مالک حساب نمایش داده می‌شود و با خروج، تأیید شما باطل می‌شود.</div>
-      <input id="dgGuestName" type="text" autocomplete="name" maxlength="40" placeholder="نام و نام خانوادگی شما" style="direction:rtl;text-align:right;letter-spacing:0;font-size:15px;font-weight:400;margin-bottom:8px">
-      <button type="button" id="dgGuestSend">ارسال درخواست به مالک حساب</button>
-      <div id="dgGuestWait" style="display:none;font-size:12.5px;color:#7a3b00;font-weight:700;margin-top:8px;line-height:1.8"></div>
-    </div>
     <div style="background:rgba(47,107,60,.12);border:1px solid var(--ac);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.8;text-align:right">① ابتدا نام خود را وارد کنید تا مدیر شما را با همین نام ببیند و تأیید کند.</div>
     <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px;text-align:right">نام شما</label>
     <input id="dgName" type="text" autocomplete="name" maxlength="40" placeholder="مثلاً: علی احمدی" style="direction:rtl;text-align:right;letter-spacing:0;font-size:15px;font-weight:400;margin-bottom:10px">
@@ -8729,8 +8722,9 @@ function hkFP(){
   if(!s||s.length<12){ s='s'+randHex(12); LS('hk_sid',s); }
   return s;
 }
-function hkResetDevice(){
+function hkResetDevice(nm){
   try{
+    LS('hk_op_name', nm?String(nm).trim().slice(0,40):null); LS('hk_op_for',null);
     LS('hk_sid',null); LS(DEV_ID_KEY,null); LS(DEV_TOK_KEY,null); window.__hkMir=null;
     Object.keys(localStorage).forEach(k=>{ if(k.indexOf(DEV_OK_PREFIX)===0) localStorage.removeItem(k); });
   }catch(e){}
@@ -8765,28 +8759,7 @@ function dgMsg(ok, err){
 }
 function unlockAppAfterAuth(){
   try{ rpc('hk2_is_owner').then(v=>{ window.__hkOwner=(v===true); try{ui()}catch(e){} }).catch(()=>{}); }catch(e){}
-  try{ hkMyWatch(); }catch(e){}
-  try{
-    if(window.__hkGuest&&window.__hkGuest.name){
-      if(window.__hkGuestPrevName===undefined) window.__hkGuestPrevName=LS('hk_op_name');
-      LS('hk_op_name',window.__hkGuest.name);
-    }
-  }catch(e){}
-  try{
-    if(window.__hkGuest){
-      clearInterval(window.__hkGuestWT);
-      window.__hkGuestWT=setInterval(async()=>{
-        try{
-          const st=await checkDeviceStatus();
-          if(st.ok){ window.__hkGuestSeen=Date.now(); return; }
-          window.hkGuestClear(false);
-          hkResetDevice();
-          location.reload();
-        }catch(e){}
-      },60000);
-    }
-  }catch(e){}
-  try{ const pf=LS('hk_op_for'); if(S&&pf!==S.uid){ if(pf) LS('hk_opn_'+pf,LS('hk_op_name')||null); LS('hk_op_name',LS('hk_opn_'+S.uid)||S.name||null); LS('hk_op_for',S.uid); } }catch(e){}
+  try{ hkMyWatch(); hkGuard(); }catch(e){}
   showDeviceGate(false);
   const splash=document.getElementById('splash');
   const app=document.getElementById('app');
@@ -8802,6 +8775,7 @@ async function rpc(name, body){
 }
 function mapDevErr(code, fallback){
   const m={
+    NET_ERR:'تأیید دستگاه ممکن نشد؛ اینترنت را بررسی کنید و «بررسی مجدد وضعیت» را بزنید.',
     NAME_REQUIRED:'نام خود را وارد کنید (حداقل ۲ حرف).',
     USER_BLOCKED:'این حساب توسط سازنده مسدود شده است.',
     DEVICE_BLOCKED:'این دستگاه توسط سازنده مسدود شده است.',
@@ -8813,9 +8787,7 @@ function mapDevErr(code, fallback){
     INVALID_DEVICE_CREDENTIALS:'شناسه/توکن دستگاه نامعتبر است؛ صفحه را یک‌بار رفرش کنید.',
     AUTH_REQUIRED:'نشست منقضی شده؛ دوباره وارد شوید.',
     PENDING:'درخواست ارسال شد؛ منتظر تأیید مدیر بمانید.',
-    NOT_APPROVED:'این دستگاه هنوز تأیید نشده است.',
-    GUEST_REQUIRED:'این حساب قفل ورود مهمان دارد؛ نام واقعی خود را بنویسید و درخواست تأیید بفرستید.',
-    GUEST_PENDING:'درخواست شما در انتظار تأیید مالک حساب است.'
+    NOT_APPROVED:'این دستگاه هنوز تأیید نشده است.'
   };
   return m[code]||fallback||code||'خطای ناشناخته';
 }
@@ -8824,31 +8796,24 @@ async function hkDetectMode(){
   try{
     const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)});
     if(c&&c.legacy===false){ window.__hkMode='hk2'; window.__hkOwner=!!c.owner; }
-  }catch(e){}
+  }catch(e){ window.__hkMode='err'; }
   try{
     const hk=window.__hkMode==='hk2';
     const ni=document.getElementById('dgName');
     if(ni&&hk){ if(!ni.dataset.t){ ni.value=S.name; ni.addEventListener('input',()=>{ni.dataset.t='1'}); } }
   }catch(e){}
-  try{ hkProbeV3(); }catch(e){}
 }
 async function checkDeviceStatus(){
   if(!S||!S.uid) return {ok:false, error:'AUTH_REQUIRED'};
+  if(window.__hkMode==='err'){ if(!navigator.onLine&&isLocalDeviceOk(S.uid)) return {ok:true,via:'local_cache'}; return {ok:false,error:'NET_ERR'}; }
   if(window.__hkMode==='hk2'){
     try{
       const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)});
       window.__hkOwner=!!(c&&c.owner);
-      if(c&&c.ok){
-        if(c.guest&&c.gname){ window.__hkGuest={name:c.gname,fp:hkFP()}; }
-        window.__hkGuestSeen=Date.now();
-        setLocalDeviceOk(S.uid,true); return {ok:true,guest:!!(c&&c.guest),gname:c&&c.gname};
-      }
-      if(c&&(c.error==='GUEST_REQUIRED'||c.error==='GUEST_PENDING')) return {ok:false,error:c.error,guest:true};
+      if(c&&c.ok){ setLocalDeviceOk(S.uid,true); return {ok:true}; }
       setLocalDeviceOk(S.uid,false); return {ok:false,error:(c&&c.error)||'NOT_APPROVED'};
     }catch(e){
-      const net=!navigator.onLine||/Failed to fetch|NetworkError|Load failed/i.test(e.message||'');
-      if(net&&window.__hkGuest&&Date.now()-(window.__hkGuestSeen||0)<5*60000) return {ok:true,via:'guest_cache'};
-      if(net&&isLocalDeviceOk(S.uid)) return {ok:true,via:'local_cache'};
+      if((!navigator.onLine||/Failed to fetch|NetworkError|Load failed/i.test(e.message||''))&&isLocalDeviceOk(S.uid)) return {ok:true,via:'local_cache'};
       return {ok:false,error:e.message||'NOT_APPROVED'};
     }
   }
@@ -8934,13 +8899,10 @@ async function runDeviceGate(){
     const st=await checkDeviceStatus();
     if(st.ok){
       try{ if(window.__hkMode!=='hk2'){ const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)}); if(c&&c.ok===false){ dgMsg('',mapDevErr(c.error)); return false; } } }catch(e){}
-      if(st.guest&&st.gname){ window.__hkGuest={name:st.gname,fp:hkFP()}; }
-      dgGuestMode(false);
       dgMsg('دستگاه تأیید شده است.','');
       unlockAppAfterAuth();
       return true;
     }
-    if(st.guest){ dgGuestMode(true, st.error==='GUEST_PENDING'?'pending':'required'); dgMsg('', mapDevErr(st.error)); return false; }
     dgMsg('', mapDevErr(st.error,'این دستگاه هنوز تأیید نشده است.'));
     return false;
   }catch(e){
@@ -8994,7 +8956,6 @@ function bindDeviceGateUI(){
   if(refBtn) refBtn.onclick=()=>runDeviceGate();
   if(outBtn) outBtn.onclick=async()=>{
     try{ if(window.__hkMode==='hk2') await rpc('hk2_device_logout',{p_fp:hkFP()}); }catch(e){}
-    window.hkGuestClear(true);
     hkResetDevice();
     S=null; LS('sbs',null);
     showDeviceGate(false);
@@ -9005,48 +8966,9 @@ function bindDeviceGateUI(){
     document.body.classList.remove('home-mode');
     try{ ui(); }catch(e){}
   };
-  const gBtn=document.getElementById('dgGuestSend');
-  const gIn=document.getElementById('dgGuestName');
-  if(gBtn) gBtn.onclick=async()=>{
-    const v=((gIn&&gIn.value)||'').trim().replace(/\s+/g,' ');
-    if(v.length<2){ dgMsg('','نام خود را کامل بنویسید (حداقل ۲ حرف) تا مالک حساب شما را بشناسد.'); try{gIn&&gIn.focus()}catch(e){} return; }
-    try{ const dn=document.getElementById('dgName'); if(dn) dn.value=v; }catch(e){}
-    gBtn.disabled=true; dgMsg('در حال ارسال درخواست…','');
-    try{
-      const j=await rpc('hk2_guest_request',{p_fp:hkFP(),p_name:v,p_ua:(navigator.userAgent||'').slice(0,200)});
-      if(j&&j.ok===false) throw Object.assign(new Error(j.error||'ERR'),{code:j.error});
-      if(j&&j.status==='approved'){ dgMsg('✓ تأیید شد؛ در حال ورود…',''); setTimeout(unlockAppAfterAuth,400); return; }
-      dgGuestMode(true,'pending'); dgMsg('درخواست شما برای مالک حساب ارسال شد.','');
-    }catch(e){
-      dgMsg('', mapDevErr(e.code||e.message, e.code==='GUEST_DISABLED'?'این حساب قفل مهمان ندارد؛ از دکمهٔ «درخواست تأیید از مدیر» استفاده کنید.':(e.message||'')));
-    }finally{ gBtn.disabled=false; }
-  };
-  if(gIn) gIn.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); gBtn&&gBtn.click(); }});
   if(codeIn) codeIn.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); codeBtn&&codeBtn.click(); }});
 }
 bindDeviceGateUI();
-
-/* ===== ورود مهمان (v3): نام واقعی → درخواست → تأیید مالک حساب؛ یک‌بارمصرف ===== */
-window.__hkGV3=false; window.__hkGuest=null; window.__hkGuestSeen=0;
-async function hkProbeV3(){ try{ const j=await rpc('hk2_guest_probe'); window.__hkGV3=!!(j&&j.ok); }catch(e){ window.__hkGV3=false; } }
-function dgGuestMode(on,state){
-  try{
-    const box=document.getElementById('dgGuestBox');
-    const oldReq=document.getElementById('dgRequest');
-    if(box) box.style.display=on?'block':'none';
-    if(oldReq) oldReq.style.display=on?'none':'';
-    const w=document.getElementById('dgGuestWait');
-    if(w){
-      w.style.display=(on&&state==='pending')?'block':'none';
-      if(on&&state==='pending') w.textContent='⏳ درخواست شما ثبت شد و در انتظار تأیید مالک حساب است. پس از تأیید، دکمهٔ «بررسی مجدد وضعیت» را بزنید.';
-    }
-    if(on){ const gn=document.getElementById('dgGuestName'),dn=document.getElementById('dgName'); try{ if(gn&&!gn.value&&dn&&dn.value) gn.value=dn.value; }catch(e){} }
-  }catch(e){}
-}
-window.hkGuestClear=restore=>{
-  try{ if(window.__hkGuest){ if(restore!==false&&window.__hkGuestPrevName!==undefined) LS('hk_op_name',window.__hkGuestPrevName||null); } }catch(e){}
-  window.__hkGuest=null; clearInterval(window.__hkGuestWT);
-};
 window.__hkDevice={run:runDeviceGate, check:checkDeviceStatus, getCreds:getDeviceCreds};
 
 async function fresh(){
@@ -9107,8 +9029,8 @@ function hkMyPanel($p){
   const ER={DEVICE_LIMIT:'به سقف تعداد دستگاه رسیده‌اید؛ از سازنده بخواهید سقف را افزایش دهد.',CANNOT_TARGET_SELF:'روی همین دستگاه ممکن نیست.',WRONG_PASSWORD:'رمز فعلی اشتباه است.',PASSWORD_SHORT:'رمز جدید حداقل ۶ نویسه باشد.',NAME_REQUIRED:'نام حداقل ۲ حرف باشد.',NOT_ADMIN:'این کار فقط برای دستگاه مدیر ممکن است؛ کد مدیر را وارد کنید.',WRONG_ADMIN_CODE:'کد مدیر اشتباه است.',ADMIN_CODE_LOCKED:'به‌خاطر تلاش‌های ناموفق، کد مدیر موقتاً قفل شد (حدود ۱۵ دقیقه).',CODE_SHORT:'کد مدیر حداقل ۶ نویسه باشد.',DEVICE_BLOCKED:'این دستگاه مسدود است.'};
   const em=e=>{const m=(e&&(e.code||e.message))||'';for(const k in ER)if(m.includes(k))return ER[k];return /Could not find|404|PGRST/i.test(m)?'فایل hk_security_v2.sql روی سرور اجرا نشده است.':(m||'خطا')};
   const sm=(t,e)=>{const x=ad.querySelector('#mMs');if(x){x.textContent=t;x.className='pm'+(e?' er':'')}};
-  const LBL=Object.assign({view:'مشاهدهٔ بخش',db_sheet_create:'ساخت سربرگ',db_sheet_update:'تغییر اطلاعات',db_sheet_delete:'حذف سربرگ',db_sheet_purge:'حذف کامل سربرگ',device_new:'ثبت دستگاه',device_request:'درخواست تأیید دستگاه',device_decide:'مدیریت دستگاه',denied:'ورود ردشد',password:'تغییر رمز',admin_code_ok:'ورود با کد مدیر',admin_code_fail:'کد مدیر اشتباه',code_set:'تعیین کد مدیر',code_clear:'غیرفعال‌سازی کد مدیر',guest_request:'درخواست ورود مهمان',guest_approve:'تأیید ورود مهمان',guest_reject:'ردّ درخواست مهمان',guest_close:'بستن ورود مهمان',guest_logout:'خروج مهمان',guest_gate:'تغییر قفل مهمان'},ACT);
-  let devs=[],rows=[],more=false,fd='',st={},gsts={};
+  const LBL=Object.assign({view:'مشاهدهٔ بخش',db_sheet_create:'ساخت سربرگ',db_sheet_update:'تغییر اطلاعات',db_sheet_delete:'حذف سربرگ',db_sheet_purge:'حذف کامل سربرگ',device_new:'ثبت دستگاه',device_request:'درخواست تأیید دستگاه',device_decide:'مدیریت دستگاه',denied:'ورود ردشد',password:'تغییر رمز',admin_code_ok:'ورود با کد مدیر',admin_code_fail:'کد مدیر اشتباه',code_set:'تعیین کد مدیر',code_clear:'غیرفعال‌سازی کد مدیر'},ACT);
+  let devs=[],rows=[],more=false,fd='',st={};
   const dv=async(f,a)=>{try{await rpc(f,a);await loadDev()}catch(e){sm(em(e),1)}};
   const inp=(id,ph,ac)=>'<input id="'+id+'" type="password" placeholder="'+ph+'" autocomplete="'+(ac||'off')+'" style="margin-top:6px">';
   async function loadDev(){
@@ -9131,7 +9053,6 @@ function hkMyPanel($p){
         const rowO=d=>{const cur=d.fp===me;return '<div class="row"><div>'+esc(d.label||'دستگاه')+(cur?' (همین ورود)':'')+(d.role==='admin'&&d.status==='approved'?' · مدیر':'')+(d.status==='out'?' · خارج‌شده':'')+(d.blocked?' · مسدود':'')+'<small>'+esc(uaS(d.ua))+' · آخرین فعالیت: '+fdt(d.last_seen)+'</small></div><div class="bt"><button class="o" data-a="rn" data-d="'+esc(d.fp)+'" data-l="'+esc(d.label||'')+'">تغییر نام</button>'+(cur?'':'<button class="x" data-a="bk" data-b="'+(d.blocked?0:1)+'" data-d="'+esc(d.fp)+'">'+(d.blocked?'رفع مسدودی':'قطع دسترسی')+'</button><button class="x" data-a="rm" data-d="'+esc(d.fp)+'">حذف از لیست</button>')+'</div></div>'};
         ad.innerHTML='<b>درخواست‌های ورود در انتظار ('+fa(pend.length)+')</b>'+(pend.map(rowP).join('')||'<div class="m">درخواستی نیست.</div>')
           +'<b style="display:block;margin-top:12px">ورودهای فعال حساب ('+fa(ok.filter(d=>d.status==='approved').length)+')</b>'+ok.map(rowO).join('')
-          +'<b style="display:block;margin-top:12px">👤 مهمان‌ها (ورود دیگران با نام و رمز این حساب)</b><div id="mGs" class="m" style="font-size:12.5px">در حال بارگذاری…</div>'
           +'<b style="display:block;margin-top:12px">کد مدیر</b>'+inp('cO','کد مدیر فعلی','off')+inp('cN2','کد مدیر جدید (حداقل ۶ نویسه)','new-password')
           +'<div class="bt" style="margin-top:6px"><button id="cCs" style="flex:1">تغییر کد مدیر</button><button id="cCx" class="x" style="flex:1">غیرفعال‌کردن کد مدیر</button></div>'
           +'<b style="display:block;margin-top:12px">تغییر رمز عبور</b>'+inp('mP0','رمز فعلی','current-password')+inp('mP1','رمز جدید (حداقل ۶ نویسه)','new-password')+'<button id="mPs" style="width:100%;margin-top:6px">ذخیرهٔ رمز جدید</button><div class="pm" id="mMs"></div>';
@@ -9151,16 +9072,15 @@ function hkMyPanel($p){
         };
       }
       drawLog();
-      try{ loadGs(); }catch(e){}
     }catch(e){ad.className='m';ad.textContent=em(e)}
   }
   const drawLog=()=>{
     const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
-    const nm=fp=>{const g=(gsts.active||[]).find(x=>x.fp===fp);if(g)return '👤 '+g.gname;const d=devs.find(x=>x.fp===fp);return d?(d.label||'دستگاه'):''};
+    const nm=fp=>{const d=devs.find(x=>x.fp===fp);return d?(d.label||'دستگاه'):''};
     if(!st.has_code){lg.innerHTML='<div class="m">برای دیدن گزارش فعالیت‌ها، ابتدا کد مدیر تعیین کنید.</div>';return}
     if(!st.admin){lg.innerHTML='<div class="m">پس از ورود مدیر (با کد مدیر) نمایش داده می‌شود.</div>';return}
     lg.innerHTML='<select id="mlD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها</option>'+devs.filter(d=>d.status!=='pending').map(d=>'<option value="'+esc(d.fp)+'"'+(d.fp===fd?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
-     +(rows.length?rows.map(r=>{const i=r.item||{},ac=i.action||'';return '<div class="row"><div><b>'+esc(i.device_label||i.guest||nm(r.fp)||'دستگاه')+'</b> · '+esc(LBL[ac]||ac)+'<small>'+esc(i.detail||'')+'</small><small>'+(i.sheet_name?'📄 '+esc(i.sheet_name)+' · ':'')+fdt(i.at||i.t||r.at)+'</small></div></div>'}).join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است.</div>')
+     +(rows.length?rows.map(r=>{const i=r.item||{},ac=i.action||'';return '<div class="row"><div><b>'+esc(i.device_label||nm(r.fp)||'دستگاه')+'</b> · '+esc(LBL[ac]||ac)+'<small>'+esc(i.detail||'')+'</small><small>'+(i.sheet_name?'📄 '+esc(i.sheet_name)+' · ':'')+fdt(i.at||i.t||r.at)+'</small></div></div>'}).join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است.</div>')
      +(more?'<button id="mlM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')+'<button id="mlR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
     lg.querySelector('#mlD').onchange=e=>{fd=e.target.value;loadLog(false)};
     lg.querySelector('#mlR').onclick=()=>loadLog(false);
@@ -9173,33 +9093,21 @@ function hkMyPanel($p){
       const r=await rpc('hk2_my_log',a)||[];rows=add?rows.concat(r):r;more=r.length>=40;drawLog();
     }catch(e){lg.className='m';lg.textContent=em(e)}
   }
-  async function loadGs(){
-    const box=ad.querySelector('#mGs'); if(!box) return;
+  loadDev().then(()=>loadLog(false));
+}
+let __gT=null;
+function hkGuard(){
+  clearInterval(__gT);
+  if(window.__hkMode!=='hk2') return;
+  const tick=async()=>{
     try{
-      const j=await rpc('hk2_guest_list',{p_fp:me}); gsts=j||{};
-      if(!gsts.has_code){ box.innerHTML='<div class="m">قفل مهمان فقط وقتی فعال است که برای این حساب «کد مدیر» تعریف شده باشد؛ در غیر این صورت هر کس با نام و رمز وارد می‌شود.</div>'; return; }
-      if(!gsts.admin){ box.innerHTML='<div class="m">فقط دستگاه مدیر (با کد مدیر) می‌تواند درخواست‌های مهمان را ببیند و مدیریت کند.</div>'; return; }
-      const pend=gsts.pending||[],act=gsts.active||[];
-      const gUa=u=>{u=u||'';const os=/android/i.test(u)?'اندروید':/iphone|ipad/i.test(u)?'iOS':/windows/i.test(u)?'ویندوز':/mac/i.test(u)?'مک':/linux/i.test(u)?'لینوکس':'';const br=/firefox/i.test(u)?'Firefox':/edg/i.test(u)?'Edge':/chrome|crios/i.test(u)?'Chrome':/safari/i.test(u)?'Safari':'';return [os,br].filter(Boolean).join(' · ')||'دستگاه نامشخص'};
-      box.innerHTML='<div class="m" style="background:rgba(47,107,60,.07);border-radius:8px;padding:8px;line-height:1.8">وقتی کسی با نام و رمز این حساب وارد شود، ابتدا نام واقعی خودش را می‌نویسد و فقط پس از تأیید شما با همان نام وارد می‌شود. با هر خروج مهمان، تأییدش باطل می‌شود و همهٔ فعالیت‌هایش با نامش برای شما نمایش داده می‌شود.</div>'
-        +'<button id="gTg" class="o" style="width:100%;margin-top:6px">🔐 قفل ورود مهمان: '+(gsts.gate?'روشن ✅':'خاموش ⚠️')+'</button>'
-        +'<b style="display:block;margin-top:10px">🔔 درخواست‌های در انتظار ('+fa(pend.length)+')</b>'+(pend.map(g=>'<div class="row"><div>'+esc(g.gname)+'<small>'+esc(gUa(g.ua))+' · درخواست: '+fdt(g.at)+'</small></div><div class="bt"><button data-g="ok" data-i="'+g.id+'">تأیید</button><button class="x" data-g="no" data-i="'+g.id+'">رد</button></div></div>').join('')||'<div class="m">درخواستی نیست.</div>')
-        +'<b style="display:block;margin-top:10px">ورودهای مهمان فعال ('+fa(act.length)+')</b>'+(act.map(g=>'<div class="row"><div>'+esc(g.gname)+'<small>'+esc(gUa(g.ua))+' · تأیید: '+fdt(g.at)+' · آخرین فعالیت: '+fdt(g.seen)+'</small></div><div class="bt"><button class="x" data-g="cl" data-i="'+g.id+'">بستن ورود</button></div></div>').join('')||'<div class="m">مهمان فعالی نیست.</div>')
-        +'<div class="m" style="font-size:11px;margin-top:6px">با تأیید هر مهمان، ورود مهمان قبلی (نام قبلی) بسته می‌شود و او باید دوباره درخواست دهد.</div>';
-      box.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{
-        const a=b.dataset.g,i=b.dataset.i; b.disabled=true;
-        try{
-          await rpc(a==='cl'?'hk2_guest_close':'hk2_guest_decide',a==='cl'?{p_id:+i,p_fp:me}:{p_id:+i,p_approve:a==='ok',p_fp:me});
-          await loadDev(); await loadGs(); loadLog(false);
-        }catch(e){ sm(em(e),1); b.disabled=false; }
-      });
-      const tg=box.querySelector('#gTg');
-      if(tg) tg.onclick=async()=>{ try{ await rpc('hk2_my_set_guest_gate',{p_on:!gsts.gate,p_fp:me}); await loadGs(); }catch(e){ sm(em(e),1); } };
-    }catch(e){
-      box.innerHTML=/Could not find|404|PGRST/i.test(e.message||'')?'<div class="m">برای مدیریت مهمان‌ها، فایل <b>hk_guest_v3.sql</b> را یک‌بار در SQL Editor اجرا کنید.</div>':'<div class="m">'+em(e)+'</div>';
-    }
-  }
-  loadDev().then(()=>{loadLog(false); try{loadGs()}catch(e){}});
+      if(!S||!S.uid||window.__hkGateOn||!navigator.onLine) return;
+      const c=await rpc('hk2_device_check',{p_fp:hkFP(),p_label:getDeviceCreds().label,p_ua:(navigator.userAgent||'').slice(0,200)});
+      if(c&&c.ok===false){ setLocalDeviceOk(S.uid,false); runDeviceGate(); }
+    }catch(e){}
+  };
+  __gT=setInterval(tick,20000);
+  if(!window.__hkVis){ window.__hkVis=1; document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tick(); }); }
 }
 let __wT=null;
 function hkMyWatch(){
@@ -9570,7 +9478,7 @@ function ui(){
     A.innerHTML='<button id="aIn" class="o">☁️ ورود</button>';
     A.querySelector('#aIn').onclick=login;return;
   }
-  A.innerHTML='<span>☁️ '+esc(S.name)+(window.__hkGuest?' <b style="background:#7a3b00;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700">👤 مهمان: '+esc(window.__hkGuest.name)+'</b>':'')+'<span id="presenceCnt"></span> · '+esc(msg)+'</span><button id="aSy" class="o">همگام‌سازی</button><button id="aPn" class="o">⚙️ پنل</button>'+(window.__hkOwner?'<button id="aOw" class="o">👑 سازنده</button>':'')+'<button id="aOut" class="o">خروج</button>';
+  A.innerHTML='<span>☁️ '+esc(S.name)+'<span id="presenceCnt"></span> · '+esc(msg)+'</span><button id="aSy" class="o">همگام‌سازی</button><button id="aPn" class="o">⚙️ پنل</button>'+(window.__hkOwner?'<button id="aOw" class="o">👑 سازنده</button>':'')+'<button id="aOut" class="o">خروج</button>';
   A.querySelector('#aSy').onclick=()=>sync();
   A.querySelector('#aPn').onclick=openPanel;
   { const ow=A.querySelector('#aOw'); if(ow) ow.onclick=()=>window.hkOwnerOpen&&window.hkOwnerOpen(); }
@@ -9590,7 +9498,7 @@ function login(){
     if(p.length<6){er.textContent='رمز کوتاه است.';return}
     er.textContent='…';
     try{
-      const {j}=await hkSignIn(u,p); hkResetDevice();
+      const {j}=await hkSignIn(u,p); hkResetDevice(u);
       if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
       setS(j,u);o.remove();msg='';ui();await runDeviceGate();try{HKA.log('login','ورود به حساب «'+u+'»',null)}catch(e){}
     }catch(e){er.textContent=fe(e)}
@@ -9606,7 +9514,6 @@ async function logout(){
   if(!confirm(ok?'خروج؟':'تغییرات همگام‌نشده فقط روی همین دستگاه می‌مانند و با ورود دوباره برمی‌گردند. خروج؟'))return;
   try{HKA.log('logout','خروج از حساب',null);await window.hkLogFlush()}catch(e){}
   try{ if(window.__hkMode==='hk2') await rpc('hk2_device_logout',{p_fp:hkFP()}); }catch(e){}
-  window.hkGuestClear(true);
   hkResetDevice();
   try{saveActive()}catch(e){}
   window.__hkFreeze=true; // پس از جابه‌جایی داده‌ها، رویدادهای پایان صفحه نباید دادهٔ این حساب را دوباره بنویسند
@@ -9683,7 +9590,7 @@ window.splashGo = async (su) => {
   if(p.length<6){er.textContent='رمز کوتاه است.';return}
   er.textContent='…';
   try{
-    const {j}=await hkSignIn(u,p); hkResetDevice();
+    const {j}=await hkSignIn(u,p); hkResetDevice(u);
     if(!j.access_token)throw new Error('تایید ایمیل خاموش نیست.');
     setS(j,u);
     er.textContent='';
@@ -13427,10 +13334,10 @@ async function vu(bd){
   +'<div class="cd"><b>➕ افزودن کاربر</b><input id="nu" placeholder="نام کاربری (فارسی یا انگلیسی)" maxlength="40"><input id="np" type="text" placeholder="رمز عبور (حداقل ۶ نویسه)" style="direction:ltr"><input id="nd" placeholder="نام نمایشی (اختیاری)"><input id="nm" type="number" min="1" value="5" placeholder="سقف دستگاه"><button id="na" style="width:100%">ساخت کاربر</button></div>'
   +'<input id="q" placeholder="🔎 جستجوی کاربر…"><div id="ul"></div>';
   $('#na').onclick=()=>run('hk2_create_user',{p_username:$('#nu').value,p_password:$('#np').value,p_display:$('#nd').value,p_max:+$('#nm').value||5},draw);
-  const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span> ':'')+(u.has_code?'<span class="bd">کد مدیر فعال</span> ':'')+(u.has_code&&u.gate===false?'<span class="bd" style="background:#b9791f">ورود مهمان آزاد</span> ':'')+(u.pending>0?'<span class="bd r">'+fa(u.pending)+' درخواست دستگاه</span>':'')
+  const L=()=>{const q=hkN($('#q').value);$('#ul').innerHTML=U.filter(u=>!q||hkN(u.username+' '+(u.display||'')).includes(q)).map(u=>'<div class="cd"><b>'+E(u.display||u.username)+'</b> '+(u.owner?'<span class="bd">سازنده</span> ':'')+(u.blocked?'<span class="bd r">مسدود</span> ':'')+(u.legacy?'<span class="bd" style="background:var(--mu)">قدیمی</span> ':'')+(u.has_code?'<span class="bd">کد مدیر فعال</span> ':'')+(u.pending>0?'<span class="bd r">'+fa(u.pending)+' درخواست دستگاه</span>':'')
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
-     +(u.legacy?'':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+(u.legacy||u.owner?'':'<button data-a="au" data-i="'+u.id+'" data-j="'+(u.auto?0:1)+'">تأیید خودکار دستگاه: '+(u.auto?'روشن':'خاموش')+'</button>'+(u.has_code?'<button data-a="gg" data-i="'+u.id+'" data-j="'+(u.gate===false?1:0)+'">قفل مهمان: '+(u.gate===false?'خاموش':'روشن')+'</button>':''))+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
+     +(u.legacy?'':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
     +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
@@ -13443,7 +13350,6 @@ async function vu(bd){
       if(a==='cd'){const v=await ask('کد مدیر جدید برای «'+un(i)+'»',{ph:'حداقل ۶ نویسه'});if(v)return run('hk2_set_admin_code',{p_user:i,p_code:v},draw);return}
       if(a==='cx'){if(await yes('کد مدیر «'+un(i)+'» حذف شود؟ (هر کس با نام و رمز او وارد می‌شود)'))return run('hk2_set_admin_code',{p_user:i,p_code:null},draw);return}
       if(a==='au')return run('hk2_set_auto',{p_user:i,p_auto:j==='1'},draw);
-      if(a==='gg')return run('hk2_owner_set_guest_gate',{p_user:i,p_on:j==='1'},draw);
       if(a==='del'){if(await yes('«'+un(i)+'» و همهٔ داده‌هایش برای همیشه حذف شود؟ (پیشنهاد: ابتدا از تب پشتیبان نسخه بگیرید)')&&(await ask('برای تأیید نهایی بنویسید: حذف',{ph:'حذف'}))==='حذف')return run('hk2_delete_user',{p_user:i},draw)}});
   };
   $('#q').oninput=L;L();
