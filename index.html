@@ -9011,6 +9011,59 @@ const fdt=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'
 async function adm(fn,ex){const d=getDeviceCreds();const j=await rpc(fn,Object.assign({p_device_id:d.device_id,p_device_token:d.device_token},window.__hkAC?{p_code:window.__hkAC}:{},ex||{}));if(j&&j.ok===false)throw Object.assign(new Error(j.error||'ERR'),{code:j.error});return j}
 const ADM_ERR={NOT_ADMIN:'این بخش فقط روی دستگاه مدیر کار می‌کند.',WRONG_ADMIN_CODE:'کد مدیر فعلی اشتباه است.',CODE_TOO_SHORT:'کد جدید حداقل ۶ نویسه باشد.',CANNOT_REVOKE_SELF:'نمی‌توانید دستگاه مدیر را قطع کنید.',CANNOT_FORGET_SELF:'نمی‌توانید همین دستگاه را از فهرست حذف کنید.',IS_ADMIN_DEVICE:'دستگاه مدیر از فهرست حذف نمی‌شود.',NOT_FOUND:'این دستگاه در فهرست نیست.',FORGET_IN_USE:'این دستگاه به سوابق دیگری وصل است و حذف نشد؛ به‌جایش «قطع دسترسی» بزنید.'};
 const ACT={tree_add:'ثبت درخت',tree_edit:'ویرایش درخت',tree_del:'حذف درخت',harvest:'تجدید حجم/استحصال',map:'نقشه',sheet_add:'ساخت سربرگ',sheet_rename:'تغییر نام سربرگ',sheet_delete:'حذف سربرگ',sheet_edit:'تغییر سربرگ',project_save:'ذخیرهٔ پروژه',project_load:'بازکردن پروژه',import:'بازیابی پشتیبان',export:'خروجی گرفتن',login:'ورود',logout:'خروج',open:'باز شدن برنامه',admin_approve:'تأیید دستگاه',admin_reject:'ردّ دستگاه',admin_revoke:'قطع دسترسی دستگاه',admin_forget:'حذف دستگاه از فهرست',admin_code:'تغییر کد مدیر'};
+
+function hkMyPanel($p){
+  const ad=$p('#pAd'),lg=$p('#pLg'); if(!ad||!lg) return;
+  ad.className='';lg.className='';
+  const me=hkFP();
+  const ER={DEVICE_LIMIT:'به سقف تعداد دستگاه رسیده‌اید؛ از سازنده بخواهید سقف را افزایش دهد.',CANNOT_TARGET_SELF:'روی همین دستگاه ممکن نیست.',WRONG_PASSWORD:'رمز فعلی اشتباه است.',PASSWORD_SHORT:'رمز جدید حداقل ۶ نویسه باشد.',NAME_REQUIRED:'نام حداقل ۲ حرف باشد.'};
+  const em=e=>{const m=(e&&e.message)||'';for(const k in ER)if(m.includes(k))return ER[k];return /Could not find|404|PGRST/i.test(m)?'فایل hk_security_v2.sql روی سرور اجرا نشده است.':(m||'خطا')};
+  const sm=(t,e)=>{const x=ad.querySelector('#mMs');if(x){x.textContent=t;x.className='pm'+(e?' er':'')}};
+  const LBL=Object.assign({view:'مشاهدهٔ بخش',db_sheet_create:'ساخت سربرگ',db_sheet_update:'تغییر اطلاعات',db_sheet_delete:'حذف سربرگ',db_sheet_purge:'حذف کامل سربرگ',device_new:'ثبت دستگاه',device_request:'درخواست تأیید دستگاه',device_decide:'مدیریت دستگاه',denied:'ورود ردشد',password:'تغییر رمز'},ACT);
+  let devs=[],rows=[],more=false,fd='';
+  const dv=async(f,a)=>{try{await rpc(f,a);await loadDev()}catch(e){sm(em(e),1)}};
+  async function loadDev(){
+    try{
+      const j=await rpc('hk2_my_devices'),ds=(j&&j.list)||[],mx=(j&&j.max)||5;devs=ds;
+      const pend=ds.filter(d=>d.status==='pending'),ok=ds.filter(d=>d.status!=='pending');
+      const rowP=d=>'<div class="row"><div>'+esc(d.label||'دستگاه')+'<small>درخواست: '+fdt(d.last_seen)+'</small></div><div class="bt"><button data-a="ok" data-d="'+esc(d.fp)+'">تأیید</button><button class="x" data-a="no" data-d="'+esc(d.fp)+'">رد</button></div></div>';
+      const rowO=d=>{const cur=d.fp===me;return '<div class="row"><div>'+esc(d.label||'دستگاه')+(cur?' (این دستگاه)':'')+(d.blocked?' · مسدود':'')+'<small>آخرین فعالیت: '+fdt(d.last_seen)+'</small></div><div class="bt"><button class="o" data-a="rn" data-d="'+esc(d.fp)+'" data-l="'+esc(d.label||'')+'">تغییر نام</button>'+(cur?'':'<button class="x" data-a="bk" data-b="'+(d.blocked?0:1)+'" data-d="'+esc(d.fp)+'">'+(d.blocked?'رفع مسدودی':'قطع دسترسی')+'</button><button class="x" data-a="rm" data-d="'+esc(d.fp)+'">حذف از لیست</button>')+'</div></div>'};
+      ad.innerHTML='<b>درخواست‌های در انتظار ('+fa(pend.length)+')</b>'+(pend.map(rowP).join('')||'<div class="m">درخواستی نیست.</div>')
+        +'<b style="display:block;margin-top:12px">دستگاه‌های من ('+fa(ok.length)+' از '+fa(mx)+' مجاز)</b>'+ok.map(rowO).join('')
+        +'<b style="display:block;margin-top:12px">تغییر رمز عبور</b><input id="mP0" type="password" placeholder="رمز فعلی" autocomplete="current-password" style="margin-top:6px"><input id="mP1" type="password" placeholder="رمز جدید (حداقل ۶ نویسه)" autocomplete="new-password" style="margin-top:6px"><button id="mPs" style="width:100%;margin-top:6px">ذخیرهٔ رمز جدید</button><div class="pm" id="mMs"></div>';
+      ad.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+        const a=b.dataset.a,f=b.dataset.d;
+        if(a==='ok')return dv('hk2_my_device_decide',{p_fp:f,p_approve:true});
+        if(a==='no')return dv('hk2_my_device_decide',{p_fp:f,p_approve:false});
+        if(a==='bk')return dv('hk2_my_device_set',{p_fp:f,p_current:me,p_blocked:b.dataset.b==='1'});
+        if(a==='rm'){if(confirm('این دستگاه از فهرست حذف شود؟'))dv('hk2_my_device_set',{p_fp:f,p_current:me,p_blocked:false,p_delete:true});return}
+        if(a==='rn'){const box=b.closest('.row');box.innerHTML='<input value="'+esc(b.dataset.l)+'" maxlength="40" style="flex:1"><button>ذخیره</button>';const inp=box.querySelector('input');box.querySelector('button').onclick=()=>dv('hk2_my_device_rename',{p_fp:f,p_label:inp.value})}
+      });
+      ad.querySelector('#mPs').onclick=async()=>{
+        try{await rpc('hk2_my_set_password',{p_old:ad.querySelector('#mP0').value,p_new:ad.querySelector('#mP1').value});ad.querySelector('#mP0').value=ad.querySelector('#mP1').value='';sm('✓ رمز عبور تغییر کرد.')}
+        catch(e){sm(em(e),1)}
+      };
+      drawLog();
+    }catch(e){ad.className='m';ad.textContent=em(e)}
+  }
+  const drawLog=()=>{
+    const fs='width:100%;margin-top:6px;padding:8px;border-radius:8px';
+    const nm=fp=>{const d=devs.find(x=>x.fp===fp);return d?(d.label||'دستگاه'):''};
+    lg.innerHTML='<select id="mlD" style="'+fs+'"><option value="">همهٔ دستگاه‌ها</option>'+devs.filter(d=>d.status!=='pending').map(d=>'<option value="'+esc(d.fp)+'"'+(d.fp===fd?' selected':'')+'>'+esc(d.label||'دستگاه')+'</option>').join('')+'</select>'
+     +(rows.length?rows.map(r=>{const i=r.item||{},ac=i.action||'';return '<div class="row"><div><b>'+esc(i.device_label||nm(r.fp)||'دستگاه')+'</b> · '+esc(LBL[ac]||ac)+'<small>'+esc(i.detail||'')+'</small><small>'+(i.sheet_name?'📄 '+esc(i.sheet_name)+' · ':'')+fdt(i.at||i.t||r.at)+'</small></div></div>'}).join(''):'<div class="m" style="margin-top:8px">هنوز اقدامی ثبت نشده است.</div>')
+     +(more?'<button id="mlM" style="width:100%;margin-top:8px">نمایش موارد قدیمی‌تر</button>':'')+'<button id="mlR" class="o" style="width:100%;margin-top:6px">🔄 تازه‌سازی</button>';
+    lg.querySelector('#mlD').onchange=e=>{fd=e.target.value;loadLog(false)};
+    lg.querySelector('#mlR').onclick=()=>loadLog(false);
+    const m=lg.querySelector('#mlM');if(m)m.onclick=()=>{m.disabled=true;loadLog(true)};
+  };
+  async function loadLog(add){
+    try{
+      const a={p_limit:40,p_fp:fd||null};if(add&&rows.length)a.p_before=rows[rows.length-1].id;
+      const r=await rpc('hk2_my_log',a)||[];rows=add?rows.concat(r):r;more=r.length>=40;drawLog();
+    }catch(e){lg.className='m';lg.textContent=em(e)}
+  }
+  loadDev().then(()=>loadLog(false));
+}
 function openPanel(){
   if(!S||document.getElementById('hkPanel'))return;
   const p=document.createElement('div');p.id='hkPanel';
@@ -9124,7 +9177,7 @@ function openPanel(){
       }
     }
   };
-  if(window.__hkMode==='hk2'){ try{ [$p('#pAd'),$p('#pLg')].forEach(x=>x&&x.closest('.c')&&x.closest('.c').remove()); }catch(e){} } else load();
+  if(window.__hkMode==='hk2'){ try{ hkMyPanel($p); }catch(e){ try{$p('#pAd').textContent=e.message}catch(_){} } } else load();
 }
 
 window.hkAiLoggedIn=()=>!!S;
