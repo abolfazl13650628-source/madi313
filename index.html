@@ -13608,6 +13608,9 @@ window.hkOwnerOpen=open;
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wfBar{background:#3a3210;color:#f5e9b0;border-color:#8a741b}}
 :root[data-theme="dark"] #wfBar{background:#3a3210;color:#f5e9b0;border-color:#8a741b}
 #wfBar .wfAc button{padding:6px 10px;font-size:12px;min-width:90px}
+.wfSl{display:flex;align-items:center;gap:8px;font-size:13px}
+.wfSl input[type=range]{flex:1;padding:0}
+.wfSl b{min-width:44px;text-align:left;font-size:12px}
 
 </style>
 <script id="wfModule">
@@ -13769,6 +13772,8 @@ function decorate(sh,members){
       if(!r.sig&&w.owner&&w.owner.uid===r.uid&&w.owner.sig){r.sig=w.owner.sig;r.at=w.owner.at}
       const s=(w.signers||[]).find(x=>x.uid===r.uid&&x.status==='signed'&&x.sig);
       if(!r.sig&&s){r.sig=s.sig;r.at=s.at}
+      const o2=(w.incoming&&w.incoming.others||[]).find(x=>x.uid===r.uid&&x.status==='signed'&&x.sig);
+      if(!r.sig&&o2){r.sig=o2.sig;r.at=o2.at}
       if(!r.sig&&w.incoming&&w.incoming.status==='signed'&&w.incoming.mySig&&U()&&U().uid===r.uid){r.sig=w.incoming.mySig;r.at=w.incoming.at}
     }
     return r;
@@ -13777,6 +13782,7 @@ function decorate(sh,members){
 function showStoredMinutes(){
   const sh=act(),w=W(sh);
   if(!w||!w.mm||!window.WF_BRIDGE)return note('صورتجلسه‌ای برای این پرونده ثبت نشده است.',1);
+  if(w.incoming&&!w.incoming.read){w.incoming.read=true;commit(sh);setTimeout(()=>{render();bar()},0)}
   const o=Object.assign({},w.mm.opts,{members:decorate(sh,w.mm.opts.members),trees:(typeof invTrees==='function'?invTrees():[])});
   const doc=WF_BRIDGE.build(o);
   WF_BRIDGE.show(doc,sh,w.mm.type,o);
@@ -13930,6 +13936,22 @@ async function refreshOutbox(sh,quiet){
   return ch;
 }
 
+/* وضعیت امضای دیگران برای گیرنده (تا صورتجلسه را با امضاهای کامل ببیند) */
+async function refreshIncoming(sh,quiet){
+  const w=W(sh),inc=w&&w.incoming;if(!inc||inc.kind!=='sign'||!navigator.onLine||!U())return false;
+  let rows;try{rows=(await rpc('hk3_batch_status',{p_batch:inc.batch}))||[]}catch(e){if(!quiet)note(em(e),1);return false}
+  const others=rows.filter(r=>r.id!==inc.refId).map(r=>({uid:r.to_user,name:r.to_name,status:(r.status==='signed'&&r.data_hash!==inc.hash)?'invalid':r.status,
+    sig:(r.status==='signed'&&r.data_hash===inc.hash)?r.signature:null,at:r.signed_at?Date.parse(r.signed_at):null,note:r.note||''}));
+  const mine=rows.find(r=>r.id===inc.refId);
+  let ch=JSON.stringify(others)!==JSON.stringify(inc.others||[]);
+  inc.others=others;
+  if(mine&&mine.status==='void'&&inc.status==='pending'){inc.status='void';ch=true}
+  if(ch){commit(sh);render();bar();if(!quiet)note('وضعیت امضاها به‌روز شد.')}
+  else if(!quiet)note('تغییر جدیدی نیست.');
+  return ch;
+}
+function refreshAny(sh,quiet){const w=W(sh);return (w&&w.incoming&&w.incoming.kind==='sign')?refreshIncoming(sh,quiet):refreshOutbox(sh,quiet)}
+
 /* ---------- ویرایش (باز کردن قفل و حذف امضاها) ---------- */
 async function unlockEdit(){
   const sh=act(),w=W(sh);if(!sh||!w||!w.locked)return;
@@ -14012,7 +14034,7 @@ async function pollCounts(){
   if(!U()||!navigator.onLine||document.hidden||pollFail>3)return;
   try{const c=await rpc('hk3_counts');const n=(c&&+c.inbox)||0;if(n>inboxCount&&inboxCount>=0&&document.getElementById('wfInb'))note('📥 ارجاع جدید در کارتابل شما رسید.');inboxCount=n;badge();pollFail=0}
   catch(e){pollFail++}
-  const sh=act();if(sh&&W(sh)&&(W(sh).state==='signing'||W(sh).state==='transferred'))refreshOutbox(sh,true);
+  const sh=act();if(sh&&W(sh)&&(W(sh).state==='signing'||W(sh).state==='transferred'||(W(sh).incoming&&W(sh).incoming.kind==='sign')))refreshAny(sh,true);
 }
 const KIND_FA={sign:'✍️ جهت امضا',edit:'✏️ مشاهده و ویرایش (باز)',view:'👁 مشاهده (قفل)',final:'✅ ارسال نهایی امضاشده'};
 const ST_FA={pending:'در انتظار',signed:'امضا شد',accepted:'دریافت شد',rejected:'عدم تأیید',void:'باطل شد'};
@@ -14064,15 +14086,26 @@ async function openRef(id){
   try{switchSheet(sh.id,true)}catch(e){}
   try{store()}catch(e){}
   try{renderTabs()}catch(e){}
-  afterState(true);
+  try{const f=document.getElementById('hvFull');if(f&&!f.classList.contains('hid'))hvBack()}catch(e){}
+  afterState(false);
+  goSheet();
+  refreshIncoming(sh,true);
   const names={sign:'برای امضای شما',edit:'برای مشاهده و ویرایش',view:'برای مشاهده',final:'(ارسال نهایی امضاشده)'};
   note('📥 پرونده «'+sh.name+'» '+(names[row.kind]||'')+' از «'+(row.from_name||'—')+'» دریافت شد.');
+}
+
+/* رفتن مستقیم به تب سیاهه با پروندهٔ ارجاعی و نمایش کارت صورتجلسه/وضعیت */
+function goSheet(){
+  try{document.querySelectorAll('.wfOv').forEach(x=>x.remove())}catch(e){}
+  try{const b=document.querySelector('nav button[data-t="l"]');if(b&&!(b.classList.contains('on')&&document.body.dataset.tab==='l'&&!document.body.classList.contains('home-mode')))b.click()}catch(e){}
+  setTimeout(()=>{try{renderL();bar();const c=document.getElementById('minutesCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},250);
 }
 
 /* ---------- امضا / رد توسط گیرنده ---------- */
 async function signIncoming(){
   const sh=act(),w=W(sh),inc=w&&w.incoming;if(!inc||inc.kind!=='sign'||inc.status!=='pending')return;
   if(!navigator.onLine)return note('برای امضا به اینترنت نیاز است.',1);
+  if(needRead(sh))return note('ابتدا صورتجلسه را بخوانید (دکمهٔ «خواندن صورتجلسه»).',1);
   if(!confirm('با امضا، تأیید می‌کنید که پرونده «'+sh.name+'» و سیاهه را بررسی کرده‌اید. امضا شود؟'))return;
   try{
     const sn=snap(sh);if(inc.origName!=null)sn.name=inc.origName;
@@ -14080,7 +14113,7 @@ async function signIncoming(){
     if(h!==inc.hash)return note('محتوای پرونده با نسخهٔ ارسال‌شده یکسان نیست؛ امضا انجام نشد.',1);
     const r=await rpc('hk3_sign',{p_id:inc.refId,p_hash:h});
     inc.status='signed';inc.at=Date.now();inc.mySig=(r&&r.signature)||null;
-    hist(w,'امضا و بازگشت به '+inc.fromName);commit(sh);render();bar();
+    hist(w,'امضا و بازگشت به '+inc.fromName);commit(sh);render();bar();refreshIncoming(sh,true);
     note('✅ امضا شد و برای «'+inc.fromName+'» بازگشت.');
   }catch(e){note(em(e),1)}
 }
@@ -14099,24 +14132,32 @@ function rejectIncoming(){
 /* ---------- ظاهر: دکمه‌ها، پنل و نوار وضعیت ---------- */
 const BTN={
   sign:['✍️ تأیید و امضا',signIncoming],reject:['↩️ عدم تأیید',rejectIncoming],
-  refresh:['🔄 بررسی وضعیت',()=>refreshOutbox(act(),false)],edit:['✏️ ویرایش',unlockEdit],
+  minutes:['📝 خواندن صورتجلسه',()=>showStoredMinutes()],
+  refresh:['🔄 بررسی وضعیت',()=>refreshAny(act(),false)],edit:['✏️ ویرایش',unlockEdit],
   final:['✅ ثبت نهایی و ارسال به مسئول',finalSend],transfer:['👁 ارجاع مجدد',openTransfer],recall:['↩️ بازپس‌گیری',recall]
 };
 function actionsFor(sh){
   const w=W(sh);if(!w)return [];
-  const inc=w.incoming;
-  if(inc&&inc.kind==='sign'&&inc.status==='pending')return ['sign','reject'];
+  const inc=w.incoming;const mmv=(w.mm&&(isLocked(sh)||w.state==='signed'))?['minutes']:[];
+  if(inc&&inc.kind==='sign'){
+    if(inc.status==='pending')return mmv.concat(['sign','reject','refresh']);
+    return mmv.concat(['refresh']);
+  }
   if(inc&&!w.locked&&!inc.lock)return ['transfer'];
-  if(w.state==='signing')return ['refresh','edit'];
-  if(w.state==='signed')return ['final','edit','refresh'];
+  if(inc&&inc.lock)return mmv;
+  if(w.state==='signing')return mmv.concat(['refresh','edit']);
+  if(w.state==='signed')return mmv.concat(['final','edit','refresh']);
+  if(w.state==='final')return mmv;
   if(w.state==='transferred')return ['refresh','recall'];
   return [];
 }
+const needRead=sh=>{const w=W(sh),i=w&&w.incoming;return !!(i&&i.kind==='sign'&&i.status==='pending'&&w.mm&&!i.read)};
 function statusLine(sh){
   const w=W(sh);if(!w)return '';
   const inc=w.incoming;
   if(inc){
-    if(inc.kind==='sign')return inc.status==='pending'?'📥 ارجاع جهت امضا از «'+E(inc.fromName)+'» — پرونده قفل است':(inc.status==='signed'?'✅ شما این پرونده را امضا کردید و برای «'+E(inc.fromName)+'» بازگشت':'↩️ عدم تأیید شما برای «'+E(inc.fromName)+'» ارسال شد');
+    if(inc.kind==='sign'&&inc.status==='void')return '⚪ این ارجاع از سوی «'+E(inc.fromName)+'» باطل شد (پرونده ویرایش شده است)';
+    if(inc.kind==='sign')return inc.status==='pending'?'📥 ارجاع جهت امضا از «'+E(inc.fromName)+'» — پرونده قفل است'+(needRead(sh)?'. ابتدا صورتجلسه را بخوانید تا دکمهٔ امضا فعال شود':''):(inc.status==='signed'?'✅ شما این پرونده را امضا کردید و برای «'+E(inc.fromName)+'» بازگشت':'↩️ عدم تأیید شما برای «'+E(inc.fromName)+'» ارسال شد');
     if(inc.kind==='final')return '✅ ارسال نهایی امضاشده از «'+E(inc.fromName)+'» — فقط مشاهده';
     if(inc.kind==='view')return '👁 ارجاع جهت مشاهده از «'+E(inc.fromName)+'» — قفل';
     if(!w.locked)return '✏️ دریافتی از «'+E(inc.fromName)+'» — قابل ویرایش';
@@ -14130,40 +14171,26 @@ function statusLine(sh){
 function bindActions(root,sh){
   root.querySelectorAll('[data-wf]').forEach(b=>{const d=BTN[b.dataset.wf];if(d)b.onclick=()=>d[1]()});
 }
-function actionHtml(sh){return actionsFor(sh).map(k=>'<button type="button" class="'+(k==='edit'||k==='reject'||k==='recall'?'o':'')+'" data-wf="'+k+'">'+BTN[k][0]+'</button>').join('')}
+function actionHtml(sh){return actionsFor(sh).map(k=>{const dis=(k==='sign'&&needRead(sh));return '<button type="button" class="'+(k==='edit'||k==='reject'||k==='recall'||k==='refresh'?'o':'')+'" data-wf="'+k+'"'+(dis?' disabled style="opacity:.5"':'')+'>'+BTN[k][0]+'</button>'}).join('')}
 function signersTable(sh){
   const w=W(sh);if(!w||!w.mm)return '';
-  const o=w.owner;const rows=[];
-  const mem=(w.mm.opts.members||[]);
-  mem.forEach(m=>{
+  const inc=w.incoming;const o=w.owner;const rows=[];
+  (w.mm.opts.members||[]).forEach(m=>{
     let st='';
-    if(o&&m.uid&&m.uid===o.uid)st=(o.sig?'✅':'✔️')+' ثبت‌کننده — '+D(o.at)+(o.sig?'':' (بدون امضای تعریف‌شده)');
-    else if(m.uid){const s=(w.signers||[]).find(x=>x.uid===m.uid);
-      st=!s?'—':({pending:'⏳ در انتظار امضا',signed:'✅ امضا شد — '+D(s.at),rejected:'❌ عدم تأیید'+(s.note?': '+E(s.note):''),void:'⚪ باطل',invalid:'⚠️ ناسازگار'}[s.status]||s.status)}
-    else st='✍️ خارج از سامانه — امضای دستی';
-    rows.push('<tr><td>'+E(m.name)+'</td><td>'+E(m.title||'')+'</td><td>'+st+'</td></tr>');
+    const me2=U()&&m.uid&&U().uid===m.uid;
+    if(!inc&&o&&m.uid&&m.uid===o.uid)st=(o.sig?'✅':'✔️')+' ثبت‌کننده — '+D(o.at)+(o.sig?'':' (بدون امضای تعریف‌شده)');
+    else if(inc&&m.uid&&m.uid===inc.fromUid)st='✅ ثبت‌کننده (فرستنده)';
+    else if(m.uid){
+      const s2=inc?(inc.others||[]).find(x=>x.uid===m.uid):(w.signers||[]).find(x=>x.uid===m.uid);
+      st=!s2?(me2&&inc&&inc.status==='pending'?'⏳ در انتظار امضای شما':'⏳ در انتظار'):({pending:'⏳ در انتظار امضا',signed:'✅ امضا شد — '+D(s2.at),rejected:'❌ عدم تأیید'+(s2.note?': '+E(s2.note):''),void:'⚪ باطل',invalid:'⚠️ ناسازگار'}[s2.status]||s2.status);
+    }else st='✍️ خارج از سامانه — امضای دستی';
+    rows.push('<tr><td>'+E(m.name)+(me2?' (شما)':'')+'</td><td>'+E(m.title||'')+'</td><td>'+st+'</td></tr>');
   });
   return '<div class="tw"><table class="wfTb"><tr><th>نام</th><th>سمت</th><th>وضعیت</th></tr>'+rows.join('')+'</table></div>';
 }
-function render(){
-  const card=document.getElementById('hvMinutesCard');if(!card)return;
-  const sh=act(),w=W(sh);
-  const btn=document.getElementById('hvMmBtn'),shb=document.getElementById('wfShareBtn'),pn=document.getElementById('wfPanel');
-  if(btn){const t=TYPE_FA[mmTypeOf()];btn.textContent=(isLocked(sh)||(w&&w.state==='signed')?'📝 مشاهدهٔ صورتجلسه ':'📝 صورتجلسه ')+t}
-  const locked=isLocked(sh);
-  if(shb){
-    const show=!!(sh&&!locked&&w&&w.regFp&&HV&&HV.registered&&!(w.incoming&&w.incoming.lock));
-    shb.classList.toggle('hid',!show);
-    shb.disabled=!mmReady(sh);shb.style.opacity=shb.disabled?'.5':'';
-  }
-  const regBtn=document.getElementById('hvRegBtn'),rsb=document.getElementById('hvRevSaveBtn');
-  if(locked){[regBtn,rsb].forEach(b=>{if(b){b.disabled=true;b.style.opacity='.5'}})}
-  if(pn)fillPanel(pn,sh,!!(window.HV&&HV.registered));
-  renderL();
-}
 function panelInner(sh,reg){
   const w=W(sh);const line=statusLine(sh);
-  if(line)return '<div class="wfBox"><div class="wfSt">'+line+'</div>'+(w&&w.mm&&!w.incoming?signersTable(sh):'')+'<div class="wfAc">'+actionHtml(sh)+'</div></div>';
+  if(line)return '<div class="wfBox"><div class="wfSt">'+line+'</div>'+(w&&w.mm?signersTable(sh):'')+'<div class="wfAc">'+actionHtml(sh)+'</div></div>';
   if(w&&w.regFp&&reg)return '<div class="wfHint">'+(mmReady(sh)?'✓ صورتجلسه تکمیل است؛ می‌توانید «اشتراک‌گذاری» را بزنید.':'پس از تکمیل صورتجلسه، دکمهٔ «اشتراک‌گذاری» فعال می‌شود.')+'</div>';
   return '';
 }
@@ -14290,68 +14317,92 @@ function cleanInk(img){
 /* ---------- امضای کاربر توسط سازنده ---------- */
 async function ownerSig(userId,username){
   const m=modal('<h3>✍️ امضای «'+E(username)+'»</h3>'+
-    '<div class="wfM">امضا را روی کادر بکشید یا تصویر امضا را بارگذاری کنید. این امضا فقط در صورتجلسه‌ها و فقط هنگام تأیید/ثبت خود کاربر درج می‌شود.</div>'+
+    '<div class="wfM">امضا را روی کادر بکشید یا عکس آن را بارگذاری کنید. سپس اندازه، چرخش و جای آن را تنظیم کنید؛ تصویر نهایی همان است که در کادر می‌بینید.</div>'+
     '<div id="wfCur" class="wfM">در حال بررسی امضای فعلی…</div>'+
     '<canvas id="wfCv" width="800" height="320" class="wfCv"></canvas>'+
+    '<label class="wfSl">اندازه <input type="range" id="wfSc" min="20" max="200" value="100"><b id="wfScV">۱۰۰٪</b></label>'+
+    '<label class="wfSl">چرخش <input type="range" id="wfRo" min="-180" max="180" value="0"><b id="wfRoV">۰°</b></label>'+
+    '<label class="wfSl">افقی <input type="range" id="wfOx" min="-50" max="50" value="0"><b id="wfOxV">۰</b></label>'+
+    '<label class="wfSl">عمودی <input type="range" id="wfOy" min="-50" max="50" value="0"><b id="wfOyV">۰</b></label>'+
+    '<div class="wfAc"><button type="button" class="o" id="wfRs">↺ بازنشانی تنظیمات</button><button type="button" class="o" id="wfRt">⟳ ۹۰°</button></div>'+
     '<label class="wfRd"><input type="checkbox" id="wfWh" checked> حذف خودکار پس‌زمینهٔ کاغذ (برای عکس امضا روی کاغذ سفید)</label>'+
     '<div class="wfAc"><button type="button" class="o" id="wfClr">پاک کردن</button><button type="button" class="o" id="wfUp">🖼 بارگذاری تصویر</button><button type="button" class="o" id="wfCm">📷 عکس گرفتن</button><input type="file" id="wfFl" accept="image/*" class="hid"><input type="file" id="wfFc" accept="image/*" capture="environment" class="hid"></div>'+
     '<div id="wfEr" class="wfEr"></div>'+
     '<div class="wfAc"><button type="button" id="wfSv">💾 ذخیره امضا</button><button type="button" class="o" id="wfDl">🗑 حذف امضا</button><button type="button" class="o" id="wfX">بستن</button></div>',true);
   m.style.zIndex=100300;
-  const cv=m.querySelector('#wfCv'),cx=cv.getContext('2d');
-  const R=(fn)=>(...a)=>{try{return fn(...a)}catch(e){m.querySelector('#wfEr').textContent=em(e)}};
-  cx.lineWidth=6;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0a1a8a';
-  let dr=false,dirty=false;
+  const $=q=>m.querySelector(q);
+  const cv=$('#wfCv'),cx=cv.getContext('2d');
+  const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;
+  const bx=base.getContext('2d');
+  bx.lineWidth=6;bx.lineCap='round';bx.lineJoin='round';bx.strokeStyle='#0a1a8a';
+  let sc=100,ro=0,ox=0,oy=0,dr=false,dirty=false;
+  const idle=()=>sc===100&&ro===0&&ox===0&&oy===0;
+  const faN=v=>fa(v);
+  function paint(){
+    cx.clearRect(0,0,cv.width,cv.height);cx.save();
+    cx.translate(cv.width/2+ox*cv.width/100,cv.height/2+oy*cv.height/100);
+    cx.rotate(ro*Math.PI/180);cx.scale(sc/100,sc/100);
+    cx.drawImage(base,-cv.width/2,-cv.height/2);cx.restore();
+    $('#wfScV').textContent=faN(sc)+'٪';$('#wfRoV').textContent=faN(ro)+'°';$('#wfOxV').textContent=faN(ox);$('#wfOyV').textContent=faN(oy);
+  }
+  function bake(){ /* تنظیمات فعلی در تصویر پایه ثبت می‌شود تا ترسیم/تنظیم بعدی روی نتیجهٔ دیده‌شده کار کند */
+    if(idle())return;
+    const t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;
+    t.getContext('2d').drawImage(cv,0,0);
+    bx.clearRect(0,0,base.width,base.height);bx.drawImage(t,0,0);
+    sc=100;ro=0;ox=0;oy=0;$('#wfSc').value=100;$('#wfRo').value=0;$('#wfOx').value=0;$('#wfOy').value=0;paint();
+  }
+  const setters={wfSc:v=>sc=v,wfRo:v=>ro=v,wfOx:v=>ox=v,wfOy:v=>oy=v};
+  Object.keys(setters).forEach(id=>{$('#'+id).oninput=e=>{setters[id](+e.target.value);dirty=true;paint()}});
+  $('#wfRs').onclick=()=>{sc=100;ro=0;ox=0;oy=0;$('#wfSc').value=100;$('#wfRo').value=0;$('#wfOx').value=0;$('#wfOy').value=0;paint()};
+  $('#wfRt').onclick=()=>{ro=((ro+90+180)%360)-180;$('#wfRo').value=ro;dirty=true;paint()};
   const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
   cv.style.touchAction='none';
-  cv.onpointerdown=e=>{dr=true;dirty=true;const p=pos(e);cx.beginPath();cx.moveTo(p.x,p.y);cv.setPointerCapture(e.pointerId)};
-  cv.onpointermove=e=>{if(!dr)return;const p=pos(e);cx.lineTo(p.x,p.y);cx.stroke()};
+  cv.onpointerdown=e=>{bake();dr=true;dirty=true;const p=pos(e);bx.beginPath();bx.moveTo(p.x,p.y);bx.lineTo(p.x+0.01,p.y);bx.stroke();paint();cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!dr)return;const p=pos(e);bx.lineTo(p.x,p.y);bx.stroke();paint()};
   cv.onpointerup=cv.onpointercancel=()=>{dr=false};
-  const clear=()=>{cx.clearRect(0,0,cv.width,cv.height);dirty=false};
-  m.querySelector('#wfClr').onclick=clear;
-  m.querySelector('#wfX').onclick=()=>m.remove();
-  m.querySelector('#wfUp').onclick=()=>m.querySelector('#wfFl').click();
-  m.querySelector('#wfCm').onclick=()=>m.querySelector('#wfFc').click();
+  const clear=()=>{bx.clearRect(0,0,base.width,base.height);sc=100;ro=0;ox=0;oy=0;['wfSc','wfRo','wfOx','wfOy'].forEach(id=>$('#'+id).value=id==='wfSc'?100:0);dirty=false;paint()};
+  $('#wfClr').onclick=clear;$('#wfX').onclick=()=>m.remove();
+  $('#wfUp').onclick=()=>$('#wfFl').click();$('#wfCm').onclick=()=>$('#wfFc').click();
   const onFile=e=>{
     const f=e.target.files&&e.target.files[0];if(!f)return;
-    const er=m.querySelector('#wfEr');er.textContent='';
+    const er=$('#wfEr');er.textContent='';
     const img=new Image();
     img.onload=()=>{
       try{
         clear();
-        if(m.querySelector('#wfWh').checked){
-          const c=cleanInk(img);
-          if(!c){er.textContent='امضایی در تصویر پیدا نشد؛ با نور بهتر و امضای پررنگ‌تر دوباره عکس بگیرید.';return}
-          const k=Math.min((cv.width*0.94)/c.width,(cv.height*0.9)/c.height);
-          const w=c.width*k,h=c.height*k;cx.drawImage(c,(cv.width-w)/2,(cv.height-h)/2,w,h);
-        }else{
-          const k=Math.min(cv.width/img.width,cv.height/img.height);
-          const w=img.width*k,h=img.height*k;cx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
+        let src=img;
+        if($('#wfWh').checked){
+          src=cleanInk(img);
+          if(!src){er.textContent='امضایی در تصویر پیدا نشد؛ با نور بهتر و امضای پررنگ‌تر دوباره عکس بگیرید.';return}
         }
-        dirty=true;
+        const k=Math.min((base.width*0.94)/src.width,(base.height*0.9)/src.height);
+        const w=src.width*k,h=src.height*k;bx.drawImage(src,(base.width-w)/2,(base.height-h)/2,w,h);
+        dirty=true;paint();
       }catch(x){er.textContent=em(x)}
       URL.revokeObjectURL(img.src);
     };
     img.onerror=()=>{er.textContent='تصویر خوانده نشد.'};
     img.src=URL.createObjectURL(f);e.target.value='';
   };
-  m.querySelector('#wfFl').onchange=onFile;m.querySelector('#wfFc').onchange=onFile;
+  $('#wfFl').onchange=onFile;$('#wfFc').onchange=onFile;
+  paint();
   try{
-    const s=await rpc('hk3_get_signature',{p_user:userId});
-    m.querySelector('#wfCur').innerHTML=s?'امضای فعلی: <img src="'+E(s)+'" style="height:44px;vertical-align:middle;background:#fff;border:1px solid var(--bd);border-radius:6px">':'هنوز امضایی تعریف نشده است.';
-  }catch(e){m.querySelector('#wfCur').textContent=em(e)}
-  m.querySelector('#wfSv').onclick=async()=>{
-    const er=m.querySelector('#wfEr');er.textContent='';
+    const s0=await rpc('hk3_get_signature',{p_user:userId});
+    $('#wfCur').innerHTML=s0?'امضای فعلی: <img src="'+E(s0)+'" style="height:44px;vertical-align:middle;background:#fff;border:1px solid var(--bd);border-radius:6px">':'هنوز امضایی تعریف نشده است.';
+  }catch(e){$('#wfCur').textContent=em(e)}
+  $('#wfSv').onclick=async()=>{
+    const er=$('#wfEr');er.textContent='';
     if(!dirty)return er.textContent='ابتدا امضا را بکشید یا تصویر بارگذاری کنید.';
     const d=cx.getImageData(0,0,cv.width,cv.height).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]>20){any=true;break}
-    if(!any)return er.textContent='کادر خالی است.';
+    if(!any)return er.textContent='کادر خالی است (امضا از کادر بیرون رفته است).';
     try{await rpc('hk3_set_signature',{p_user:userId,p_sig:cv.toDataURL('image/png')});sigC=null;m.remove();note('✅ امضای «'+username+'» ذخیره شد.')}
     catch(e2){er.textContent=em(e2)}
   };
-  m.querySelector('#wfDl').onclick=async()=>{
+  $('#wfDl').onclick=async()=>{
     if(!confirm('امضای «'+username+'» حذف شود؟'))return;
     try{await rpc('hk3_set_signature',{p_user:userId,p_sig:null});sigC=null;m.remove();note('امضا حذف شد.')}
-    catch(e2){m.querySelector('#wfEr').textContent=em(e2)}
+    catch(e2){$('#wfEr').textContent=em(e2)}
   };
 }
 
