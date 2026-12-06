@@ -1439,10 +1439,18 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
     <div class="c" id="minutesCard">
       <b>📝 صورتجلسه و نامه اداری</b>
       <div class="m" style="font-size:12px;margin:4px 0 8px">دادهٔ این بخش برای «دستیار مکاتبات و نامه‌ها» در AI هم استفاده می‌شود — خروجی با سیاهه کامل</div>
-      <div class="r">
+      <div class="r" id="wfLReg">
+        <button id="wfLRegBtn" type="button" style="flex:1;background:#2f6b3c;font-weight:700">✅ ثبت سیاهه</button>
+      </div>
+      <div class="r hid" id="wfLMm">
         <button id="btnMinutesNeshane" style="flex:1;background:#2f6b3c;font-weight:700">نشانه‌گذاری</button>
         <button id="btnMinutesAvali" class="o" style="flex:1">بازدید اولیه</button>
       </div>
+      <div class="r hid" id="wfLShareRow" style="margin-top:8px">
+        <button id="wfLViewBtn" type="button" class="hid" style="flex:1.4;background:#2f6b3c;font-weight:700">📝 مشاهدهٔ صورتجلسه</button>
+        <button id="wfLShareBtn" type="button" class="hid" style="flex:1;background:#3a7bd5;font-weight:700">📤 اشتراک‌گذاری</button>
+      </div>
+      <div id="wfLPanel" class="hid"></div>
     </div>
     <div class="c" id="expCard">
       <b>خروجی و اشتراک‌گذاری</b>
@@ -4597,7 +4605,7 @@ function softReload(){
   const add=T.length-before;
   // همگام‌سازی بی‌صدا؛ بدون پیام مزاحم
 }
-const store=()=>{saveActive();bnr();try{if(window.syncSoon)window.syncSoon()}catch(e){}};
+const store=()=>{saveActive();bnr();try{if(window.WF)WF.renderL()}catch(e){}try{if(window.syncSoon)window.syncSoon()}catch(e){}};
 
 document.getElementById('btnModeGarden').onclick = () => {
   if ((getActiveSheet().mode||'garden')==='garden') return;
@@ -12242,7 +12250,7 @@ if(Q('#mmGo')) Q('#mmGo').onclick=async ()=>{
     letterNo: (Q('#mmLetterNo')&&Q('#mmLetterNo').value.trim()) || '……',
     letterDate: (Q('#mmLetterDate')&&Q('#mmLetterDate').value.trim()) || '……',
     reason: (Q('#mmReason')&&Q('#mmReason').value.trim()) || '……',
-    members: (isHvMinutesType(mmType)&&window.WF ? WF.decorate(sh,members) : members), mmNo: (Q('#mmNo')&&Q('#mmNo').value.trim()) || '',
+    members: (window.WF ? WF.decorate(sh,members) : members), mmNo: (Q('#mmNo')&&Q('#mmNo').value.trim()) || '',
     peyvast: (Q('#mmPeyvast')&&Q('#mmPeyvast').value.trim()) || '',
     trees
   };
@@ -12263,7 +12271,7 @@ if(Q('#mmGo')) Q('#mmGo').onclick=async ()=>{
     _mmLast = {html: doc.html, text: doc.plain, sheet: sh, type: mmType, opts};
   }
 
-  try{ if(isHvMinutesType(mmType) && window.WF) WF.onMinutes(sh, opts); }catch(e){ console.error(e); }
+  try{ if(window.WF) WF.onMinutes(sh, opts); }catch(e){ console.error(e); }
   Q('#minutesModal').classList.add('hid');
   if(Q('#mmPreview')) Q('#mmPreview').innerHTML = doc.html;
   if(Q('#mmResultModal')) Q('#mmResultModal').classList.remove('hid');
@@ -13670,7 +13678,7 @@ function cyrb(str){ /* اثرانگشت همگام و سریع برای تشخی
 }
 const RT=['id','uid','ua','h','_sg','rua','bk','wf'];
 function snap(sh){const o={};Object.keys(sh).forEach(k=>{if(RT.indexOf(k)<0)o[k]=sh[k]});return clone(o)}
-function fp(sh){return cyrb(canon(snap(sh)))}
+function fp(sh){const o=snap(sh);delete o.mmCoord;return cyrb(canon(o))}
 function flush(){try{if(typeof hvFlushSave==='function')hvFlushSave()}catch(e){} try{saveActive()}catch(e){}}
 function commit(sh){try{store()}catch(e){try{saveActive()}catch(_){}}}
 function hist(w,t){w.hist=w.hist||[];w.hist.push({t:Date.now(),e:t});if(w.hist.length>60)w.hist.shift()}
@@ -13746,7 +13754,7 @@ async function onRegister(){
 
 /* ---------- ثبت صورتجلسه ---------- */
 function onMinutes(sh,opts){
-  const w=W(sh);if(!w||!w.regFp||w.regFp!==fp(sh))return;
+  const w=W(sh);if(!sh||sh!==act()||!w||!w.regFp||w.regFp!==fp(sh))return;
   const o=clone(Object.assign({},opts,{trees:undefined}));
   o.members=(opts.members||[]).map(m=>({name:m.name,title:m.title,uid:m.uid||null}));
   w.mm={type:opts.type,opts:o,at:Date.now(),fp:w.regFp};
@@ -14150,16 +14158,35 @@ function render(){
   }
   const regBtn=document.getElementById('hvRegBtn'),rsb=document.getElementById('hvRevSaveBtn');
   if(locked){[regBtn,rsb].forEach(b=>{if(b){b.disabled=true;b.style.opacity='.5'}})}
-  if(pn){
-    let h='';
-    const line=statusLine(sh);
-    if(line){h='<div class="wfBox"><div class="wfSt">'+line+'</div>'+(w&&w.mm&&!w.incoming?signersTable(sh):'')+'<div class="wfAc">'+actionHtml(sh)+'</div></div>'}
-    else if(w&&w.regFp&&HV&&HV.registered){
-      h='<div class="wfHint">'+(mmReady(sh)?'✓ صورتجلسه تکمیل است؛ می‌توانید «اشتراک‌گذاری» را بزنید.':'پس از تکمیل صورتجلسه، دکمهٔ «اشتراک‌گذاری» فعال می‌شود.')+'</div>';
-    }
-    pn.innerHTML=h;pn.classList.toggle('hid',!h);
-    bindActions(pn,sh);
+  if(pn)fillPanel(pn,sh,!!(window.HV&&HV.registered));
+  renderL();
+}
+function panelInner(sh,reg){
+  const w=W(sh);const line=statusLine(sh);
+  if(line)return '<div class="wfBox"><div class="wfSt">'+line+'</div>'+(w&&w.mm&&!w.incoming?signersTable(sh):'')+'<div class="wfAc">'+actionHtml(sh)+'</div></div>';
+  if(w&&w.regFp&&reg)return '<div class="wfHint">'+(mmReady(sh)?'✓ صورتجلسه تکمیل است؛ می‌توانید «اشتراک‌گذاری» را بزنید.':'پس از تکمیل صورتجلسه، دکمهٔ «اشتراک‌گذاری» فعال می‌شود.')+'</div>';
+  return '';
+}
+function fillPanel(pn,sh,reg){const h=panelInner(sh,reg);pn.innerHTML=h;pn.classList.toggle('hid',!h);bindActions(pn,sh)}
+/* تب «سیاهه»: ثبت ← صورتجلسه ← اشتراک‌گذاری */
+function renderL(){
+  const card=document.getElementById('minutesCard');if(!card)return;
+  const sh=act(),w=W(sh);if(!sh)return;
+  const locked=isLocked(sh);let reg=locked;
+  if(!locked&&w&&w.regFp){
+    if(fp(sh)===w.regFp)reg=true;
+    else{w.state='draft';w.regFp=null;w.owner=null;hist(w,'داده‌ها پس از ثبت تغییر کرد؛ ثبت باطل شد');try{saveActive()}catch(e){}}
   }
+  const $=id=>document.getElementById(id);
+  const hasTrees=(typeof T!=='undefined'&&T.length>0)||((sh.trees||[]).length>0);
+  const rg=$('wfLReg'),mm=$('wfLMm'),vb=$('wfLViewBtn'),sb=$('wfLShareBtn'),sr=$('wfLShareRow'),pn=$('wfLPanel');
+  if(rg){rg.classList.toggle('hid',reg||locked);const b=$('wfLRegBtn');if(b){b.disabled=!hasTrees;b.style.opacity=hasTrees?'':'.5'}}
+  if(mm)mm.classList.toggle('hid',!(reg&&!locked));
+  const canShare=!!(reg&&!locked);
+  if(vb)vb.classList.toggle('hid',!(locked&&w&&w.mm));
+  if(sb){sb.classList.toggle('hid',!canShare);sb.disabled=!mmReady(sh);sb.style.opacity=sb.disabled?'.5':''}
+  if(sr)sr.classList.toggle('hid',!((canShare)||(locked&&w&&w.mm)));
+  if(pn)fillPanel(pn,sh,reg);
 }
 function bar(){
   let b=document.getElementById('wfBar');
@@ -14202,6 +14229,9 @@ function install(){
   const sw=window.switchSheet;
   if(typeof sw==='function'&&!sw.__wf){const g=function(){const r=sw.apply(this,arguments);setTimeout(()=>{try{afterState(false)}catch(e){}},0);return r};g.__wf=1;window.switchSheet=g}
   const mb=document.getElementById('hvMmBtn');if(mb)mb.onclick=onMinutesClick;
+  const rb=document.getElementById('wfLRegBtn');if(rb)rb.onclick=()=>{if(!(typeof T!=='undefined'&&T.length))return note('ابتدا سیاهه را تکمیل کنید.',1);onRegister()};
+  const vb2=document.getElementById('wfLViewBtn');if(vb2)vb2.onclick=showStoredMinutes;
+  const lsb=document.getElementById('wfLShareBtn');if(lsb)lsb.onclick=openShare;
   const sb=document.getElementById('wfShareBtn');if(sb)sb.onclick=openShare;
   const A=document.getElementById('acct');
   if(A){
@@ -14214,20 +14244,63 @@ function install(){
   setTimeout(()=>{try{afterState(false)}catch(e){}},300);
 }
 
+/* حذف پس‌زمینهٔ کاغذ از عکس امضا: روشنایی کاغذ در هر ناحیه برآورد می‌شود (حتی با سایه و نور ناهموار)،
+   فقط جوهر نگه داشته و بدون پس‌زمینه (PNG شفاف) و برش‌خورده برگردانده می‌شود. */
+function cleanInk(img){
+  const k=Math.min(1,1600/Math.max(img.width,img.height));
+  const w=Math.max(8,Math.round(img.width*k)),h=Math.max(8,Math.round(img.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h),a=d.data,n=w*h;
+  const lum=new Float32Array(n);
+  for(let i=0;i<n;i++)lum[i]=0.299*a[i*4]+0.587*a[i*4+1]+0.114*a[i*4+2];
+  const cs=Math.max(8,Math.round(Math.min(w,h)/36)),gw=Math.ceil(w/cs),gh=Math.ceil(h/cs);
+  let g=new Float32Array(gw*gh);
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const ci=((y/cs)|0)*gw+((xx/cs)|0),v=lum[y*w+xx];if(v>g[ci])g[ci]=v}
+  const dil=(src)=>{const o=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let xx=0;xx<gw;xx++){let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy,x2=xx+dx;if(yy<0||x2<0||yy>=gh||x2>=gw)continue;const v=src[yy*gw+x2];if(v>m)m=v}o[y*gw+xx]=m}return o};
+  const blur=(src)=>{const o=new Float32Array(gw*gh);for(let y=0;y<gh;y++)for(let xx=0;xx<gw;xx++){let t=0,q=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,x2=xx+dx;if(yy<0||x2<0||yy>=gh||x2>=gw)continue;t+=src[yy*gw+x2];q++}o[y*gw+xx]=t/q}return o};
+  g=blur(dil(g));
+  const al=new Float32Array(n);let cnt=0,r=0,gr=0,b=0;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){
+    const gx=Math.min(gw-1,Math.max(0,(xx-cs/2)/cs)),gy=Math.min(gh-1,Math.max(0,(y-cs/2)/cs));
+    const x0=Math.floor(gx),y0=Math.floor(gy),x1=Math.min(gw-1,x0+1),y1=Math.min(gh-1,y0+1),fx=gx-x0,fy=gy-y0;
+    const bg=(g[y0*gw+x0]*(1-fx)+g[y0*gw+x1]*fx)*(1-fy)+(g[y1*gw+x0]*(1-fx)+g[y1*gw+x1]*fx)*fy;
+    const i=y*w+xx,ratio=bg>30?lum[i]/bg:1;
+    let t=(0.86-ratio)/(0.86-0.55);t=t<=0.1?0:(t>=1?1:t);
+    al[i]=t;
+    if(t>0.8){cnt++;r+=a[i*4];gr+=a[i*4+1];b+=a[i*4+2]}
+  }
+  let ink=[15,25,90];
+  if(cnt>20){ink=[r/cnt,gr/cnt,b/cnt];const L=0.299*ink[0]+0.587*ink[1]+0.114*ink[2];if(L>80){const f=80/L;ink=ink.map(v=>v*f)}}
+  const rowC=new Uint32Array(h),colC=new Uint32Array(w);
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const i=y*w+xx;if(al[i]>0.4){rowC[y]++;colC[xx]++}}
+  const mr=Math.max(2,Math.round(w/400)),mc=Math.max(2,Math.round(h/400));
+  let y0=0,y1=h-1,x0=0,x1=w-1;
+  while(y0<h&&rowC[y0]<mr)y0++;while(y1>y0&&rowC[y1]<mr)y1--;
+  while(x0<w&&colC[x0]<mc)x0++;while(x1>x0&&colC[x1]<mc)x1--;
+  if(y1-y0<4||x1-x0<4)return null;
+  for(let i=0;i<n;i++){a[i*4]=ink[0];a[i*4+1]=ink[1];a[i*4+2]=ink[2];a[i*4+3]=Math.round(al[i]*255)}
+  x.putImageData(d,0,0);
+  const pad=Math.round(Math.max(x1-x0,y1-y0)*0.03)+2;
+  const sx=Math.max(0,x0-pad),sy=Math.max(0,y0-pad),sw=Math.min(w,x1+pad)-sx,sh2=Math.min(h,y1+pad)-sy;
+  const o=document.createElement('canvas');o.width=sw;o.height=sh2;o.getContext('2d').drawImage(c,sx,sy,sw,sh2,0,0,sw,sh2);
+  return o;
+}
+
 /* ---------- امضای کاربر توسط سازنده ---------- */
 async function ownerSig(userId,username){
   const m=modal('<h3>✍️ امضای «'+E(username)+'»</h3>'+
     '<div class="wfM">امضا را روی کادر بکشید یا تصویر امضا را بارگذاری کنید. این امضا فقط در صورتجلسه‌ها و فقط هنگام تأیید/ثبت خود کاربر درج می‌شود.</div>'+
     '<div id="wfCur" class="wfM">در حال بررسی امضای فعلی…</div>'+
-    '<canvas id="wfCv" width="400" height="160" class="wfCv"></canvas>'+
-    '<label class="wfRd"><input type="checkbox" id="wfWh" checked> سفیدی تصویر شفاف شود (برای عکس امضا روی کاغذ)</label>'+
-    '<div class="wfAc"><button type="button" class="o" id="wfClr">پاک کردن</button><button type="button" class="o" id="wfUp">🖼 بارگذاری تصویر</button><input type="file" id="wfFl" accept="image/*" class="hid"></div>'+
+    '<canvas id="wfCv" width="800" height="320" class="wfCv"></canvas>'+
+    '<label class="wfRd"><input type="checkbox" id="wfWh" checked> حذف خودکار پس‌زمینهٔ کاغذ (برای عکس امضا روی کاغذ سفید)</label>'+
+    '<div class="wfAc"><button type="button" class="o" id="wfClr">پاک کردن</button><button type="button" class="o" id="wfUp">🖼 بارگذاری تصویر</button><button type="button" class="o" id="wfCm">📷 عکس گرفتن</button><input type="file" id="wfFl" accept="image/*" class="hid"><input type="file" id="wfFc" accept="image/*" capture="environment" class="hid"></div>'+
     '<div id="wfEr" class="wfEr"></div>'+
     '<div class="wfAc"><button type="button" id="wfSv">💾 ذخیره امضا</button><button type="button" class="o" id="wfDl">🗑 حذف امضا</button><button type="button" class="o" id="wfX">بستن</button></div>',true);
   m.style.zIndex=100300;
   const cv=m.querySelector('#wfCv'),cx=cv.getContext('2d');
   const R=(fn)=>(...a)=>{try{return fn(...a)}catch(e){m.querySelector('#wfEr').textContent=em(e)}};
-  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0a1a8a';
+  cx.lineWidth=6;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0a1a8a';
   let dr=false,dirty=false;
   const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
   cv.style.touchAction='none';
@@ -14238,19 +14311,31 @@ async function ownerSig(userId,username){
   m.querySelector('#wfClr').onclick=clear;
   m.querySelector('#wfX').onclick=()=>m.remove();
   m.querySelector('#wfUp').onclick=()=>m.querySelector('#wfFl').click();
-  m.querySelector('#wfFl').onchange=e=>{
+  m.querySelector('#wfCm').onclick=()=>m.querySelector('#wfFc').click();
+  const onFile=e=>{
     const f=e.target.files&&e.target.files[0];if(!f)return;
-    const img=new Image();img.onload=()=>{
-      clear();const k=Math.min(cv.width/img.width,cv.height/img.height);
-      const w=img.width*k,h=img.height*k;cx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
-      if(m.querySelector('#wfWh').checked){
-        const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
-        for(let i=0;i<a.length;i+=4){const lum=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2];if(lum>215)a[i+3]=0;else if(lum>150)a[i+3]=Math.round(a[i+3]*(215-lum)/65)}
-        cx.putImageData(d,0,0);
-      }
-      dirty=true;URL.revokeObjectURL(img.src);
-    };img.src=URL.createObjectURL(f);e.target.value='';
+    const er=m.querySelector('#wfEr');er.textContent='';
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        clear();
+        if(m.querySelector('#wfWh').checked){
+          const c=cleanInk(img);
+          if(!c){er.textContent='امضایی در تصویر پیدا نشد؛ با نور بهتر و امضای پررنگ‌تر دوباره عکس بگیرید.';return}
+          const k=Math.min((cv.width*0.94)/c.width,(cv.height*0.9)/c.height);
+          const w=c.width*k,h=c.height*k;cx.drawImage(c,(cv.width-w)/2,(cv.height-h)/2,w,h);
+        }else{
+          const k=Math.min(cv.width/img.width,cv.height/img.height);
+          const w=img.width*k,h=img.height*k;cx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
+        }
+        dirty=true;
+      }catch(x){er.textContent=em(x)}
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=()=>{er.textContent='تصویر خوانده نشد.'};
+    img.src=URL.createObjectURL(f);e.target.value='';
   };
+  m.querySelector('#wfFl').onchange=onFile;m.querySelector('#wfFc').onchange=onFile;
   try{
     const s=await rpc('hk3_get_signature',{p_user:userId});
     m.querySelector('#wfCur').innerHTML=s?'امضای فعلی: <img src="'+E(s)+'" style="height:44px;vertical-align:middle;background:#fff;border:1px solid var(--bd);border-radius:6px">':'هنوز امضایی تعریف نشده است.';
@@ -14270,9 +14355,9 @@ async function ownerSig(userId,username){
   };
 }
 
-window.WF={isLocked,lockMsg,isRegistered,syncRegState,onRegister,onMinutes,decorate,render,bar,afterState,
+window.WF={renderL,isLocked,lockMsg,isRegistered,syncRegState,onRegister,onMinutes,decorate,render,bar,afterState,
   pickUser,directory,ownerSig,openInbox,openShare,me:U,lastMembers:sh=>{const w=W(sh||act());return w&&w.lastMembers||null},canDelete,
-  _fp:fp,_snap:snap};
+  _fp:fp,_snap:snap,_cleanInk:cleanInk};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
 
