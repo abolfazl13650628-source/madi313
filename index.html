@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6b3c">
-<meta name="app-build" content="2026-12-03-10">
+<meta name="app-build" content="2026-12-05-1">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1590,11 +1590,11 @@ window.needOcr=async()=>{if(typeof Tesseract==='undefined')await loadLib('https:
       <div class="c hid" id="hvMinutesCard">
         <b>📝 صورتجلسه</b>
         <div class="m" style="font-size:12px;margin:4px 0 8px">پس از ثبت، صورتجلسهٔ متناسب با عملیات را از همین بخش بسازید.</div>
-        <div style="display:grid;grid-template-columns:1fr;gap:8px">
-          <button id="hvMmBothBtn" type="button" style="width:100%;padding:12px;font-size:15px;font-weight:700;background:#2f6b3c">📝 صورتجلسه تجدید حجم و استحصال همزمان</button>
-          <button id="hvMmRevBtn" type="button" style="width:100%;padding:12px;font-size:15px;font-weight:700;background:#2f6b3c">📝 صورتجلسه تجدید حجم</button>
-          <button id="hvMmHarvBtn" type="button" style="width:100%;padding:12px;font-size:15px;font-weight:700;background:#2f6b3c">📝 صورتجلسه دسته استحصال</button>
+        <div style="display:flex;gap:8px;align-items:stretch">
+          <button id="hvMmBtn" type="button" style="flex:1.4;min-width:0;padding:12px 6px;font-size:15px;font-weight:700;background:#2f6b3c">📝 صورتجلسه</button>
+          <button id="wfShareBtn" type="button" class="hid" style="flex:1;min-width:0;padding:12px 6px;font-size:15px;font-weight:700;background:#3a7bd5">📤 اشتراک‌گذاری</button>
         </div>
+        <div id="wfPanel" class="hid"></div>
       </div>
       <div class="c hid" id="hvExpCard">
         <b>خروجی و اشتراک‌گذاری</b>
@@ -2483,6 +2483,7 @@ function hvHasHvgData(which){
 }
 function isMarkingLocked(){
   /* پس از اولین دادهٔ تجدید حجم یا استحصال، نشانه‌گذاری کاملاً قفل می‌شود (افزودن/ویرایش/حذف ممنوع) */
+  if(window.WF && WF.isLocked()) return true;
   return hvHasHvgData('r') || hvHasHvgData('h');
 }
 function syncMarkingLockUI(){
@@ -2497,6 +2498,7 @@ function syncMarkingLockUI(){
 }
 function isRenewalEditLocked(){
   /* پس از اولین ذخیرهٔ استحصال، تجدید حجم قفل ویرایش/حذف می‌شود */
+  if(window.WF && WF.isLocked()) return true;
   return hvHasHvgData('h');
 }
 function hvAnyHvData(){
@@ -2520,6 +2522,7 @@ function hvSyncEntryPath(){
   if(sh.hvEntryPath!=='b' && sh.hvEntryPath!=='sep') sh.hvEntryPath='sep';
 }
 function hvIsViewOnly(mode){
+  if(window.WF && WF.isLocked()) return true;
   const path=hvGetEntryPath();
   if(!path || !hvAnyHvData()) return false;
   if(mode==='b') return path==='sep';
@@ -2527,6 +2530,7 @@ function hvIsViewOnly(mode){
   return false;
 }
 function hvViewOnlyMsg(mode){
+  if(window.WF && WF.isLocked()) return WF.lockMsg();
   if(mode==='b')
     return '⚠️ برای این عرصه داده در تب «تجدید حجم» یا «استحصال» جداگانه وارد شده است. تب «تجدید حجم و استحصال همزمان» فقط برای مشاهده، دریافت خروجی و صورتجلسه فعال است و امکان ویرایش/ورود جدید ندارد. اگر می‌خواهید از تب همزمان استفاده کنید، ابتدا همهٔ موارد واردشده در تب‌های جداگانه را پاک کنید.';
   return '⚠️ برای این عرصه داده از مسیر «تجدید حجم و استحصال همزمان» ثبت شده است. تب‌های جداگانه فقط برای مشاهده، دریافت خروجی و صورتجلسه فعال‌اند و امکان ویرایش/ورود جدید ندارند. اگر می‌خواهید از تب جداگانه استفاده کنید، ابتدا موارد مسیر همزمان را پاک کنید.';
@@ -2883,6 +2887,7 @@ function hvHasAnyHvData(){
   return hvHasHvgData('r') || hvHasHvgData('h');
 }
 function hvUpdatePostRegUI(){
+  try{ if(window.WF) WF.syncRegState(); }catch(e){}
   const regOk = !!(HV && HV.registered);
   const hasData = hvHasAnyHvData();
   const mm=hvQ('hvMinutesCard'), ex=hvQ('hvExpCard');
@@ -2916,6 +2921,7 @@ function hvUpdatePostRegUI(){
     else rsMsg.textContent='';
   }
   try{ syncMarkingLockUI(); }catch(e){}
+  try{ if(window.WF) WF.render(); }catch(e){}
 }
 function hvRenderSp(){
   const sel=hvQ('hvSpSel'), form=hvQ('hvSpForm');
@@ -3362,7 +3368,7 @@ function hvRenderSummary(){
 }
 function sh0(){ try{ return getActiveSheet(); }catch(e){ return null; } }
 function hvDashSetup(){
-  HV.registered = false;
+  HV.registered = !!(window.WF && WF.isRegistered());
   hvRenderSummary();
   try{ hvUpdatePostRegUI(); }catch(e){}
 }
@@ -4341,6 +4347,7 @@ function hvInit(){
     try{ hvFlushSave(); }catch(e){}
     if(!hvHasAnyHvData()){ alert('ابتدا کاتین یا دادهٔ عملیات را وارد کنید.'); return; }
     HV.registered = true;
+    try{ if(window.WF) WF.onRegister(); }catch(e){ console.error(e); }
     hvUpdatePostRegUI();
     try{ const mm=hvQ('hvMinutesCard'); if(mm) mm.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
   };
@@ -4533,11 +4540,16 @@ function saveActive(){
   if(window.__hkFreeze)return;
   const sh=getActiveSheet();if(!sh)return;
   // همیشه کپی عمیق — جلوگیری از اشتراک ارجاع بین سربرگ‌ها
+  if(window.WF && WF.isLocked(sh)){
+    /* پروندهٔ قفل: هیچ تغییری روی داده نوشته نمی‌شود؛ حافظهٔ کاری به نسخهٔ قفل‌شده برمی‌گردد */
+    try{ T=deepClone(sh.trees||[]); MAPP=deepClone((sh.map&&sh.map.p)||[]); }catch(e){}
+  } else {
   sh.trees=deepClone(T||[]);
   if(MAPP && MAPP.length) sh.map=deepClone({p:MAPP,z:MAPZ,nm:MAPNM||''});
   else delete sh.map;
   if(TRACK && TRACK.length>0) sh.track=deepClone(TRACK);
   else delete sh.track;
+  }
   try{
     const sg=(function(str){let h=5381;for(let i=0;i<str.length;i++)h=(h*33^str.charCodeAt(i))>>>0;return h+':'+str.length})(JSON.stringify(sh,(k,v)=>(k==='ua'||k==='h'||k==='_sg'||k==='rua'||k==='bk')?undefined:v));
     if(sg!==sh._sg||!sh.ua){sh._sg=sg;sh.ua=Date.now()}
@@ -8694,8 +8706,8 @@ async function hkSignIn(u,p){
 }
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const hs=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+':'+s.length};
-const shash=s=>hs(JSON.stringify([s.name,s.trees||[],s.map||null,s.mode||null,s.volClass||null,(s.track||[]).length,!!s.projectSaved,s.hvg||null,s.hvw||null,s.hvEntryPath||null,!!s.hvRevSaved]));
-function applyExt(o,d){ const e=d&&d.ext; if(!e) return; if(e.projectSaved) o.projectSaved=true; if(e.snapName) o.snapName=e.snapName; if(e.savedAt) o.savedAt=e.savedAt; if(e.hvg) o.hvg=e.hvg; if(e.hvw) o.hvw=e.hvw; if(e.hvEntryPath) o.hvEntryPath=e.hvEntryPath; if(e.hvRevSaved) o.hvRevSaved=true; }
+const shash=s=>hs(JSON.stringify([s.name,s.trees||[],s.map||null,s.mode||null,s.volClass||null,(s.track||[]).length,!!s.projectSaved,s.hvg||null,s.hvw||null,s.hvEntryPath||null,!!s.hvRevSaved,s.wf||null]));
+function applyExt(o,d){ const e=d&&d.ext; if(!e) return; if(e.projectSaved) o.projectSaved=true; if(e.snapName) o.snapName=e.snapName; if(e.savedAt) o.savedAt=e.savedAt; if(e.hvg) o.hvg=e.hvg; if(e.hvw) o.hvw=e.hvw; if(e.hvEntryPath) o.hvEntryPath=e.hvEntryPath; if(e.hvRevSaved) o.hvRevSaved=true; if(e.mv===2){ if(e.wf) o.wf=e.wf; else delete o.wf; } }
 
 async function api(p,m,b,x){
   const au=p.startsWith('/auth/')||!S?SB_KEY:S.access_token;
@@ -9456,7 +9468,7 @@ function row(s){
     user_id: S.uid,
     uid: s.uid,
     name: s.name||'',
-    data: {trees:s.trees||[], map:s.map||null, mode:s.mode||null, volClass:s.volClass||null, track:(s.track&&s.track.length)?s.track:null, minutesText:s.minutesText||null, ext:{mv:2,projectSaved:!!s.projectSaved, snapName:s.snapName||null, savedAt:s.savedAt||null, hvg:s.hvg||null, hvw:s.hvw||null, hvEntryPath:s.hvEntryPath||null, hvRevSaved:!!s.hvRevSaved}},
+    data: {trees:s.trees||[], map:s.map||null, mode:s.mode||null, volClass:s.volClass||null, track:(s.track&&s.track.length)?s.track:null, minutesText:s.minutesText||null, ext:{mv:2,projectSaved:!!s.projectSaved, snapName:s.snapName||null, savedAt:s.savedAt||null, hvg:s.hvg||null, hvw:s.hvw||null, hvEntryPath:s.hvEntryPath||null, hvRevSaved:!!s.hvRevSaved, wf:s.wf||null}},
     ua: s.ua||Date.now(),
     deleted: false
   };
@@ -11951,14 +11963,26 @@ function saveMmSettings(){
   }catch(e){}
 }
 
-function addMmMember(name='', title=''){
+function addMmMember(name='', title='', uid=''){
   const wrap=Q('#mmMembers'); if(!wrap)return;
   const row=document.createElement('div');
   row.style.cssText='display:flex;gap:6px;align-items:center';
-  row.innerHTML='<input placeholder="نام و نام خانوادگی" value="'+esc(name)+'" style="flex:1.2">'+
+  if(uid) row.dataset.uid=uid;
+  row.innerHTML='<input class="mmNm" placeholder="نام کاربری یا نام فرد" value="'+esc(name)+'" style="flex:1.2">'+
                 '<input placeholder="سمت" value="'+esc(title)+'" style="flex:1">'+
-                '<button type="button" class="o" style="padding:4px 8px;font-size:14px;flex:0">−</button>';
-  row.querySelector('button').onclick=()=>{if(wrap.children.length>1)row.remove()};
+                '<button type="button" class="o mmPk" title="انتخاب کاربر سامانه" style="padding:4px 8px;font-size:14px;flex:0">👤</button>'+
+                '<button type="button" class="o mmRm" style="padding:4px 8px;font-size:14px;flex:0">−</button>';
+  const nm=row.querySelector('.mmNm'), pk=row.querySelector('.mmPk');
+  const mark=()=>{ nm.style.borderColor=row.dataset.uid?'#2f6b3c':''; pk.textContent=row.dataset.uid?'✓👤':'👤'; pk.title=row.dataset.uid?'کاربر سامانه (امضای الکترونیک)':'انتخاب کاربر سامانه'; };
+  mark();
+  nm.addEventListener('input',()=>{ if(row.dataset.uid){ delete row.dataset.uid; mark(); } });
+  pk.onclick=async()=>{
+    if(!window.WF) return;
+    const u=await WF.pickUser({title:'انتخاب کاربر سامانه برای صورتجلسه'});
+    if(!u) return;
+    nm.value=u.username; row.dataset.uid=u.id; mark();
+  };
+  row.querySelector('.mmRm').onclick=()=>{if(wrap.children.length>1)row.remove()};
   wrap.appendChild(row);
 }
 
@@ -11975,7 +11999,16 @@ function openMinutesForm(){
   }catch(e){}
   if(Q('#mmCoord')) Q('#mmCoord').value=coordTxt;
   const mem=Q('#mmMembers');
-  if(mem){ mem.innerHTML=''; addMmMember('هادی آقاجانی','کارشناس بهره‌برداری'); addMmMember('','مسئول واحد منابع طبیعی'); addMmMember('','فرمانده یگان حفاظت'); }
+  if(mem){
+    mem.innerHTML='';
+    const _lm=(window.WF&&WF.lastMembers&&WF.lastMembers());
+    if(_lm&&_lm.length){ _lm.forEach(m=>addMmMember(m.name==='……'?'':m.name, m.title==='……'?'':m.title, m.uid||'')); }
+    else {
+      const _u=(window.WF&&WF.me&&WF.me());
+      if(_u&&_u.uid) addMmMember(_u.name,'کارشناس بهره‌برداری',_u.uid); else addMmMember('هادی آقاجانی','کارشناس بهره‌برداری');
+      addMmMember('','مسئول واحد منابع طبیعی'); addMmMember('','فرمانده یگان حفاظت');
+    }
+  }
   mmType='neshane';
   document.querySelectorAll('#mmTypeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.type==='neshane'));
   if(Q('#mmTypePick')) Q('#mmTypePick').classList.remove('hid');
@@ -12014,6 +12047,10 @@ function openMinutesWithType(type){
   if(Q('#mmAvaliFields')) Q('#mmAvaliFields').classList.toggle('hid', type !== 'avali');
 }
 window.openMinutesWithType = openMinutesWithType;
+window.WF_BRIDGE = {
+  build:o=>buildMinutesDocument(o),
+  show:(doc,sh,type,opts)=>{ _mmLast={html:doc.html,text:doc.plain,sheet:sh,type:type,opts:opts}; if(Q('#mmPreview')) Q('#mmPreview').innerHTML=doc.html; if(Q('#mmResultModal')) Q('#mmResultModal').classList.remove('hid'); }
+};
 
 if(Q('#mmToday')) Q('#mmToday').onclick=()=>{Q('#mmDate').value=new Date().toLocaleDateString('fa-IR')};
 if(Q('#mmCancel')) Q('#mmCancel').onclick=()=>Q('#minutesModal').classList.add('hid');
@@ -12131,7 +12168,7 @@ function buildMinutesDocument(opts){
 
   let sigHtml = '<div class="mmSig">';
   (members||[]).forEach(m=>{
-    sigHtml += '<div><div style="min-height:40px"></div><b>'+mmEsc(m.name)+'</b><br>'+mmEsc(m.title)+'</div>';
+    sigHtml += '<div><div style="min-height:40px">'+(m.sig?'<img src="'+m.sig+'" alt="" style="max-height:46px;max-width:90%">':'')+'</div><b>'+mmEsc(m.name)+'</b><br>'+mmEsc(m.title)+(m.sig&&m.at?'<br><small style="font-size:8pt;color:#555">امضای الکترونیک — '+new Date(m.at).toLocaleDateString('fa-IR')+'</small>':'')+'</div>';
   });
   sigHtml += '</div>';
 
@@ -12185,7 +12222,7 @@ if(Q('#mmGo')) Q('#mmGo').onclick=async ()=>{
     const inputs=row.querySelectorAll('input');
     const name=(inputs[0]&&inputs[0].value.trim())||'';
     const title=(inputs[1]&&inputs[1].value.trim())||'';
-    if(name||title) members.push({name:name||'……', title:title||'……'});
+    if(name||title) members.push({name:name||'……', title:title||'……', uid:row.dataset.uid||null});
   });
   if(!members.length) members.push({name:'……',title:'……'});
 
@@ -12205,7 +12242,7 @@ if(Q('#mmGo')) Q('#mmGo').onclick=async ()=>{
     letterNo: (Q('#mmLetterNo')&&Q('#mmLetterNo').value.trim()) || '……',
     letterDate: (Q('#mmLetterDate')&&Q('#mmLetterDate').value.trim()) || '……',
     reason: (Q('#mmReason')&&Q('#mmReason').value.trim()) || '……',
-    members, mmNo: (Q('#mmNo')&&Q('#mmNo').value.trim()) || '',
+    members: (isHvMinutesType(mmType)&&window.WF ? WF.decorate(sh,members) : members), mmNo: (Q('#mmNo')&&Q('#mmNo').value.trim()) || '',
     peyvast: (Q('#mmPeyvast')&&Q('#mmPeyvast').value.trim()) || '',
     trees
   };
@@ -12226,6 +12263,7 @@ if(Q('#mmGo')) Q('#mmGo').onclick=async ()=>{
     _mmLast = {html: doc.html, text: doc.plain, sheet: sh, type: mmType, opts};
   }
 
+  try{ if(isHvMinutesType(mmType) && window.WF) WF.onMinutes(sh, opts); }catch(e){ console.error(e); }
   Q('#minutesModal').classList.add('hid');
   if(Q('#mmPreview')) Q('#mmPreview').innerHTML = doc.html;
   if(Q('#mmResultModal')) Q('#mmResultModal').classList.remove('hid');
@@ -13379,13 +13417,14 @@ async function vu(bd){
     +'<small>نام ورود: '+E(u.username)+'</small><small>آخرین ورود: '+D(u.last_login)+' · ساخت: '+D(u.created_at)+'</small><small>'+fa(u.devices)+' دستگاه (سقف '+fa(u.max)+') · '+fa(u.sheets)+' سربرگ</small>'
     +'<div class="ac">'+(u.owner?'':'<button data-a="bl" data-i="'+u.id+'" data-j="'+(u.blocked?0:1)+'" class="'+(u.blocked?'':'x')+'">'+(u.blocked?'رفع مسدودی':'مسدود')+'</button>')
      +(u.legacy?'<button data-a="up" data-i="'+u.id+'">⬆️ ارتقا به حساب جدید (برای کد مدیر)</button>':'<button data-a="cd" data-i="'+u.id+'">'+(u.has_code?'تغییر کد مدیر':'تعیین کد مدیر')+'</button>'+(u.has_code?'<button data-a="cx" data-i="'+u.id+'" class="x">حذف کد مدیر</button>':''))+'<button data-a="pw" data-i="'+u.id+'">رمز جدید</button><button data-a="rn" data-i="'+u.id+'">تغییر نام</button>'
-    +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
+    +'<button data-a="cv" data-i="'+u.id+'">📂 ورود به کارتابل</button><button data-a="sg" data-i="'+u.id+'">✍️ امضا</button><button data-a="sh" data-i="'+u.id+'">عرصه‌ها</button>'+(u.owner?'':'<button data-a="lo" data-i="'+u.id+'">خروج اجباری</button><button data-a="del" data-i="'+u.id+'" class="x">حذف</button>')+'</div></div>').join('')||'<div class="m">کاربری نیست.</div>';
     bindAct($('#ul'),async(a,i,j)=>{
       if(a==='bl')return run('hk2_set_blocked',{p_user:i,p_blocked:j==='1'},draw);
       if(a==='pw'){const v=await ask('رمز جدید برای «'+un(i)+'»',{ph:'حداقل ۶ نویسه'});if(v)return run('hk2_set_password',{p_user:i,p_password:v},draw)}
       if(a==='rn'){const v=await ask('نام کاربری جدید',{val:un(i)});if(v)return run('hk2_set_username',{p_user:i,p_username:v},draw)}
       if(a==='mx'){const v=await ask('حداکثر تعداد دستگاه',{val:'5'});if(v)return run('hk2_set_max',{p_user:i,p_max:+v},draw)}
       if(a==='lo')return run('hk2_force_logout',{p_user:i});
+      if(a==='sg')return window.WF&&WF.ownerSig(i,un(i));
       if(a==='cv')return enter(i,un(i));
       if(a==='sh'){selU=i;tab='s';return draw()}
       if(a==='up'){if(await yes('«'+un(i)+'» به مدل جدید منتقل شود؟ نام کاربری، رمز و همهٔ سربرگ‌ها همان می‌ماند؛ فقط کد مدیر قدیمی کنار گذاشته می‌شود و می‌توانید کد جدید تعیین کنید.'))return run('hk2_set_username',{p_user:i,p_username:un(i)},draw);return}
@@ -13458,7 +13497,7 @@ const KEYS=['sheets','activeSheet','snaps','snapKnown','snapDel','snapHash','sbk
 const VK='hk_view',LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let V=null;try{V=JSON.parse(LSg(VK)||'null')}catch(e){}
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-const sdata=s=>({trees:s.trees||[],map:s.map||null,mode:s.mode||null,volClass:s.volClass||null,track:(s.track&&s.track.length)?s.track:null,minutesText:s.minutesText||null,ext:{mv:2,projectSaved:!!s.projectSaved,snapName:s.snapName||null,savedAt:s.savedAt||null,hvg:s.hvg||null,hvw:s.hvw||null,hvEntryPath:s.hvEntryPath||null,hvRevSaved:!!s.hvRevSaved}});
+const sdata=s=>({trees:s.trees||[],map:s.map||null,mode:s.mode||null,volClass:s.volClass||null,track:(s.track&&s.track.length)?s.track:null,minutesText:s.minutesText||null,ext:{mv:2,projectSaved:!!s.projectSaved,snapName:s.snapName||null,savedAt:s.savedAt||null,hvg:s.hvg||null,hvw:s.hvw||null,hvEntryPath:s.hvEntryPath||null,hvRevSaved:!!s.hvRevSaved,wf:s.wf||null}});
 async function enter(id,name){
   if(V)return bad({message:'ابتدا از کارتابل فعلی خارج شوید.'});
   try{
@@ -13466,7 +13505,7 @@ async function enter(id,name){
     try{saveActive()}catch(e){}
     const arr=rows.map((r,i)=>{const d=r.data||{},e=d.ext||{},o={id:i+1,uid:r.uid,name:r.name||'سربرگ',trees:d.trees||[],ua:r.ua||Date.now()};
       if(d.map)o.map=d.map;if(d.mode)o.mode=d.mode;if(d.volClass)o.volClass=d.volClass;if(d.track)o.track=d.track;if(d.minutesText)o.minutesText=d.minutesText;
-      if(e.projectSaved)o.projectSaved=true;if(e.snapName)o.snapName=e.snapName;if(e.savedAt)o.savedAt=e.savedAt;if(e.hvg)o.hvg=e.hvg;if(e.hvw)o.hvw=e.hvw;if(e.hvEntryPath)o.hvEntryPath=e.hvEntryPath;if(e.hvRevSaved)o.hvRevSaved=true;return o});
+      if(e.projectSaved)o.projectSaved=true;if(e.snapName)o.snapName=e.snapName;if(e.savedAt)o.savedAt=e.savedAt;if(e.hvg)o.hvg=e.hvg;if(e.hvw)o.hvw=e.hvw;if(e.hvEntryPath)o.hvEntryPath=e.hvEntryPath;if(e.hvRevSaved)o.hvRevSaved=true;if(e.wf)o.wf=e.wf;return o});
     if(!arr.length)arr.push({id:1,name:'زمین ۱',trees:[],uid:rid(),ua:Date.now()});
     const done=[];
     try{
@@ -13523,6 +13562,718 @@ if(V){
 const pollP=async()=>{try{if(!window.__hkOwner||!window.SB||!SB.user())return;const n=await R('hk2_pending_count');const b=document.getElementById('aOw');if(b)b.textContent='👑 سازنده'+(n>0?' ('+fa(n)+')':'')}catch(e){}};
 setInterval(pollP,45000);setTimeout(pollP,4000);
 window.hkOwnerOpen=open;
+})();
+
+</script>
+<style id="wfStyle">
+#wfNote{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:100500;background:#1d5a2e;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.7;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;text-align:center}
+#wfNote.bad{background:#b3261e}
+.wfOv{position:fixed;inset:0;z-index:100100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.wfBx{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:14px;width:100%;max-width:440px;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.wfBx h3{margin:0;color:var(--ac);font-size:16px}
+.wfSub{font-size:12px;color:var(--mu)}
+.wfM{font-size:12px;color:var(--mu);line-height:1.8}
+.wfM.bad,.wfIt .bad{color:#d33}
+.wfBig{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px;font-size:15px;font-weight:700;text-align:right;background:#2f6b3c}
+.wfBig.b2{background:#3a7bd5}
+.wfBig small{font-size:11px;font-weight:400;opacity:.92;line-height:1.7}
+.wfList{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.wfIt{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:right;background:var(--bg);color:var(--tx);border:1px solid var(--bd);padding:10px}
+.wfIt small{color:var(--mu);font-size:11px}
+.wfCard{border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px}
+.wfCard small{color:var(--mu);font-size:11px}
+.wfRow{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:8px}
+.wfRow>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wfRow small{color:var(--mu);font-size:11px}
+.wfRow select{max-width:48%}
+.wfRd{display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.7}
+.wfEr{color:#d33;font-size:12px;min-height:16px}
+.wfAc{display:flex;gap:6px;flex-wrap:wrap}
+.wfAc button{flex:1;min-width:120px}
+.wfCv{width:100%;height:auto;background:#fff;border:1px dashed #888;border-radius:10px}
+.wfBox{margin-top:10px;border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.wfSt{font-weight:700;font-size:13px;line-height:1.8}
+.wfHint{margin-top:8px;font-size:12px;color:var(--mu);line-height:1.8}
+.wfTb{width:100%;border-collapse:collapse;font-size:12px}
+.wfTb th,.wfTb td{border:1px solid var(--bd);padding:4px 6px;text-align:right}
+#wfBar{margin:6px 0;padding:8px 10px;border:1px solid #c9a227;background:#fff7d6;color:#3b2f00;border-radius:12px;display:flex;flex-direction:column;gap:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wfBar{background:#3a3210;color:#f5e9b0;border-color:#8a741b}}
+:root[data-theme="dark"] #wfBar{background:#3a3210;color:#f5e9b0;border-color:#8a741b}
+#wfBar .wfAc button{padding:6px 10px;font-size:12px;min-width:90px}
+
+</style>
+<script id="wfModule">
+/* =====================================================================
+   WF — ثبت، امضا و ارجاع پرونده (تجدید حجم / استحصال)
+   همهٔ داده‌ها با SHA-256 و شمارش‌گر تغییر کنترل می‌شوند تا پرونده اشتباه یا ناقص جابه‌جا نشود.
+   ===================================================================== */
+(function(){
+if(window.WF) return;
+
+/* ---------- ابزارها ---------- */
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fa=n=>{try{return toFa(n)}catch(e){return String(n)}};
+const act=()=>{try{return getActiveSheet()}catch(e){return null}};
+const U=()=>{try{return window.SB&&SB.user()}catch(e){return null}};
+const rpc=(f,a)=>SB.api('/rest/v1/rpc/'+f,'POST',a||{});
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const D=x=>x?new Date(x).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short'}):'—';
+const nrm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'');
+const clone=x=>JSON.parse(JSON.stringify(x));
+const TYPE_FA={both:'تجدید حجم و استحصال همزمان',tajdid:'تجدید حجم',estehsal:'دسته استحصال'};
+
+function note(t,bad){
+  let n=document.getElementById('wfNote');
+  if(!n){n=document.createElement('div');n.id='wfNote';document.body.appendChild(n)}
+  n.textContent=t;n.className=bad?'bad':'';n.style.display='block';
+  clearTimeout(note._t);note._t=setTimeout(()=>{n.style.display='none'},bad?6000:3500);
+}
+function modal(html,sticky){
+  const m=document.createElement('div');m.className='wfOv';
+  m.innerHTML='<div class="wfBx">'+html+'</div>';
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m&&!sticky)m.remove()});
+  return m;
+}
+const ERRS={NOT_AUTH:'ابتدا وارد حساب کاربری شوید.',NOT_OWNER:'دسترسی سازنده ندارید.',NO_RECIPIENT:'گیرنده‌ای انتخاب نشده است.',
+ SELF:'ارجاع به خودتان ممکن نیست.',BAD_USER:'کاربر مقصد معتبر نیست یا مسدود است.',BAD_DATA:'اطلاعات ارسال‌شده ناقص است.',
+ TOO_BIG:'حجم پرونده برای ارسال بیش از حد است.',NOT_FOUND:'این مورد پیدا نشد.',DUP_RECIPIENT:'یک کاربر دو بار انتخاب شده است.',
+ NOT_PENDING:'این ارجاع دیگر در انتظار پاسخ نیست (ممکن است لغو شده یا قبلاً پاسخ داده شده باشد).',
+ HASH_MISMATCH:'محتوای پرونده با نسخهٔ ارسال‌شده یکسان نیست؛ امضا انجام نشد.',
+ ALREADY_ACCEPTED:'گیرنده پرونده را دریافت کرده است؛ بازپس‌گیری ممکن نیست.',BAD_SIGNATURE:'تصویر امضا معتبر نیست.',
+ HASH_LOCAL:'ناسازگاری در محتوای دریافتی؛ پرونده وارد نشد. دوباره تلاش کنید یا از فرستنده بخواهید دوباره ارسال کند.'};
+function em(e){
+  const m=(e&&e.message)||String(e||'');
+  if(/NO_SIGNATURE:/.test(m)){const n=m.split('NO_SIGNATURE:')[1].split(/["\n]/)[0].trim();return 'برای «'+n+'» هنوز امضایی تعریف نشده است؛ از سازنده بخواهید در پنل سازنده (دکمهٔ ✍️ امضا) امضای او را تعریف کند.'}
+  for(const k in ERRS) if(m.includes(k)) return ERRS[k];
+  if(/hk3_|PGRST|404|Could not find/i.test(m)) return 'فایل hk_referral_v1.sql هنوز روی Supabase اجرا نشده است.';
+  if(/Failed to fetch|NetworkError|network/i.test(m)) return 'ارتباط با سرور برقرار نشد؛ اینترنت را بررسی کنید.';
+  return m||'خطای نامشخص';
+}
+
+/* ---------- قالب‌بندی یکتا و هش ---------- */
+function canon(v){
+  if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v);
+  if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+  return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
+}
+async function sha(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function cyrb(str){ /* اثرانگشت همگام و سریع برای تشخیص تغییر محلی */
+  let h1=0xdeadbeef,h2=0x41c6ce57;
+  for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)+':'+str.length;
+}
+const RT=['id','uid','ua','h','_sg','rua','bk','wf'];
+function snap(sh){const o={};Object.keys(sh).forEach(k=>{if(RT.indexOf(k)<0)o[k]=sh[k]});return clone(o)}
+function fp(sh){return cyrb(canon(snap(sh)))}
+function flush(){try{if(typeof hvFlushSave==='function')hvFlushSave()}catch(e){} try{saveActive()}catch(e){}}
+function commit(sh){try{store()}catch(e){try{saveActive()}catch(_){}}}
+function hist(w,t){w.hist=w.hist||[];w.hist.push({t:Date.now(),e:t});if(w.hist.length>60)w.hist.shift()}
+function sumInfo(sh){
+  const tr=sh.trees||[];let n=0,v=0;
+  tr.forEach(t=>{const c=+t.n||1;n+=c;v+=(+t.v||0)*c});
+  return {rows:tr.length,count:n,vol:Math.round(v*1000)/1000};
+}
+
+/* ---------- وضعیت قفل ---------- */
+const W=sh=>sh&&sh.wf||null;
+function isLocked(sh){
+  sh=sh||act();const w=W(sh);if(!w)return false;
+  return !!(w.locked||(w.incoming&&w.incoming.lock));
+}
+function lockMsg(sh){
+  sh=sh||act();const w=W(sh);if(!w)return '';
+  if(w.incoming&&w.incoming.lock){
+    if(w.incoming.kind==='sign')return '🔒 این پرونده برای امضای شما ارجاع شده است و فقط قابل مشاهده است.';
+    if(w.incoming.kind==='final')return '🔒 این پروندهٔ امضاشده برای شما ارسال شده است و فقط قابل مشاهده است.';
+    return '🔒 این پرونده فقط برای مشاهده به شما ارجاع شده است.';
+  }
+  if(w.state==='signing')return '🔒 پرونده برای امضا ارجاع شده و قفل است. برای تغییر، «ویرایش» را بزنید.';
+  if(w.state==='signed')return '🔒 همهٔ امضاها تکمیل شده و پرونده قفل است. برای تغییر، «ویرایش» را بزنید (امضاها حذف می‌شود).';
+  if(w.state==='final')return '🔒 پرونده به‌طور نهایی برای «'+((w.finalTo&&w.finalTo.name)||'')+'» ارسال شده است.';
+  if(w.state==='transferred')return '🔒 پرونده به «'+((w.transfer&&w.transfer.toName)||'')+'» منتقل شده است.';
+  return '🔒 پرونده قفل است.';
+}
+function canDelete(sh){
+  const w=W(sh);if(!isLocked(sh))return true;
+  if(w&&w.state==='final')return true;
+  if(w&&w.incoming&&w.incoming.kind!=='sign')return true;
+  if(w&&w.incoming&&w.incoming.kind==='sign'&&w.incoming.status!=='pending')return true;
+  return false;
+}
+function isRegistered(){
+  const sh=act(),w=W(sh);if(!sh||!w)return false;
+  if(isLocked(sh))return true;
+  return !!(w.regFp&&w.regFp===fp(sh));
+}
+function syncRegState(){
+  const sh=act(),w=W(sh);if(!sh||!w||!window.HV)return;
+  if(isLocked(sh)){HV.registered=true;return}
+  if(w.regFp&&fp(sh)!==w.regFp){
+    HV.registered=false;w.state='draft';w.regFp=null;w.owner=null;
+    hist(w,'داده‌ها پس از ثبت تغییر کرد؛ ثبت باطل شد');commit(sh);
+  }
+}
+function mmReady(sh){const w=W(sh);return !!(w&&w.mm&&w.regFp&&w.mm.fp===w.regFp&&w.regFp===fp(sh))}
+
+/* ---------- امضای کاربر جاری ---------- */
+let sigC=null;
+async function mySig(){
+  const u=U();if(!u)return null;
+  if(sigC&&sigC.uid===u.uid)return sigC.sig;
+  try{const s=await rpc('hk3_my_signature');sigC={uid:u.uid,sig:s||null};return sigC.sig}catch(e){return null}
+}
+
+/* ---------- ثبت اولیه ---------- */
+async function onRegister(){
+  const sh=act();if(!sh||isLocked(sh))return;
+  flush();
+  const w=sh.wf=sh.wf||{v:1,hist:[]};
+  const u=U()||{};
+  w.state='registered';w.locked=false;w.regFp=fp(sh);w.regAt=Date.now();w.bid=null;w.signers=[];
+  w.owner={uid:u.uid||null,name:u.name||'',at:Date.now(),sig:null};
+  hist(w,'ثبت اولیه توسط '+(u.name||'—'));
+  commit(sh);render();
+  const sig=await mySig();
+  if(act()===sh&&sh.wf===w&&w.owner&&w.regFp){w.owner.sig=sig;commit(sh);render();
+    if(!sig)note('ثبت انجام شد، اما امضایی برای شما تعریف نشده است؛ از سازنده بخواهید امضای شما را تعریف کند.',1);}
+}
+
+/* ---------- ثبت صورتجلسه ---------- */
+function onMinutes(sh,opts){
+  const w=W(sh);if(!w||!w.regFp||w.regFp!==fp(sh))return;
+  const o=clone(Object.assign({},opts,{trees:undefined}));
+  o.members=(opts.members||[]).map(m=>({name:m.name,title:m.title,uid:m.uid||null}));
+  w.mm={type:opts.type,opts:o,at:Date.now(),fp:w.regFp};
+  w.lastMembers=o.members;
+  commit(sh);render();
+}
+function decorate(sh,members){
+  const w=W(sh)||{};
+  return (members||[]).map(m=>{
+    const r={name:m.name,title:m.title,uid:m.uid||null,sig:m.sig||null,at:m.at||null};
+    if(r.uid){
+      if(!r.sig&&w.owner&&w.owner.uid===r.uid&&w.owner.sig){r.sig=w.owner.sig;r.at=w.owner.at}
+      const s=(w.signers||[]).find(x=>x.uid===r.uid&&x.status==='signed'&&x.sig);
+      if(!r.sig&&s){r.sig=s.sig;r.at=s.at}
+      if(!r.sig&&w.incoming&&w.incoming.status==='signed'&&w.incoming.mySig&&U()&&U().uid===r.uid){r.sig=w.incoming.mySig;r.at=w.incoming.at}
+    }
+    return r;
+  });
+}
+function showStoredMinutes(){
+  const sh=act(),w=W(sh);
+  if(!w||!w.mm||!window.WF_BRIDGE)return note('صورتجلسه‌ای برای این پرونده ثبت نشده است.',1);
+  const o=Object.assign({},w.mm.opts,{members:decorate(sh,w.mm.opts.members),trees:(typeof invTrees==='function'?invTrees():[])});
+  const doc=WF_BRIDGE.build(o);
+  WF_BRIDGE.show(doc,sh,w.mm.type,o);
+}
+function onMinutesClick(){
+  const sh=act();if(!sh)return;
+  if(isLocked(sh)||(W(sh)&&W(sh).state==='signed')){showStoredMinutes();return}
+  if(typeof window.openMinutesWithType==='function')window.openMinutesWithType(mmTypeOf());
+}
+const mmTypeOf=()=>{const m=(window.HV&&HV.mode)||'r';return m==='b'?'both':(m==='h'?'estehsal':'tajdid')};
+
+/* ---------- فهرست کاربران ---------- */
+let dirC=null,dirT=0;
+async function directory(force){
+  if(!force&&dirC&&Date.now()-dirT<60000)return dirC;
+  dirC=(await rpc('hk3_directory'))||[];dirT=Date.now();return dirC;
+}
+function pickUser(o){
+  o=o||{};
+  return new Promise(async res=>{
+    let dir;try{dir=await directory(true)}catch(e){note(em(e),1);return res(null)}
+    const ex=new Set(o.exclude||[]);const list=dir.filter(u=>!ex.has(u.id));
+    const m=modal('<h3>'+E(o.title||'انتخاب کاربر')+'</h3><input id="wfQ" placeholder="🔎 جستجوی نام کاربری…" autocomplete="off"><div id="wfL" class="wfList"></div><button class="o" id="wfC" type="button">انصراف</button>',true);
+    const draw=()=>{
+      const q=nrm(m.querySelector('#wfQ').value);
+      m.querySelector('#wfL').innerHTML=list.filter(u=>!q||nrm(u.username+' '+(u.display||'')).includes(q)).map(u=>
+        '<button type="button" class="wfIt" data-id="'+E(u.id)+'"><b>'+E(u.username)+'</b>'+(u.display&&u.display!==u.username?'<small>'+E(u.display)+'</small>':'')+(o.needSig&&!u.has_sig?'<small class="bad">امضا تعریف نشده</small>':'')+'</button>').join('')||'<div class="wfM">کاربری پیدا نشد.</div>';
+    };
+    draw();m.querySelector('#wfQ').oninput=draw;
+    m.querySelector('#wfC').onclick=()=>{m.remove();res(null)};
+    m.querySelector('#wfL').onclick=e=>{
+      const b=e.target.closest('.wfIt');if(!b)return;
+      const u=list.find(x=>x.id===b.dataset.id);if(!u)return;
+      if(o.needSig&&!u.has_sig)return note('برای «'+u.username+'» امضا تعریف نشده است؛ از سازنده بخواهید تعریف کند.',1);
+      m.remove();res(u);
+    };
+  });
+}
+
+/* ---------- ارجاع جهت امضا ---------- */
+function openShare(){
+  const sh=act();if(!sh)return;
+  if(!navigator.onLine)return note('برای اشتراک‌گذاری به اینترنت نیاز است.',1);
+  if(!U())return note('ابتدا وارد حساب کاربری شوید.',1);
+  if(isLocked(sh))return note(lockMsg(sh),1);
+  if(!isRegistered())return note('ابتدا روی «ثبت» بزنید.',1);
+  if(!mmReady(sh))return note('ابتدا صورتجلسه را تکمیل کنید (دکمهٔ «صورتجلسه»)، سپس اشتراک‌گذاری کنید.',1);
+  const m=modal('<h3>📤 اشتراک‌گذاری پرونده</h3><div class="wfSub">'+E(sh.name)+'</div>'+
+    '<button type="button" class="wfBig" id="wfSg">✍️ ارجاع جهت امضا<small>کل پرونده قفل می‌شود؛ هر امضاکننده آن را می‌بیند و با امضای خودش تأیید می‌کند.</small></button>'+
+    '<button type="button" class="wfBig b2" id="wfTr">👁 ارجاع جهت مشاهده و ویرایش<small>کل پرونده به نام کاربری دیگر منتقل می‌شود (باز یا قفل).</small></button>'+
+    '<button type="button" class="o" id="wfX">بستن</button>');
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  m.querySelector('#wfSg').onclick=()=>{m.remove();openSignDialog()};
+  m.querySelector('#wfTr').onclick=()=>{m.remove();openTransfer()};
+}
+async function openSignDialog(){
+  const sh=act(),w=W(sh);if(!sh||!w||!w.mm)return;
+  let dir;try{dir=await directory(true)}catch(e){return note(em(e),1)}
+  const ownerUid=w.owner&&w.owner.uid;
+  const mem=clone(w.mm.opts.members||[]);
+  const opt=uid=>'<option value="">✍️ امضای دستی (خارج از سامانه)</option>'+dir.map(u=>'<option value="'+E(u.id)+'"'+(u.id===uid?' selected':'')+(u.has_sig?'':' disabled')+'>'+E(u.username)+(u.has_sig?'':' — امضا تعریف نشده')+'</option>').join('');
+  const rows=[];
+  mem.forEach((x,i)=>{if(x.uid&&x.uid===ownerUid)return;rows.push('<div class="wfRow" data-i="'+i+'"><div><b>'+E(x.name||'……')+'</b><small>'+E(x.title||'')+'</small></div><select>'+opt(x.uid||'')+'</select></div>')});
+  const info=sumInfo(sh);
+  const m=modal('<h3>✍️ ارجاع جهت امضا</h3><div class="wfSub">'+E(sh.name)+' — '+fa(info.rows)+' ردیف، '+fa(info.count)+' اصله، '+fa(info.vol)+' مترمکعب</div>'+
+    '<div class="wfM">برای هر امضاکنندهٔ صورتجلسه، کاربر سامانه را انتخاب کنید. افراد «خارج از سامانه» در صورتجلسه نام‌شان درج می‌شود و باید دستی امضا کنند.</div>'+
+    '<div id="wfRows">'+(rows.join('')||'<div class="wfM">عضو دیگری در صورتجلسه نیست؛ می‌توانید کاربر اضافه کنید.</div>')+'</div>'+
+    '<button type="button" class="o" id="wfAdd">➕ افزودن امضاکنندهٔ دیگر از سامانه</button>'+
+    '<div id="wfEr" class="wfEr"></div>'+
+    '<div class="wfAc"><button type="button" id="wfGo">🔒 قفل و ارسال برای امضا</button><button type="button" class="o" id="wfX">انصراف</button></div>',true);
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  m.querySelector('#wfAdd').onclick=async()=>{
+    const used=[...m.querySelectorAll('select')].map(s=>s.value).filter(Boolean).concat(ownerUid?[ownerUid]:[]);
+    const u=await pickUser({title:'افزودن امضاکننده',needSig:true,exclude:used});if(!u)return;
+    const d=document.createElement('div');d.className='wfRow';d.dataset.new='1';d.dataset.uid=u.id;d.dataset.un=u.username;
+    d.innerHTML='<div><b>'+E(u.username)+'</b><input class="wfT" placeholder="سمت (مثلاً مسئول واحد)"></div><select>'+opt(u.id)+'</select>';
+    const box=m.querySelector('#wfRows');if(!box.querySelector('.wfRow'))box.innerHTML='';box.appendChild(d);
+  };
+  m.querySelector('#wfGo').onclick=async()=>{
+    const er=m.querySelector('#wfEr');er.textContent='';
+    const sel=[];const seen=new Set();
+    for(const r of m.querySelectorAll('.wfRow')){
+      const uid=r.querySelector('select').value;
+      if(r.dataset.new){
+        if(!uid){er.textContent='برای افراد افزوده‌شده باید کاربر سامانه انتخاب شود.';return}
+        sel.push({i:null,uid,uname:(dir.find(u=>u.id===uid)||{}).username,title:(r.querySelector('.wfT')||{}).value||''});
+      }else{
+        const i=+r.dataset.i;
+        sel.push({i,uid:uid||'',uname:uid?(dir.find(u=>u.id===uid)||{}).username:null});
+      }
+      if(uid){if(seen.has(uid)){er.textContent='یک کاربر را نمی‌توان دو بار انتخاب کرد.';return}seen.add(uid)}
+    }
+    if(!sel.some(s=>s.uid)){er.textContent='حداقل یک امضاکنندهٔ سامانه‌ای لازم است.';return}
+    const names=sel.filter(s=>s.uid).map(s=>s.uname).join('، ');
+    if(!confirm('پرونده «'+sh.name+'» با '+fa(info.rows)+' ردیف و '+fa(info.vol)+' مترمکعب برای امضای «'+names+'» ارسال و قفل شود؟'))return;
+    const go=m.querySelector('#wfGo');go.disabled=true;go.textContent='در حال ارسال…';
+    try{await doRefSign(sh,sel);m.remove()}
+    catch(e){er.textContent=em(e);go.disabled=false;go.textContent='🔒 قفل و ارسال برای امضا'}
+  };
+}
+async function doRefSign(sh,sel){
+  const w=W(sh);if(!w||!w.mm)throw new Error('BAD_DATA');
+  flush();
+  if(w.regFp!==fp(sh))throw new Error('داده‌ها پس از ثبت تغییر کرده‌اند؛ دوباره «ثبت» بزنید.');
+  const u=U();
+  const mem=clone(w.mm.opts.members||[]);
+  sel.forEach(s=>{
+    if(s.i!=null){mem[s.i].uid=s.uid||null;if(s.uid)mem[s.i].name=s.uname}
+    else mem.push({name:s.uname,title:s.title||'',uid:s.uid});
+  });
+  const toList=sel.filter(s=>s.uid);
+  const snapshot=snap(sh);
+  const hash=await sha(canon(snapshot));
+  if(!w.chainId)w.chainId=rid();
+  const mm=clone(w.mm);mm.opts.members=decorate(sh,mem);
+  const payload={sheet:snapshot,mm,meta:{chainId:w.chainId,origUid:sh.uid,fromUid:u&&u.uid,fromName:u&&u.name,kind:'sign',sent:Date.now()}};
+  const r=await rpc('hk3_refer',{p_kind:'sign',p_to:toList.map(s=>s.uid),p_uid:sh.uid,p_name:sh.name,p_data:payload,p_hash:hash,p_lock:true});
+  w.mm.opts.members=mem.map(m=>({name:m.name,title:m.title,uid:m.uid||null}));
+  w.bid=r.batch;w.refFp=fp(sh);w.refHash=hash;w.locked=true;w.state='signing';
+  w.signers=(r.rows||[]).map(x=>{const s=toList.find(t=>t.uid===x.to)||{};return {refId:x.id,uid:x.to,name:x.name,status:'pending'}});
+  hist(w,'ارجاع جهت امضا به: '+w.signers.map(s=>s.name).join('، '));
+  commit(sh);afterState(true);
+  note('✅ پرونده قفل شد و برای امضا ارسال شد.');
+}
+
+/* ---------- وضعیت امضاها ---------- */
+async function refreshOutbox(sh,quiet){
+  const w=W(sh);if(!w||!navigator.onLine||!U())return false;
+  if(!(w.bid&&w.state==='signing')&&!(w.transfer&&w.state==='transferred')&&!(w.state==='signed'))return false;
+  let rows;try{rows=(await rpc('hk3_outbox',{p_uid:sh.uid}))||[]}catch(e){if(!quiet)note(em(e),1);return false}
+  let ch=false;
+  if(w.bid&&(w.state==='signing'||w.state==='signed')){
+    const mine=rows.filter(r=>r.batch_id===w.bid&&r.kind==='sign');
+    (w.signers||[]).forEach(s=>{
+      const r=mine.find(x=>x.id===s.refId);if(!r)return;
+      if(r.status==='signed'&&s.status!=='signed'){
+        if(r.data_hash!==w.refHash||fp(sh)!==w.refFp){s.status='invalid'}
+        else{s.status='signed';s.at=Date.parse(r.signed_at)||Date.now();s.sig=r.signature||null}
+        ch=true;
+      }else if(r.status==='rejected'&&s.status!=='rejected'){s.status='rejected';s.note=r.note||'';ch=true}
+      else if(r.status==='void'&&s.status==='pending'){s.status='void';ch=true}
+    });
+    if(w.state==='signing'&&w.signers.length&&w.signers.every(s=>s.status==='signed')){w.state='signed';hist(w,'همهٔ امضاها تکمیل شد');ch=true}
+  }
+  if(w.transfer&&w.state==='transferred'){
+    const r=rows.find(x=>x.id===w.transfer.refId);
+    if(r&&r.status!==w.transfer.status){w.transfer.status=r.status;ch=true}
+  }
+  if(ch){commit(sh);render();bar();if(!quiet)note('وضعیت امضاها به‌روز شد.')}
+  else if(!quiet)note('تغییر جدیدی نیست.');
+  return ch;
+}
+
+/* ---------- ویرایش (باز کردن قفل و حذف امضاها) ---------- */
+async function unlockEdit(){
+  const sh=act(),w=W(sh);if(!sh||!w||!w.locked)return;
+  if(w.state==='final')return note('پس از ثبت نهایی و ارسال، ویرایش ممکن نیست.',1);
+  if(!confirm('با ویرایش، همهٔ امضاها حذف و ارجاع‌های فعلی باطل می‌شود و پس از ثبت دوباره باید برای امضا ارجاع دهید. ادامه می‌دهید؟'))return;
+  if(w.bid){
+    if(!navigator.onLine)return note('برای ابطال ارجاع‌های قبلی به اینترنت نیاز است.',1);
+    try{await rpc('hk3_cancel_batch',{p_batch:w.bid})}catch(e){return note(em(e),1)}
+  }
+  w.locked=false;w.state='draft';w.regFp=null;w.owner=null;w.bid=null;w.signers=[];w.refFp=null;w.refHash=null;w.mm=null;
+  hist(w,'ویرایش: امضاها حذف و قفل باز شد');
+  commit(sh);afterState(true);
+  note('قفل باز شد و امضاها حذف شد. پس از ویرایش، «ثبت» را بزنید.');
+}
+
+/* ---------- ثبت نهایی و ارسال به مسئول ---------- */
+async function finalSend(){
+  const sh=act(),w=W(sh);if(!sh||!w||w.state!=='signed')return;
+  if(!navigator.onLine)return note('برای ارسال به اینترنت نیاز است.',1);
+  flush();
+  if(fp(sh)!==w.refFp||!(w.signers||[]).every(s=>s.status==='signed'))return note('امضاها با نسخهٔ فعلی پرونده هماهنگ نیست؛ «ویرایش» و ارجاع مجدد لازم است.',1);
+  const u=await pickUser({title:'ارسال نهایی به مسئول',exclude:[(U()||{}).uid]});if(!u)return;
+  if(!confirm('پروندهٔ امضاشده «'+sh.name+'» به‌طور نهایی برای «'+u.username+'» ارسال شود؟ پس از این، ویرایش ممکن نیست.'))return;
+  try{
+    const snapshot=snap(sh);const hash=await sha(canon(snapshot));
+    const mm=clone(w.mm);mm.opts.members=decorate(sh,w.mm.opts.members);
+    const payload={sheet:snapshot,mm,meta:{chainId:w.chainId,origUid:sh.uid,fromUid:(U()||{}).uid,fromName:(U()||{}).name,kind:'final',sent:Date.now(),
+      signers:(w.signers||[]).map(s=>({name:s.name,uid:s.uid,at:s.at||null}))}};
+    const r=await rpc('hk3_refer',{p_kind:'final',p_to:[u.id],p_uid:sh.uid,p_name:sh.name,p_data:payload,p_hash:hash,p_lock:true});
+    w.state='final';w.finalTo={uid:u.id,name:u.username,at:Date.now(),refId:r.rows&&r.rows[0]&&r.rows[0].id};
+    hist(w,'ثبت نهایی و ارسال به '+u.username);commit(sh);afterState(false);
+    note('✅ ارسال نهایی انجام شد.');
+  }catch(e){note(em(e),1)}
+}
+
+/* ---------- ارجاع جهت مشاهده و ویرایش ---------- */
+async function openTransfer(){
+  const sh=act();if(!sh)return;
+  if(!navigator.onLine)return note('برای ارجاع به اینترنت نیاز است.',1);
+  if(!U())return note('ابتدا وارد حساب کاربری شوید.',1);
+  if(isLocked(sh))return note('پرونده قفل است.',1);
+  flush();
+  const u=await pickUser({title:'ارجاع پرونده به کاربر',exclude:[(U()||{}).uid]});if(!u)return;
+  const info=sumInfo(sh);
+  const m=modal('<h3>👁 ارجاع جهت مشاهده و ویرایش</h3><div class="wfSub">'+E(sh.name)+' → <b>'+E(u.username)+'</b></div>'+
+    '<div class="wfM">'+fa(info.rows)+' ردیف، '+fa(info.count)+' اصله، '+fa(info.vol)+' مترمکعب — کل پرونده با همهٔ سربرگ‌ها منتقل می‌شود. نسخهٔ شما تا بازگشت پرونده قفل می‌ماند.</div>'+
+    '<label class="wfRd"><input type="radio" name="wfLk" value="open" checked> 🔓 باز — گیرنده می‌تواند ویرایش کند و بازگرداند</label>'+
+    '<label class="wfRd"><input type="radio" name="wfLk" value="lock"> 🔒 قفل — گیرنده فقط می‌بیند (می‌توانید بعداً پس بگیرید)</label>'+
+    '<div id="wfEr" class="wfEr"></div><div class="wfAc"><button type="button" id="wfGo">ارسال</button><button type="button" class="o" id="wfX">انصراف</button></div>',true);
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  m.querySelector('#wfGo').onclick=async()=>{
+    const lock=m.querySelector('input[name=wfLk]:checked').value==='lock';
+    const go=m.querySelector('#wfGo');go.disabled=true;go.textContent='در حال ارسال…';
+    try{
+      flush();
+      const w=sh.wf=sh.wf||{v:1,hist:[]};if(!w.chainId)w.chainId=rid();
+      const snapshot=snap(sh);const hash=await sha(canon(snapshot));
+      const kind=lock?'view':'edit';
+      const payload={sheet:snapshot,mm:w.mm?clone(w.mm):null,meta:{chainId:w.chainId,origUid:sh.uid,fromUid:(U()||{}).uid,fromName:(U()||{}).name,kind,sent:Date.now()}};
+      const r=await rpc('hk3_refer',{p_kind:kind,p_to:[u.id],p_uid:sh.uid,p_name:sh.name,p_data:payload,p_hash:hash,p_lock:lock});
+      w.locked=true;w.state='transferred';
+      w.transfer={refId:r.rows[0].id,batch:r.batch,toUid:u.id,toName:u.username,kind,lock,at:Date.now(),status:'pending'};
+      hist(w,'ارجاع ('+(lock?'قفل':'باز')+') به '+u.username);
+      commit(sh);m.remove();afterState(true);note('✅ پرونده برای «'+u.username+'» ارسال شد.');
+    }catch(e){m.querySelector('#wfEr').textContent=em(e);go.disabled=false;go.textContent='ارسال'}
+  };
+}
+async function recall(){
+  const sh=act(),w=W(sh);if(!sh||!w||w.state!=='transferred'||!w.transfer)return;
+  if(!navigator.onLine)return note('برای بازپس‌گیری به اینترنت نیاز است.',1);
+  if(!confirm('ارجاع لغو و پرونده به شما بازگردانده شود؟'))return;
+  try{await rpc('hk3_cancel_batch',{p_batch:w.transfer.batch})}catch(e){return note(em(e),1)}
+  w.locked=false;w.state='draft';w.transfer=null;hist(w,'بازپس‌گیری ارجاع');commit(sh);afterState(true);note('پرونده به شما بازگشت.');
+}
+
+/* ---------- کارتابل گیرنده ---------- */
+let inboxCount=0,pollFail=0;
+function badge(){const b=document.getElementById('wfInb');if(b)b.textContent='📥 ارجاعات'+(inboxCount?' ('+fa(inboxCount)+')':'')}
+async function pollCounts(){
+  if(!U()||!navigator.onLine||document.hidden||pollFail>3)return;
+  try{const c=await rpc('hk3_counts');const n=(c&&+c.inbox)||0;if(n>inboxCount&&inboxCount>=0&&document.getElementById('wfInb'))note('📥 ارجاع جدید در کارتابل شما رسید.');inboxCount=n;badge();pollFail=0}
+  catch(e){pollFail++}
+  const sh=act();if(sh&&W(sh)&&(W(sh).state==='signing'||W(sh).state==='transferred'))refreshOutbox(sh,true);
+}
+const KIND_FA={sign:'✍️ جهت امضا',edit:'✏️ مشاهده و ویرایش (باز)',view:'👁 مشاهده (قفل)',final:'✅ ارسال نهایی امضاشده'};
+const ST_FA={pending:'در انتظار',signed:'امضا شد',accepted:'دریافت شد',rejected:'عدم تأیید',void:'باطل شد'};
+async function openInbox(){
+  if(!U())return note('ابتدا وارد حساب کاربری شوید.',1);
+  const m=modal('<h3>📥 کارتابل ارجاعات</h3><div id="wfIL" class="wfList"><div class="wfM">در حال بارگذاری…</div></div><button type="button" class="o" id="wfX">بستن</button>');
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  let rows;try{rows=(await rpc('hk3_inbox'))||[]}catch(e){m.querySelector('#wfIL').innerHTML='<div class="wfM bad">'+E(em(e))+'</div>';return}
+  inboxCount=rows.filter(r=>r.status==='pending').length;badge();
+  m.querySelector('#wfIL').innerHTML=rows.map(r=>'<div class="wfCard"><b>'+E(r.sheet_name||'—')+'</b><small>از: '+E(r.from_name||'—')+' · '+D(r.created_at)+'</small><small>'+(KIND_FA[r.kind]||r.kind)+' · '+(ST_FA[r.status]||r.status)+(r.note?' — '+E(r.note):'')+'</small>'+
+    '<div class="wfAc"><button type="button" data-id="'+E(r.id)+'">'+(r.status==='pending'?'باز کردن':'مشاهده')+'</button></div></div>').join('')||'<div class="wfM">ارجاعی وجود ندارد.</div>';
+  m.querySelector('#wfIL').onclick=async e=>{
+    const b=e.target.closest('button[data-id]');if(!b)return;
+    b.disabled=true;b.textContent='در حال بارگذاری…';
+    try{await openRef(b.dataset.id);m.remove()}catch(er){note(em(er),1);b.disabled=false;b.textContent='باز کردن'}
+  };
+}
+async function importRow(row){
+  const d=row.data||{},s=d.sheet;
+  if(!s||typeof s!=='object')throw new Error('BAD_DATA');
+  const clean=clone(s);
+  const h=await sha(canon(clean));
+  if(h!==row.data_hash)throw new Error('HASH_LOCAL');
+  let ex=SHEETS.find(x=>x.wf&&x.wf.incoming&&x.wf.incoming.refId===row.id);
+  if(ex)return ex;
+  const meta=d.meta||{};
+  const open=(row.kind==='edit');
+  const w={v:1,hist:[],state:open?'draft':'incoming',locked:false,chainId:meta.chainId||rid(),mm:d.mm||null,
+    incoming:{refId:row.id,kind:row.kind,fromUid:row.from_user,fromName:row.from_name,hash:row.data_hash,origName:clean.name,lock:!open,status:'pending',at:Date.now(),batch:row.batch_id,signers:meta.signers||null}};
+  hist(w,'دریافت از '+(row.from_name||'—'));
+  let sh=SHEETS.find(x=>x.wf&&x.wf.state==='transferred'&&x.wf.chainId===w.chainId);
+  if(sh){
+    const keep={id:sh.id,uid:sh.uid};
+    Object.keys(sh).forEach(k=>delete sh[k]);
+    Object.assign(sh,clean,keep,{ua:Date.now(),wf:w});
+  }else{
+    let nm=clean.name||'سربرگ';while(SHEETS.some(x=>x.name===nm))nm+=' (ارجاعی)';
+    sh=Object.assign({},clean,{id:SHEETS.reduce((a,x)=>Math.max(a,x.id),0)+1,uid:rid(),name:nm,ua:Date.now(),wf:w});
+    SHEETS.push(sh);
+  }
+  if((sh.trees||[]).length!==(clean.trees||[]).length)throw new Error('HASH_LOCAL');
+  return sh;
+}
+async function openRef(id){
+  if(!navigator.onLine)throw new Error('Failed to fetch');
+  const row=await rpc('hk3_inbox_get',{p_id:id});
+  const sh=await importRow(row);
+  if(row.kind!=='sign'&&row.status==='pending'){try{await rpc('hk3_accept',{p_id:id})}catch(e){}}
+  try{switchSheet(sh.id,true)}catch(e){}
+  try{store()}catch(e){}
+  try{renderTabs()}catch(e){}
+  afterState(true);
+  const names={sign:'برای امضای شما',edit:'برای مشاهده و ویرایش',view:'برای مشاهده',final:'(ارسال نهایی امضاشده)'};
+  note('📥 پرونده «'+sh.name+'» '+(names[row.kind]||'')+' از «'+(row.from_name||'—')+'» دریافت شد.');
+}
+
+/* ---------- امضا / رد توسط گیرنده ---------- */
+async function signIncoming(){
+  const sh=act(),w=W(sh),inc=w&&w.incoming;if(!inc||inc.kind!=='sign'||inc.status!=='pending')return;
+  if(!navigator.onLine)return note('برای امضا به اینترنت نیاز است.',1);
+  if(!confirm('با امضا، تأیید می‌کنید که پرونده «'+sh.name+'» و سیاهه را بررسی کرده‌اید. امضا شود؟'))return;
+  try{
+    const sn=snap(sh);if(inc.origName!=null)sn.name=inc.origName;
+    const h=await sha(canon(sn));
+    if(h!==inc.hash)return note('محتوای پرونده با نسخهٔ ارسال‌شده یکسان نیست؛ امضا انجام نشد.',1);
+    const r=await rpc('hk3_sign',{p_id:inc.refId,p_hash:h});
+    inc.status='signed';inc.at=Date.now();inc.mySig=(r&&r.signature)||null;
+    hist(w,'امضا و بازگشت به '+inc.fromName);commit(sh);render();bar();
+    note('✅ امضا شد و برای «'+inc.fromName+'» بازگشت.');
+  }catch(e){note(em(e),1)}
+}
+function rejectIncoming(){
+  const sh=act(),w=W(sh),inc=w&&w.incoming;if(!inc||inc.kind!=='sign'||inc.status!=='pending')return;
+  const m=modal('<h3>↩️ عدم تأیید و بازگشت</h3><div class="wfM">دلیل را برای فرستنده بنویسید.</div><textarea id="wfNt" rows="4" placeholder="توضیح…"></textarea><div class="wfAc"><button type="button" id="wfGo">ارسال</button><button type="button" class="o" id="wfX">انصراف</button></div>',true);
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  m.querySelector('#wfGo').onclick=async()=>{
+    try{
+      await rpc('hk3_reject',{p_id:inc.refId,p_note:m.querySelector('#wfNt').value.trim()});
+      inc.status='rejected';hist(w,'عدم تأیید');commit(sh);m.remove();render();bar();note('برای فرستنده بازگشت داده شد.');
+    }catch(e){note(em(e),1)}
+  };
+}
+
+/* ---------- ظاهر: دکمه‌ها، پنل و نوار وضعیت ---------- */
+const BTN={
+  sign:['✍️ تأیید و امضا',signIncoming],reject:['↩️ عدم تأیید',rejectIncoming],
+  refresh:['🔄 بررسی وضعیت',()=>refreshOutbox(act(),false)],edit:['✏️ ویرایش',unlockEdit],
+  final:['✅ ثبت نهایی و ارسال به مسئول',finalSend],transfer:['👁 ارجاع مجدد',openTransfer],recall:['↩️ بازپس‌گیری',recall]
+};
+function actionsFor(sh){
+  const w=W(sh);if(!w)return [];
+  const inc=w.incoming;
+  if(inc&&inc.kind==='sign'&&inc.status==='pending')return ['sign','reject'];
+  if(inc&&!w.locked&&!inc.lock)return ['transfer'];
+  if(w.state==='signing')return ['refresh','edit'];
+  if(w.state==='signed')return ['final','edit','refresh'];
+  if(w.state==='transferred')return ['refresh','recall'];
+  return [];
+}
+function statusLine(sh){
+  const w=W(sh);if(!w)return '';
+  const inc=w.incoming;
+  if(inc){
+    if(inc.kind==='sign')return inc.status==='pending'?'📥 ارجاع جهت امضا از «'+E(inc.fromName)+'» — پرونده قفل است':(inc.status==='signed'?'✅ شما این پرونده را امضا کردید و برای «'+E(inc.fromName)+'» بازگشت':'↩️ عدم تأیید شما برای «'+E(inc.fromName)+'» ارسال شد');
+    if(inc.kind==='final')return '✅ ارسال نهایی امضاشده از «'+E(inc.fromName)+'» — فقط مشاهده';
+    if(inc.kind==='view')return '👁 ارجاع جهت مشاهده از «'+E(inc.fromName)+'» — قفل';
+    if(!w.locked)return '✏️ دریافتی از «'+E(inc.fromName)+'» — قابل ویرایش';
+  }
+  if(w.state==='signing')return '⏳ در انتظار امضا — پرونده قفل است';
+  if(w.state==='signed')return '✅ همهٔ امضاها تکمیل شد — پرونده قفل است';
+  if(w.state==='final')return '📨 ارسال نهایی شد به «'+E(w.finalTo&&w.finalTo.name)+'» — قفل';
+  if(w.state==='transferred'){const t=w.transfer||{};return '📤 منتقل شده به «'+E(t.toName)+'» ('+(t.lock?'قفل':'باز')+') — '+({pending:'در انتظار دریافت',accepted:'دریافت شد',void:'باطل شد'}[t.status]||'—');}
+  return '';
+}
+function bindActions(root,sh){
+  root.querySelectorAll('[data-wf]').forEach(b=>{const d=BTN[b.dataset.wf];if(d)b.onclick=()=>d[1]()});
+}
+function actionHtml(sh){return actionsFor(sh).map(k=>'<button type="button" class="'+(k==='edit'||k==='reject'||k==='recall'?'o':'')+'" data-wf="'+k+'">'+BTN[k][0]+'</button>').join('')}
+function signersTable(sh){
+  const w=W(sh);if(!w||!w.mm)return '';
+  const o=w.owner;const rows=[];
+  const mem=(w.mm.opts.members||[]);
+  mem.forEach(m=>{
+    let st='';
+    if(o&&m.uid&&m.uid===o.uid)st=(o.sig?'✅':'✔️')+' ثبت‌کننده — '+D(o.at)+(o.sig?'':' (بدون امضای تعریف‌شده)');
+    else if(m.uid){const s=(w.signers||[]).find(x=>x.uid===m.uid);
+      st=!s?'—':({pending:'⏳ در انتظار امضا',signed:'✅ امضا شد — '+D(s.at),rejected:'❌ عدم تأیید'+(s.note?': '+E(s.note):''),void:'⚪ باطل',invalid:'⚠️ ناسازگار'}[s.status]||s.status)}
+    else st='✍️ خارج از سامانه — امضای دستی';
+    rows.push('<tr><td>'+E(m.name)+'</td><td>'+E(m.title||'')+'</td><td>'+st+'</td></tr>');
+  });
+  return '<div class="tw"><table class="wfTb"><tr><th>نام</th><th>سمت</th><th>وضعیت</th></tr>'+rows.join('')+'</table></div>';
+}
+function render(){
+  const card=document.getElementById('hvMinutesCard');if(!card)return;
+  const sh=act(),w=W(sh);
+  const btn=document.getElementById('hvMmBtn'),shb=document.getElementById('wfShareBtn'),pn=document.getElementById('wfPanel');
+  if(btn){const t=TYPE_FA[mmTypeOf()];btn.textContent=(isLocked(sh)||(w&&w.state==='signed')?'📝 مشاهدهٔ صورتجلسه ':'📝 صورتجلسه ')+t}
+  const locked=isLocked(sh);
+  if(shb){
+    const show=!!(sh&&!locked&&w&&w.regFp&&HV&&HV.registered&&!(w.incoming&&w.incoming.lock));
+    shb.classList.toggle('hid',!show);
+    shb.disabled=!mmReady(sh);shb.style.opacity=shb.disabled?'.5':'';
+  }
+  const regBtn=document.getElementById('hvRegBtn'),rsb=document.getElementById('hvRevSaveBtn');
+  if(locked){[regBtn,rsb].forEach(b=>{if(b){b.disabled=true;b.style.opacity='.5'}})}
+  if(pn){
+    let h='';
+    const line=statusLine(sh);
+    if(line){h='<div class="wfBox"><div class="wfSt">'+line+'</div>'+(w&&w.mm&&!w.incoming?signersTable(sh):'')+'<div class="wfAc">'+actionHtml(sh)+'</div></div>'}
+    else if(w&&w.regFp&&HV&&HV.registered){
+      h='<div class="wfHint">'+(mmReady(sh)?'✓ صورتجلسه تکمیل است؛ می‌توانید «اشتراک‌گذاری» را بزنید.':'پس از تکمیل صورتجلسه، دکمهٔ «اشتراک‌گذاری» فعال می‌شود.')+'</div>';
+    }
+    pn.innerHTML=h;pn.classList.toggle('hid',!h);
+    bindActions(pn,sh);
+  }
+}
+function bar(){
+  let b=document.getElementById('wfBar');
+  const sh=act(),w=W(sh);
+  const line=w?statusLine(sh):'';
+  const show=!!(line&&(isLocked(sh)||w.incoming||w.state==='transferred'));
+  if(!show){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='wfBar';const tb=document.getElementById('topbar');if(tb&&tb.parentNode)tb.parentNode.insertBefore(b,tb);else document.body.prepend(b)}
+  b.innerHTML='<div class="wfSt">'+line+'</div><div class="wfAc">'+actionHtml(sh)+'</div>';
+  bindActions(b,sh);
+}
+function reopenHV(){
+  try{
+    const f=document.getElementById('hvFull');
+    if(!f||f.classList.contains('hid')||!window.HV||!HV.mode)return;
+    const m=HV.mode;hvBack();setTimeout(()=>{try{hvOpen(m)}catch(e){}},60);
+  }catch(e){}
+}
+function afterState(reopen){
+  try{syncMarkingLockUI()}catch(e){}
+  try{renderTabs()}catch(e){}
+  try{if(window.HV&&HV.mode)HV.viewOnly=hvIsViewOnly(HV.mode)}catch(e){}
+  if(reopen)reopenHV();else{try{hvUpdatePostRegUI()}catch(e){}}
+  render();bar();
+}
+
+/* ---------- حفاظت‌ها ---------- */
+function guard(name,pick){
+  const f=window[name];if(typeof f!=='function'||f.__wf)return;
+  const g=function(){
+    const sh=pick?pick.apply(null,arguments):act();
+    if(sh&&isLocked(sh)&&!(name==='deleteSheet'&&canDelete(sh))){note(lockMsg(sh),1);return}
+    return f.apply(this,arguments);
+  };
+  g.__wf=1;window[name]=g;
+}
+function install(){
+  guard('deleteSheet',id=>SHEETS.find(s=>s.id===id));
+  guard('renameSheet',id=>SHEETS.find(s=>s.id===id));
+  const sw=window.switchSheet;
+  if(typeof sw==='function'&&!sw.__wf){const g=function(){const r=sw.apply(this,arguments);setTimeout(()=>{try{afterState(false)}catch(e){}},0);return r};g.__wf=1;window.switchSheet=g}
+  const mb=document.getElementById('hvMmBtn');if(mb)mb.onclick=onMinutesClick;
+  const sb=document.getElementById('wfShareBtn');if(sb)sb.onclick=openShare;
+  const A=document.getElementById('acct');
+  if(A){
+    const inj=()=>{if(!U()||A.querySelector('#wfInb'))return;const b=document.createElement('button');b.id='wfInb';b.className='o';b.type='button';b.textContent='📥 ارجاعات';b.onclick=openInbox;A.appendChild(b);badge()};
+    new MutationObserver(inj).observe(A,{childList:true});inj();
+  }
+  setInterval(pollCounts,45000);setTimeout(pollCounts,5000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollCounts()});
+  window.addEventListener('online',pollCounts);
+  setTimeout(()=>{try{afterState(false)}catch(e){}},300);
+}
+
+/* ---------- امضای کاربر توسط سازنده ---------- */
+async function ownerSig(userId,username){
+  const m=modal('<h3>✍️ امضای «'+E(username)+'»</h3>'+
+    '<div class="wfM">امضا را روی کادر بکشید یا تصویر امضا را بارگذاری کنید. این امضا فقط در صورتجلسه‌ها و فقط هنگام تأیید/ثبت خود کاربر درج می‌شود.</div>'+
+    '<div id="wfCur" class="wfM">در حال بررسی امضای فعلی…</div>'+
+    '<canvas id="wfCv" width="400" height="160" class="wfCv"></canvas>'+
+    '<label class="wfRd"><input type="checkbox" id="wfWh" checked> سفیدی تصویر شفاف شود (برای عکس امضا روی کاغذ)</label>'+
+    '<div class="wfAc"><button type="button" class="o" id="wfClr">پاک کردن</button><button type="button" class="o" id="wfUp">🖼 بارگذاری تصویر</button><input type="file" id="wfFl" accept="image/*" class="hid"></div>'+
+    '<div id="wfEr" class="wfEr"></div>'+
+    '<div class="wfAc"><button type="button" id="wfSv">💾 ذخیره امضا</button><button type="button" class="o" id="wfDl">🗑 حذف امضا</button><button type="button" class="o" id="wfX">بستن</button></div>',true);
+  m.style.zIndex=100300;
+  const cv=m.querySelector('#wfCv'),cx=cv.getContext('2d');
+  const R=(fn)=>(...a)=>{try{return fn(...a)}catch(e){m.querySelector('#wfEr').textContent=em(e)}};
+  cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#0a1a8a';
+  let dr=false,dirty=false;
+  const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+  cv.style.touchAction='none';
+  cv.onpointerdown=e=>{dr=true;dirty=true;const p=pos(e);cx.beginPath();cx.moveTo(p.x,p.y);cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!dr)return;const p=pos(e);cx.lineTo(p.x,p.y);cx.stroke()};
+  cv.onpointerup=cv.onpointercancel=()=>{dr=false};
+  const clear=()=>{cx.clearRect(0,0,cv.width,cv.height);dirty=false};
+  m.querySelector('#wfClr').onclick=clear;
+  m.querySelector('#wfX').onclick=()=>m.remove();
+  m.querySelector('#wfUp').onclick=()=>m.querySelector('#wfFl').click();
+  m.querySelector('#wfFl').onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const img=new Image();img.onload=()=>{
+      clear();const k=Math.min(cv.width/img.width,cv.height/img.height);
+      const w=img.width*k,h=img.height*k;cx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
+      if(m.querySelector('#wfWh').checked){
+        const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
+        for(let i=0;i<a.length;i+=4){const lum=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2];if(lum>215)a[i+3]=0;else if(lum>150)a[i+3]=Math.round(a[i+3]*(215-lum)/65)}
+        cx.putImageData(d,0,0);
+      }
+      dirty=true;URL.revokeObjectURL(img.src);
+    };img.src=URL.createObjectURL(f);e.target.value='';
+  };
+  try{
+    const s=await rpc('hk3_get_signature',{p_user:userId});
+    m.querySelector('#wfCur').innerHTML=s?'امضای فعلی: <img src="'+E(s)+'" style="height:44px;vertical-align:middle;background:#fff;border:1px solid var(--bd);border-radius:6px">':'هنوز امضایی تعریف نشده است.';
+  }catch(e){m.querySelector('#wfCur').textContent=em(e)}
+  m.querySelector('#wfSv').onclick=async()=>{
+    const er=m.querySelector('#wfEr');er.textContent='';
+    if(!dirty)return er.textContent='ابتدا امضا را بکشید یا تصویر بارگذاری کنید.';
+    const d=cx.getImageData(0,0,cv.width,cv.height).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]>20){any=true;break}
+    if(!any)return er.textContent='کادر خالی است.';
+    try{await rpc('hk3_set_signature',{p_user:userId,p_sig:cv.toDataURL('image/png')});sigC=null;m.remove();note('✅ امضای «'+username+'» ذخیره شد.')}
+    catch(e2){er.textContent=em(e2)}
+  };
+  m.querySelector('#wfDl').onclick=async()=>{
+    if(!confirm('امضای «'+username+'» حذف شود؟'))return;
+    try{await rpc('hk3_set_signature',{p_user:userId,p_sig:null});sigC=null;m.remove();note('امضا حذف شد.')}
+    catch(e2){m.querySelector('#wfEr').textContent=em(e2)}
+  };
+}
+
+window.WF={isLocked,lockMsg,isRegistered,syncRegState,onRegister,onMinutes,decorate,render,bar,afterState,
+  pickUser,directory,ownerSig,openInbox,openShare,me:U,lastMembers:sh=>{const w=W(sh||act());return w&&w.lastMembers||null},canDelete,
+  _fp:fp,_snap:snap};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
 
 </script>
