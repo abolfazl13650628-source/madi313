@@ -11245,10 +11245,10 @@ async function ttsBlob(text, opts){
   });
   const j = await r.json().catch(()=>({}));
   if(r.status===429){
-    const err = new Error((j&&j.error)||'tts-429'); err.code=429; throw err;
+    const err = new Error(((j&&j.error)||'tts-429')+(j&&j.hint?'\n'+j.hint:'')); err.code=429; throw err;
   }
   if(!r.ok || !j || !j.audio){
-    const err = new Error((j&&j.error)||('tts-'+r.status)); err.code=r.status; throw err;
+    const err = new Error(((j&&j.error)||('tts-'+r.status))+(j&&j.hint?'\n'+j.hint:'')); err.code=r.status; throw err;
   }
   const bin=atob(j.audio),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   return new Blob([u],{type:j.mime||'audio/wav'});
@@ -11511,7 +11511,7 @@ async function speak(text,sp0,force){
   const mode = liveOnly ? 'live' : (force||VC.mode||'app');
   let order;
   if(mode==='live' || mode==='srv'){
-    order = ['srv'];
+    order = mode==='live' ? ['srv','br'] : ['srv']; /* صدای سرور؛ اگر نشد صدای فارسی خود گوشی (در صورت وجود) */
   } else if(V.ttsOff && Date.now()-V.ttsOffAt < 300000){
     order = ['br']; /* دیکته/متنی: آفلاین ممنوع؛ فقط مرورگر به‌عنوان پشتیبان */
   } else if(mode==='ai'){
@@ -11537,7 +11537,7 @@ async function speak(text,sp0,force){
       if(t==='srv'){
         if(!liveOnly && V.ttsOff&&Date.now()-V.ttsOffAt<=300000)continue;
         /* مکالمه زنده: مهلت بیشتر برای کیفیت سرور */
-        const r=await speakServer(parts,sp, liveOnly ? 12000 : (mode==='ai' ? 4000 : 1500));
+        const r=await speakServer(parts,sp, liveOnly ? 17000 : (mode==='ai' ? 4000 : 1500));
         parts=r.rest;
         if(r.err)srvFail(r.err);else{V.ttsFail=0; if(!liveOnly) V.ttsOff=false}
       }else if(t==='br'){
@@ -11549,7 +11549,7 @@ async function speak(text,sp0,force){
   if(sp===V.sp)V.speaking=false;
   if(parts.length&&sp===V.sp){
     V.note = liveOnly
-      ? 'فعلاً برقراری ارتباط ممکن نشد؛ فعلاً از تایپ یا ورودی صوتی اقدام کنید.'
+      ? 'فعلاً برقراری ارتباط ممکن نشد؛ فعلاً از تایپ یا ورودی صوتی اقدام کنید.'+(why?' ('+why+')':'')
       : ('🔇 پخش صدا ممکن نشد'+(why?' — '+why:''));
     if(!V.on){setBar('warn',V.note);setTimeout(()=>{if(!V.on)bar.classList.add('hid')},4500)}
     return false;
@@ -11560,7 +11560,17 @@ async function speak(text,sp0,force){
 /* ── پنل انتخاب صدا: دکمهٔ ⚙️ در نوار صوتی، یا نگه‌داشتن طولانی دکمهٔ گفتگوی صوتی ── */
 const vPop=document.createElement('div');vPop.id='aiVoicePop';vPop.className='hid';document.body.appendChild(vPop);
 function renderPop(){ /* تنظیمات صدا حذف شد — فقط TTS سرور */ }
-function togglePop(){ try{vPop.classList.add('hid')}catch(e){} }
+window.sttEngine=function(){try{return localStorage.getItem('hkStt')||'sr'}catch(e){return 'sr'}};
+/* نگه‌داشتن دکمهٔ گفتگوی صوتی: تعویض موتور تشخیص گفتار (مرورگر سریع ↔ سرور دقیق‌تر) */
+function togglePop(){
+  try{vPop.classList.add('hid')}catch(e){}
+  const nx=sttEngine()==='sr'?'srv':'sr';
+  try{localStorage.setItem('hkStt',nx)}catch(e){}
+  const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof MediaRecorder!=='undefined');
+  if(V.on)V.useSR=!!SR&&(!canRec||nx==='sr');
+  const msg=nx==='sr'?'🎙️ تشخیص گفتار: مرورگر (سریع)':'🎙️ تشخیص گفتار: سرور (دقیق‌تر، کندتر)';
+  try{setBar('listen',msg);setTimeout(()=>{if(!V.on)bar.classList.add('hid')},3500)}catch(e){}
+}
 vPop.addEventListener('click',e=>{
   const b=e.target.closest('.vc');if(!b)return;
   if(b.dataset.test){
@@ -11680,6 +11690,12 @@ async function turn(tok){
       setBar('listen','🎙️ گوش می‌دهم (تشخیص مرورگر)');
       const r=await listenSR();if(!alive(tok))return;
       if(V.muted){return}
+      const canRec2=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof MediaRecorder!=='undefined');
+      if(canRec2&&/^(network|service-not-allowed|audio-capture|start|no-sr|language-not-supported)$/.test(r.err||'')){
+        V.useSR=false; /* تشخیص مرورگر در دسترس نیست → در همین گفتگو از تشخیص سرور استفاده کن */
+        setBar('warn','تشخیص مرورگر در دسترس نیست؛ از تشخیص سرور استفاده می‌شود…');
+        await sleep(500);setTimeout(()=>turn(tok),100);return;
+      }
       if(r.err==='not-allowed'||r.err==='service-not-allowed'){endVoice(micMsg({name:'NotAllowedError'}));return}
       if(r.err==='network'){endVoice('برای تشخیص گفتار مرورگر اینترنت لازم است.');return}
       text=r.text;
@@ -11755,7 +11771,7 @@ function startVoice(once){
   try{ vMute.classList.toggle('hid', !!once); }catch(e){}
   const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof MediaRecorder!=='undefined');
   /* کیفیت بالا: ضبط + تشخیص سرور؛ مرورگر فقط اگر MediaRecorder نباشد */
-  V.useSR=!canRec&&!!SR;
+  V.useSR=!!SR&&(!canRec||sttEngine()==='sr');
   if(!canRec&&!SR){endVoice('این محیط از میکروفن پشتیبانی نمی‌کند.');return}
   const vm=Q('#aiVoiceMode');
   if(vm){ vm.classList.toggle('active', !once); vm.classList.toggle('listening', !once); }
@@ -14280,8 +14296,8 @@ function signersTable(sh){
     if(!inc&&o&&m.uid&&m.uid===o.uid)st=(o.sig?'✅':'✔️')+' ثبت‌کننده — '+D(o.at)+(o.sig?'':' (بدون امضای تعریف‌شده)');
     else if(inc&&m.uid&&m.uid===inc.fromUid)st='✅ ثبت‌کننده (فرستنده)';
     else if(m.uid){
-      const s2=inc?(inc.others||[]).find(x=>x.uid===m.uid):(w.signers||[]).find(x=>x.uid===m.uid);
-      st=(!s2&&me2&&inc)?({pending:'⏳ در انتظار امضای شما',signed:'✅ امضا شد — '+D(inc.at),rejected:'❌ عدم تأیید شما',void:'⚪ باطل'}[inc.status]||'⏳ در انتظار'):!s2?'⏳ در انتظار':({pending:'⏳ در انتظار امضا',signed:'✅ امضا شد — '+D(s2.at),rejected:'❌ عدم تأیید'+(s2.note?': '+E(s2.note):''),void:'⚪ باطل',invalid:'⚠️ ناسازگار'}[s2.status]||s2.status);
+      const s2=inc?((inc.others||[]).find(x=>x.uid===m.uid)||(inc.kind==='final'?(inc.signers||[]).filter(x=>x&&x.uid===m.uid).map(x=>({uid:x.uid,status:'signed',at:x.at}))[0]:null)):(w.signers||[]).find(x=>x.uid===m.uid);
+      st=(!s2&&inc&&inc.kind==='final')?'—':(!s2&&me2&&inc)?({pending:'⏳ در انتظار امضای شما',signed:'✅ امضا شد — '+D(inc.at),rejected:'❌ عدم تأیید شما',void:'⚪ باطل'}[inc.status]||'⏳ در انتظار'):!s2?'⏳ در انتظار':({pending:'⏳ در انتظار امضا',signed:'✅ امضا شد — '+D(s2.at),rejected:'❌ عدم تأیید'+(s2.note?': '+E(s2.note):''),void:'⚪ باطل',invalid:'⚠️ ناسازگار'}[s2.status]||s2.status);
     }else st='✍️ خارج از سامانه — امضای دستی';
     rows.push('<tr><td>'+E(m.name)+(me2?' (شما)':'')+'</td><td>'+E(m.title||'')+'</td><td>'+st+'</td></tr>');
   });
